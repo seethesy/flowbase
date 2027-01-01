@@ -11,6 +11,8 @@ import { authFetch } from "./auth";
 import { usageApiFailed } from "../app/usage";
 import { reportDiagnostic } from "../observability";
 import { apiErrorSchema } from "../../shared/api";
+import type { QuickItem } from "../../shared/quick-item";
+import type { RecipeSwitch } from "../../shared/recipe-switch";
 import type { Version } from "../../shared/schema-primitives";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema,
   type InventoryChangeInput } from "../../shared/inventory-changes";
@@ -376,6 +378,9 @@ export const inventoryApi = {
   get: (id: string) => request(itemSchema, at("inventory/items", id)),
   create: (input: ItemInput) =>
     request(itemSchema, "/api/inventory/items", "POST", input),
+  // An ingredient or supply added from the list that picks one.
+  quickAdd: (input: QuickItem) =>
+    request(itemSchema, "/api/inventory/items/quick", "POST", input),
   update: (id: string, input: ItemInput & Version) =>
     request(itemSchema, at("inventory/items", id), "PUT", input),
   inline: (id: string, field: string, value: string, updatedAt: string) =>
@@ -486,6 +491,9 @@ export const recipesApi = {
     request(recipeSchema, "/api/recipes", "POST", input),
   update: (id: string, input: RecipeInput) =>
     request(recipeSchema, at("recipes", id), "PUT", input),
+  // Recipe to Menu Item or back, from the version the person saw.
+  switchKind: (id: string, input: RecipeSwitch) =>
+    request(recipeSchema, at("recipes", id, "kind"), "POST", input),
   setArchived: (id: string, archived: boolean) =>
     request(
       recipeSchema,

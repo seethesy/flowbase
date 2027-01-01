@@ -582,7 +582,7 @@ test.describe("names, times and notes in lists on a phone", () => {
     await expect.poll(async () => Math.abs((await box(roles.first().locator(".sheet-view-person"))).y - (await box(roles.first().locator(".sheet-view-time"))).y)).toBeLessThan(12);
   });
 
-  test("a recipe's ingredients: the name, then its quantity, note and cost under it", async ({ page }) => {
+  test("a recipe's ingredients: the name, then its note, quantity and cost under it", async ({ page }) => {
     const items = ["Free-Range Chicken Breast Fillets with the Skin Left On", "Extra Virgin Olive Oil"].map((name) => consumable(name, { unit: "lb" }));
     await seedInventory({ items });
     const recipe = await browserDb((db) => createRecipe(db, { userId: signedInUser.id, role: "admin" }, recipeInputSchema.parse({
@@ -591,22 +591,25 @@ test.describe("names, times and notes in lists on a phone", () => {
     })));
     await page.setViewportSize(phone);
     await page.goto(`/#/recipes/${recipe.id}`);
-    const card = page.locator("#recipe-ingredients");
-    await expectReadableNames(card.locator('td[data-line="name"]'), 2);
-    const [chicken, oil] = [card.getByRole("row", { name: /Free-Range/ }), card.getByRole("row", { name: /Olive Oil/ })];
-    await expectUnder(chicken.getByText("2 lb", { exact: true }), chicken.locator('td[data-line="name"]'));
-    await expect(chicken.getByText(note)).toBeVisible();
-    // A line has no place for a note that isn't there.
-    await expect(oil.locator('td[data-line="none"]')).toBeHidden();
+    const card = page.locator('[data-block-id="ingredients"]');
+    await expectReadableNames(card.locator('td[data-line="name"] .record-bubble'), 2);
+    const chicken = card.getByRole("row").filter({ hasText: "Free-Range" });
+    const [name, quantity] = [chicken.locator('td[data-line="name"]'), chicken.getByText("2 lb", { exact: true })];
+    await expectUnder(quantity, name);
+    await expect(name.getByText(note)).toBeVisible();
+    await expectUnder(chicken.getByText("No Cost", { exact: true }), name);
     await expectInsideCard(card);
     await expectScreenWide(page);
     await page.setViewportSize({ width: 320, height: 700 });
     await expectInsideCard(card);
     await expectScreenWide(page);
+    // A computer has the quantity before the name.
     await page.setViewportSize(desktop);
-    await expect(card.getByRole("columnheader", { name: "Quantity" })).toBeVisible();
-    await expect(oil.locator('td[data-line="none"]')).toHaveText("—");
-    await expect(oil.locator('td[data-line="none"]')).toBeVisible();
+    await expect(async () => {
+      const [amount, item] = [await box(quantity), await box(name)];
+      expect(amount.x + amount.width).toBeLessThanOrEqual(item.x);
+      expect(Math.abs(amount.y - item.y)).toBeLessThanOrEqual(1);
+    }).toPass({ timeout: 5_000 });
   });
 
   for (const [title, id, names] of [
@@ -938,7 +941,7 @@ test.describe("what a finger presses on a phone", () => {
     { name: "Tasks", path: () => "/tasks", swipes: true, shown: (page: Page) => cardInCarousel(page, "needs-approval").getByLabel("Approve Count the forks") },
     { name: "Inventory", path: () => "/inventory", swipes: false, shown: (page: Page) => page.locator(".table-phone-card").first() },
     { name: "an event", path: ({ event }: { event: string }) => `/events/${event}`, swipes: true, shown: glance },
-    { name: "a recipe", path: ({ recipe }: { recipe: string }) => `/recipes/${recipe}`, swipes: true, shown: (page: Page) => page.locator("#recipe-ingredients").getByRole("row", { name: /Olive Oil/ }) },
+    { name: "a recipe", path: ({ recipe }: { recipe: string }) => `/recipes/${recipe}`, swipes: true, shown: (page: Page) => page.locator('[data-block-id="ingredients"]').getByRole("row", { name: /Olive Oil/ }) },
   ]) {
     test(`${name}: everything to press is a finger's size`, async ({ page }) => {
       test.setTimeout(90_000);

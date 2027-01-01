@@ -154,10 +154,10 @@ test("Escape cancels a recipe's Edit: at once with nothing changed, asking with 
   await expect(discardQuestion(page)).toHaveCount(0);
 
   await editRecord(page, recipePage);
-  const description = block(page, "dish").getByRole("textbox", { name: "Description", exact: true });
+  const description = block(page, "at-a-glance").getByRole("textbox", { name: "Description", exact: true });
   await description.fill("Basil and pine nuts");
   // An open list closes first.
-  await block(page, "dish").getByRole("combobox", { name: "Category", exact: true }).click();
+  await block(page, "at-a-glance").getByRole("combobox", { name: "Category", exact: true }).click();
   await expect(page.getByRole("listbox")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("listbox")).toHaveCount(0);

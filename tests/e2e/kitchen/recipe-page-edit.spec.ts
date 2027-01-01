@@ -14,13 +14,12 @@ import { createRecipe } from "../../../worker/records/kitchen/recipes";
 import { block, cancelRecord, editRecord, expectEditing, expectNoCardEdit, recordHeader, saveRecord } from "../record-page";
 
 // The recipe page's one Edit (page-wide, as on the client page): the header's
-// Edit turns Dish, Ingredients, Directions, Notes, Allergens and dietary tags
-// and Associated items into inputs at once, and one Save changes saves them;
-// Scale is a calculator outside Edit, so its Servings never count as a change.
+// Edit turns the summary card's text, Ingredients, Directions, Notes and
+// Associated items into inputs at once, and one Save changes saves them.
 // A role without Recipes write sees no Edit. Invented data only.
 const pageKey = "recipes.detail";
 const header = (page: Page) => recordHeader(page, pageKey);
-const recipeCards = ["dish", "tags", "ingredients", "method", "notes", "associated-items"];
+const recipeCards = ["at-a-glance", "ingredients", "method", "notes", "associated-items"];
 const admin = seedUsers[0];
 const partTime = seedUsers.find((user) => user.role === "part_time_staff")!;
 const sidebarLink = (page: Page) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboard" });
@@ -56,21 +55,21 @@ test("Edit makes every card editable at once; one Save changes saves a new ingre
 
   await editRecord(page, pageKey);
   await expectEditing(page, pageKey);
-  await expect(page.locator(".eyebrow").first()).toHaveText("Recipe · Editing");
+  await expect(page.locator(".eyebrow").first()).toHaveText("Editing");
   await expect(header(page).getByRole("textbox", { name: "Recipe Name" })).toHaveValue("Synthetic pesto");
   // Every part at once.
-  const dish = block(page, "dish");
-  await expect(dish.getByRole("textbox", { name: "Description", exact: true })).toHaveValue("Basil and pine nuts");
+  const summary = block(page, "at-a-glance");
+  await expect(summary.getByRole("textbox", { name: "Description", exact: true })).toHaveValue("Basil and pine nuts");
   await expect(block(page, "notes").getByRole("textbox", { name: "BEO Note" })).toBeVisible();
   await expect(block(page, "ingredients").getByRole("group", { name: "Ingredient Line 1" })).toBeVisible();
   await expect(block(page, "method").getByLabel(/^Steps/)).toHaveValue("Blend the basil.");
-  await expect(block(page, "tags").getByRole("group", { name: "Allergens" })).toBeVisible();
+  await expect(block(page, "at-a-glance").getByRole("group", { name: "Allergens" })).toBeVisible();
   await expect(block(page, "associated-items").getByRole("button", { name: "Add Associated Item", exact: true })).toBeVisible();
   // The card has no Save of its own.
   await expect(page.getByRole("button", { name: "Save associated items" })).toHaveCount(0);
   await expectNoCardEdit(page, recipeCards);
 
-  await dish.getByRole("textbox", { name: "Description", exact: true }).fill("Basil, garlic and pine nuts");
+  await summary.getByRole("textbox", { name: "Description", exact: true }).fill("Basil, garlic and pine nuts");
   const ingredients = block(page, "ingredients");
   await ingredients.getByRole("button", { name: "Add Ingredient" }).click();
   const line = ingredients.getByRole("group", { name: "Ingredient Line 2" });
@@ -81,7 +80,7 @@ test("Edit makes every card editable at once; one Save changes saves a new ingre
   await choose(associated.getByRole("combobox", { name: "Item 1" }), { label: "Synthetic heat lamp" });
   await saveRecord(page, pageKey);
 
-  await expect(dish).toContainText("Basil, garlic and pine nuts");
+  await expect(summary).toContainText("Basil, garlic and pine nuts");
   await expect(ingredients).toContainText("Synthetic garlic");
   await expect(associated).toContainText("Synthetic heat lamp");
   expect((await recipeRow(recipe.id)).description).toBe("Basil, garlic and pine nuts");
@@ -89,41 +88,84 @@ test("Edit makes every card editable at once; one Save changes saves a new ingre
   expect(await associatedNames(recipe.id)).toEqual(["Synthetic heat lamp"]);
 });
 
+test("an ingredient that isn't on the list is added from the recipe's line with the keyboard alone, and keeps what was typed", async ({ page }) => {
+  const recipe = await seedRecipe();
+  await page.goto(`/#/recipes/${recipe.id}`);
+  await editRecord(page, pageKey);
+  const steps = block(page, "method").getByLabel(/^Steps/);
+  await steps.fill("Blend the basil.\nStir in the saffron.");
+  const ingredients = block(page, "ingredients");
+  await ingredients.getByRole("button", { name: "Add Ingredient" }).click();
+  const line = ingredients.getByRole("group", { name: "Ingredient Line 2" });
+  const picker = line.getByRole("combobox", { name: "Ingredient 2", exact: true });
+  const search = page.getByRole("searchbox", { name: "Search Options" });
+  const options = page.getByRole("listbox").getByRole("option");
+  await picker.press("Enter");
+  // A name on the list is offered as it is there, with nothing to add.
+  await search.fill("SYNTHETIC  garlic ");
+  await expect(options).toHaveText(["Synthetic garlic"]);
+  await search.fill("saff");
+  await expect(options).toHaveText(["Add “saff”"]);
+  await search.press("Enter");
+  const form = page.getByRole("dialog", { name: "New Ingredient" });
+  await expect(form.getByRole("textbox", { name: /^Name/ })).toBeFocused();
+  await expect(form.getByRole("textbox", { name: /^Name/ })).toHaveValue("saff");
+  // Escape closes the small form alone: the recipe stays in Edit as it was.
+  await page.keyboard.press("Escape");
+  await expect(form).toHaveCount(0);
+  await expectEditing(page, pageKey);
+  await expect(steps).toHaveValue("Blend the basil.\nStir in the saffron.");
+  await expect(picker).toBeFocused();
+  await page.keyboard.press("Enter");
+  await search.fill("Synthetic saffron");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(form.getByRole("textbox", { name: /^Name/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(form).toHaveCount(0);
+  await expect(picker).toContainText("Synthetic saffron");
+  await expect(line.getByLabel(/^Quantity/)).toBeFocused();
+  await page.keyboard.type("3");
+  await expect(steps).toHaveValue("Blend the basil.\nStir in the saffron.");
+  await saveRecord(page, pageKey);
+  await expect(ingredients).toContainText("Synthetic saffron");
+  await expect(block(page, "method")).toContainText("Stir in the saffron.");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Kitchen" }).first().click();
+  await page.getByRole("link", { name: "Ingredients", exact: true }).first().click();
+  await expect(page.getByRole("row").filter({ hasText: "Synthetic saffron" })).toBeVisible();
+});
+
+test("an archived ingredient is offered with Restore in place of a second one", async ({ page }) => {
+  const recipe = await seedRecipe();
+  await browserDb((db) => db.update(s.kitchenIngredients).set({ archivedAt: new Date() }).where(eq(s.kitchenIngredients.id, garlic.id)));
+  await page.goto(`/#/recipes/${recipe.id}`);
+  await editRecord(page, pageKey);
+  const ingredients = block(page, "ingredients");
+  await ingredients.getByRole("button", { name: "Add Ingredient" }).click();
+  const line = ingredients.getByRole("group", { name: "Ingredient Line 2" });
+  const picker = line.getByRole("combobox", { name: "Ingredient 2", exact: true });
+  await picker.click();
+  await page.getByRole("searchbox", { name: "Search Options" }).fill("synthetic garlic");
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveText(["Restore Synthetic garlic (Archived)"]);
+  await page.keyboard.press("Enter");
+  await expect(picker).toHaveAttribute("data-value", garlic.id);
+  await expect(line.getByLabel(/^Quantity/)).toBeFocused();
+});
+
 test("Save changes names the first problem and keeps every typed value", async ({ page }) => {
   const recipe = await seedRecipe();
   await page.goto(`/#/recipes/${recipe.id}`);
   await editRecord(page, pageKey);
-  const dish = block(page, "dish");
-  await dish.getByRole("textbox", { name: "Description", exact: true }).fill("Kept as typed");
+  const summary = block(page, "at-a-glance");
+  await summary.getByRole("textbox", { name: "Description", exact: true }).fill("Kept as typed");
   await block(page, "ingredients").getByRole("button", { name: "Add Ingredient" }).click();
   await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Ingredients › Ingredient 2: pick an ingredient." })).toBeVisible();
   await expectEditing(page, pageKey);
-  await expect(dish.getByRole("textbox", { name: "Description", exact: true })).toHaveValue("Kept as typed");
+  await expect(summary.getByRole("textbox", { name: "Description", exact: true })).toHaveValue("Kept as typed");
   await block(page, "ingredients").getByRole("group", { name: "Ingredient Line 2" }).getByRole("button", { name: "Remove Ingredient" }).click();
   await saveRecord(page, pageKey);
   await expect.poll(async () => (await recipeRow(recipe.id)).description).toBe("Kept as typed");
-});
-
-test("changing Servings in Scale never marks the page as changed", async ({ page }) => {
-  const recipe = await seedRecipe();
-  await page.goto(`/#/recipes/${recipe.id}`);
-  const scale = block(page, "scale");
-  await editRecord(page, pageKey);
-  await scale.getByLabel("Servings", { exact: true }).fill("40");
-  await scale.getByRole("button", { name: "Scale", exact: true }).click();
-  await expect(scale.getByLabel("Servings", { exact: true })).toHaveValue("40");
-  // Cancel asks nothing: there is nothing to discard.
-  await cancelRecord(page, pageKey);
-  await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toBeVisible();
-  // Nor does leaving the page.
-  await editRecord(page, pageKey);
-  await scale.getByLabel("Servings", { exact: true }).fill("80");
-  await scale.getByRole("button", { name: "Scale", exact: true }).click();
-  await sidebarLink(page).click();
-  await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await expect(page).not.toHaveURL(/#\/recipes\//);
 });
 
 test("with unsaved changes, leaving the recipe page or Cancel asks first", async ({ page }) => {

@@ -4,6 +4,7 @@ import { id } from "./schema-primitives";
 import { sopContentSchema } from "./sops";
 import type { DrinkType } from "./drinks";
 import { kitchenDisplaySchema } from "./kitchen-menu";
+import { linePiecesSchema } from "./pieces";
 import { units, unitLabel, type Unit } from "./units";
 
 // Kitchen › Overview: every event from today through the
@@ -72,6 +73,8 @@ export const kitchenEventDishSchema = z.object({
   dietaryTags: z.array(z.string()),
   // How many to make; null while the menu says none (To be decided).
   servings: z.number().nullable().default(null),
+  // Shown in place of the servings, on an item with pieces per guest.
+  pieces: linePiecesSchema.nullish(),
   notes: z.string(),
   // The dish's note on the event's BEO (the recipe's BEO note while
   // the event has no BEO made in the BEO editor); empty for none.

@@ -1,21 +1,15 @@
 /* A phone's cards (page-cards.tsx) and their carousels (card-carousel.tsx,
    card-track.ts). */
-/* --stuck is the room a page's row of section buttons takes where it sticks,
-   under the top bar (phone-chrome.css keeps clear of that one). */
-.page-cards { --stuck: 0px; min-width: 0; grid-column: 1 / -1; }
-body:has(.jump-links) .page-cards { --stuck: 64px; }
+.page-cards { min-width: 0; grid-column: 1 / -1; }
 
 .card-carousel {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  /* Opened from below, it stops under what sticks to the top. */
-  scroll-margin-top: var(--stuck);
 }
-/* So does a link to a card or to a part of one, in a carousel with the dots
-   above it in view. */
-.page-cards :is([data-block-id], [data-hub-section], .jump-target) { scroll-margin-top: var(--stuck); }
-.card-carousel:not([data-single]) :is([data-block-id], [data-hub-section], .jump-target) { scroll-margin-top: calc(var(--stuck) + 54px); }
+/* A link to a card in a carousel, or to a part of one, lands with the dots above
+   it in view (phone-chrome.css keeps clear of the top bar). */
+.card-carousel:not([data-single]) :is([data-block-id], [data-hub-section]) { scroll-margin-top: 54px; }
 /* Over the strip, whose room for shadows reaches the bar's lower edge. */
 .card-carousel__bar {
   position: relative;

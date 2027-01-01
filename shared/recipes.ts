@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { conversionsOf, type InventoryItem } from "./inventory";
+import { piecesPerGuestSchema } from "./pieces";
 import { id, text, timestamp } from "./schema-primitives";
 import { convert, unitSchema, units, type Unit } from "./units";
 
@@ -39,7 +40,8 @@ export const dietaryTagHints: Readonly<Record<string, string>> = {
 // A row of the recipe book is a Recipe (cooked: ingredients, yield,
 // directions) or a Menu item (served as it is, like a bag of chips or a canned
 // drink: none of those, and an optional link to one stock item). One list,
-// one set of ids and addresses; the type is chosen when the row is made.
+// one set of ids and addresses; the type is chosen when the row is made and
+// switched on its page (recipe-switch.ts).
 export const recipeKinds = ["recipe", "menu_item"] as const;
 export const recipeKindSchema = z.enum(recipeKinds);
 export type RecipeKind = z.infer<typeof recipeKindSchema>;
@@ -91,8 +93,9 @@ export const menuCategoryLabel = (entry: { category: string; subcategory: string
   entry.subcategory ? `${entry.category} › ${entry.subcategory}` : entry.category;
 
 export const recipeInputSchema = z.object({
-  // Chosen when the row is made (Recipe when left out); a saved row keeps
-  // its type, and an update that names another type is refused.
+  // Chosen when the row is made (Recipe when left out). A save keeps the
+  // type, and one that names another type is refused: recipe-switch.ts is what
+  // changes it.
   kind: recipeKindSchema.optional(),
   name: z.string().trim().min(1, "Name is required.").max(200),
   category: listLabel,
@@ -112,6 +115,9 @@ export const recipeInputSchema = z.object({
   beoNote: text(1000).optional(),
   // Optional; a dish with no yield can't be scaled.
   yield: yieldSchema.nullable().default(null),
+  // For food counted in pieces on an event; null for none, and left out the
+  // stored number stays.
+  piecesPerGuest: piecesPerGuestSchema.nullable().optional(),
   // Set by hand on the dish.
   allergens: z.array(listLabel).max(20).default([]),
   // Shown beside the allergen tags, e.g. "Dairy (in the dressing)".
@@ -262,6 +268,7 @@ export const recipeSchema = z.object({
   // Never in the client projection below.
   beoNote: z.string().default(""),
   yield: z.object({ servings: z.number(), portionSize: z.string() }).nullable(),
+  piecesPerGuest: z.number().nullable().default(null),
   allergens: z.array(z.string()),
   allergenNote: z.string(),
   dietaryTags: z.array(z.string()),
@@ -375,7 +382,7 @@ export const scaleQuerySchema = z.coerce
   .number()
   .finite()
   .positive("Enter servings above zero.")
-  .max(100_000);
+  .max(100_000, "Enter 100,000 servings or fewer.");
 
 // Four decimal places, as quantities are stored. Countable units round up, with a
 // little slack so 12.000000001 breasts stays 12.

@@ -1,8 +1,9 @@
 import { Dropdown } from "../../components/ui/Dropdown";
 import { usePermissions } from "../../app/permissions";
-import { Fragment, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import { Plus } from "lucide-react";
 import { type InventoryItem } from "../../../shared/inventory";
+import { MAX_PIECES_PER_GUEST, piecesPerGuestOf, piecesPerGuestProblem } from "../../../shared/pieces";
 import { dietaryTagHints, type Recipe, type RecipeInput } from "../../../shared/recipes";
 import { listOptions } from "../../../shared/settings";
 import { unitLabel, unitSchema, type Unit } from "../../../shared/units";
@@ -16,6 +17,7 @@ import { useBusinessSettings } from "../../services/settings";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T } from "../../app/copy";
 import { copySlug } from "../../../shared/copy";
+import { ItemPicker } from "../inventory/item-picker";
 import "../inventory/inventory.css";
 
 // The recipe's parts as inputs: the dish, ingredients, method, and
@@ -112,6 +114,7 @@ export type RecipeDraft = {
   beoNote: string;
   servings: string;
   portionSize: string;
+  piecesPerGuest: string;
   lines: LineDraft[];
   steps: string;
   finishingNote: string;
@@ -132,6 +135,7 @@ export const recipeDraftOf = (recipe: Recipe): RecipeDraft => ({
   beoNote: recipe.beoNote,
   servings: recipe.yield ? String(recipe.yield.servings) : "",
   portionSize: recipe.yield?.portionSize ?? "",
+  piecesPerGuest: String(recipe.piecesPerGuest ?? ""),
   lines: recipe.lines.map((line) => ({
     key: line.id,
     id: line.id,
@@ -150,14 +154,31 @@ export const recipeDraftOf = (recipe: Recipe): RecipeDraft => ({
 });
 
 const newRecipeDraft = (category: string): RecipeDraft => ({
-  name: "", category, subcategory: "", otherCategories: [], description: "", beoNote: "", servings: "", portionSize: "",
+  name: "", category, subcategory: "", otherCategories: [], description: "", beoNote: "", servings: "", portionSize: "", piecesPerGuest: "",
   lines: [], steps: "", finishingNote: "", allergens: [], allergenNote: "", dietaryTags: [], active: true,
 });
 
-// What Save changes checks, in reading order: the name (the page's title),
-// Ingredients line by line, then Dish's yield.
+// Pieces per guest, on a recipe and a menu item.
+export const piecesCheck: EditCheck<{ piecesPerGuest: string }> = (draft) => {
+  const message = piecesPerGuestProblem(draft.piecesPerGuest);
+  return message !== null && { field: "piecesPerGuest", message };
+};
+export function PiecesField({ value, onChange, field }: { value: string; onChange: (value: string) => void; field: ReturnType<RecipeDraftEdit["field"]> }) {
+  return (
+    <FormField label={<T id="recipes.recipe-form.pieces-per-guest">Pieces Per Guest</T>} hint={<T id="recipes.recipe-form.pieces-per-guest-hint">For food counted in pieces, e.g. 2 for passed shrimp</T>}>
+      <input type="number" min="0" max={MAX_PIECES_PER_GUEST} step="0.01" aria-label="Pieces Per Guest" value={value}
+        onChange={(e) => onChange(e.target.value)} {...field} />
+    </FormField>
+  );
+}
+
+// What Save changes checks, in reading order: the name (the page's title), the
+// summary card's yield and pieces per guest, then Ingredients line by line.
 export const recipeChecks: EditCheck<RecipeDraft>[] = [
   (draft) => !draft.name.trim() && { field: "name", message: "Name is required." },
+  (draft) => draft.servings.trim() !== "" && !(Number(draft.servings) > 0) &&
+    { field: "servings", message: "Yield (Servings): enter servings above zero." },
+  piecesCheck,
   (draft) => {
     for (const [index, line] of draft.lines.entries()) {
       const where = `Ingredients › Ingredient ${index + 1}`;
@@ -166,8 +187,6 @@ export const recipeChecks: EditCheck<RecipeDraft>[] = [
     }
     return null;
   },
-  (draft) => draft.servings.trim() !== "" && !(Number(draft.servings) > 0) &&
-    { field: "servings", message: "Dish › Yield (Servings): enter servings above zero." },
 ];
 
 // The draft as the recipe API takes it. A category picked again keeps its
@@ -196,6 +215,7 @@ export function recipeInputOf(draft: RecipeDraft, recipe: Recipe | undefined, sh
       .filter(Boolean),
     finishingNote: draft.finishingNote,
     yield: draft.servings.trim() ? { servings: Number(draft.servings), portionSize: draft.portionSize } : null,
+    piecesPerGuest: piecesPerGuestOf(draft.piecesPerGuest),
     allergens: draft.allergens,
     allergenNote: draft.allergenNote,
     dietaryTags: draft.dietaryTags,
@@ -207,13 +227,21 @@ export function recipeInputOf(draft: RecipeDraft, recipe: Recipe | undefined, sh
 // drawer's own state.
 export type RecipeDraftEdit = Pick<PageEdit<RecipeDraft>, "set" | "update" | "field"> & { draft: RecipeDraft };
 
-// Dish: category, subcategory, other menu categories, description, yield,
-// portion size and Active. The page's title holds the name, and New recipe its
-// Required box.
+// The dish: description, category, subcategory, other menu categories, yield,
+// portion size, pieces per guest and Active, in the page's summary card. The
+// page's title holds the name, and New recipe its Required box.
 export function RecipeDishFields({ edit }: { edit: RecipeDraftEdit }) {
   const { draft, set, field } = edit;
   const settings = useBusinessSettings();
   return <>
+    <FormField label={<T id="recipes.recipe-form.description">Description</T>}>
+      <textarea
+        rows={2}
+        value={draft.description}
+        onChange={(e) => set("description", e.target.value)}
+      />
+    </FormField>
+    <div className="form-grid">
       <FormField label={<T id="recipes.recipe-form.category">Category</T>}>
         <Dropdown
           aria-label="Category"
@@ -248,41 +276,34 @@ export function RecipeDishFields({ edit }: { edit: RecipeDraftEdit }) {
           onValueChange={(value) => set("otherCategories", value)}
         />
       </FormField>
-      <FormField label={<T id="recipes.recipe-form.description">Description</T>}>
-        <textarea
-          rows={2}
-          value={draft.description}
-          onChange={(e) => set("description", e.target.value)}
+      <FormField
+        label={<T id="recipes.recipe-form.yield-servings">Yield (Servings)</T>}
+        hint={<T id="recipes.recipe-form.leave-empty-if-unknown-the">{"Leave empty if unknown; the dish can't be scaled without it"}</T>}
+      >
+        <input
+          type="number"
+          min="0"
+          step="any"
+          value={draft.servings}
+          onChange={(e) => set("servings", e.target.value)}
+          {...field("servings")}
         />
       </FormField>
-      <div className="form-grid">
-        <FormField
-          label={<T id="recipes.recipe-form.yield-servings">Yield (Servings)</T>}
-          hint={<T id="recipes.recipe-form.leave-empty-if-unknown-the">{"Leave empty if unknown; the dish can't be scaled without it"}</T>}
-        >
-          <input
-            type="number"
-            min="0"
-            step="any"
-            value={draft.servings}
-            onChange={(e) => set("servings", e.target.value)}
-            {...field("servings")}
-          />
-        </FormField>
-        <FormField label={<T id="recipes.recipe-form.portion-size">Portion Size</T>} hint={<T id="recipes.recipe-form.e-g-6-oz">e.g. 6 oz</T>}>
-          <input
-            value={draft.portionSize}
-            onChange={(e) => set("portionSize", e.target.value)}
-          />
-        </FormField>
-      </div>
-      <label className="checkbox-filter">
-        <RoundCheck
-          checked={draft.active}
-          onChange={(e) => set("active", e.target.checked)}
+      <FormField label={<T id="recipes.recipe-form.portion-size">Portion Size</T>} hint={<T id="recipes.recipe-form.e-g-6-oz">e.g. 6 oz</T>}>
+        <input
+          value={draft.portionSize}
+          onChange={(e) => set("portionSize", e.target.value)}
         />
-        <T id="recipes.recipe-form.active">Active</T>
-      </label>
+      </FormField>
+      <PiecesField value={draft.piecesPerGuest} onChange={(value) => set("piecesPerGuest", value)} field={field("piecesPerGuest")} />
+    </div>
+    <label className="checkbox-filter">
+      <RoundCheck
+        checked={draft.active}
+        onChange={(e) => set("active", e.target.checked)}
+      />
+      <T id="recipes.recipe-form.active">Active</T>
+    </label>
   </>;
 }
 
@@ -302,6 +323,7 @@ export function RecipeIngredientFields({ edit, recipe, showCost }: { edit: Recip
     { reference: true },
   );
   const catalog = ingredients.data ?? [];
+  const ids = useId();
   // Archived ingredients already on a line stay pickable for that line.
   const options = [
     ...catalog.map((item) => ({ id: item.id, name: item.name })),
@@ -340,26 +362,23 @@ export function RecipeIngredientFields({ edit, recipe, showCost }: { edit: Recip
         >
           <div className="form-grid">
             <FormField label={<T id="recipes.recipe-form.ingredient" values={{ value: index + 1 }}>{"Ingredient {value}"}</T>}>
-              <span {...item.box}><Dropdown
+              <span {...item.box}><ItemPicker
+                list="kitchen"
                 value={line.itemId}
-                aria-invalid={item.invalid}
-                onChange={(e) =>
-                  pickIngredient(
-                    line,
-                    catalog.find((entry) => entry.id === e.target.value),
-                  )
-                }
-              >
-                <option value="">Choose an ingredient</option>
-                {options.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.name}
-                  </option>
-                ))}
-              </Dropdown></span>
+                invalid={item.invalid}
+                placeholder={<T id="recipes.recipe-form.choose-an-ingredient">Choose an ingredient</T>}
+                options={options.map((option) => ({ value: option.id, label: option.name, text: option.name }))}
+                onPick={(id) => pickIngredient(line, catalog.find((entry) => entry.id === id))}
+                onAdded={(added) => {
+                  ingredients.update((items) => [...items.filter((entry) => entry.id !== added.id), added]);
+                  pickIngredient(line, added);
+                }}
+                quantity={() => document.getElementById(`${ids}-${line.key}`)}
+              /></span>
             </FormField>
             <FormField label={<T id="recipes.recipe-form.quantity">Quantity</T>} hint={<T id="recipes.recipe-form.empty-for-as-needed">Empty for “as needed”</T>}>
               <input
+                id={`${ids}-${line.key}`}
                 type="number"
                 min="0"
                 step="any"

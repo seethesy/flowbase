@@ -2,6 +2,7 @@ import { z } from "zod";
 import { localTime } from "./core-records";
 import { packageServingsSchema } from "./drinks";
 import { guestRestrictionsSchema, restrictionsLine, restrictionState, restrictionText, type GuestRestrictions } from "./guest-restrictions";
+import { linePiecesSchema, piecesText } from "./pieces";
 import { pullListKeySchema } from "./pull-list";
 import { id, text, timestamp } from "./schema-primitives";
 import { cleanupSectionSchema } from "./settings";
@@ -189,6 +190,8 @@ const foodLineSchema = z.object({
   quantity: z.number().nullable(),
   // The quantity is not planned yet; the BEO shows "TBD".
   tbd: z.boolean(),
+  // Shown in place of the quantity, on an item with pieces per guest.
+  pieces: linePiecesSchema.nullish(),
   allergens: z.array(z.string()),
   dietaryTags: z.array(z.string()),
   notes: z.string(),
@@ -434,7 +437,7 @@ export function beoFields(content: BeoContent): BeoField[] {
       "menu",
       "Menu",
       "food_setup",
-      list(foodSetup.courses.flatMap((c) => c.lines.map((l) => `${c.course}: ${l.name} × ${qty(l.quantity)}`))),
+      list(foodSetup.courses.flatMap((c) => c.lines.map((l) => `${c.course}: ${l.name} × ${l.pieces ? piecesText(l.pieces) : qty(l.quantity)}`))),
     ),
     field("leaves_kitchen", "Food leaves the kitchen", "food_setup", foodSetup.leavesKitchenTime ?? ""),
     // Empty while the Drinks tab isn't in use, so earlier BEOs show no change.

@@ -3,6 +3,7 @@ import type { Actor } from "../../../shared/access";
 import { EVENT_STOCK_CARDS_ON } from "../../../shared/event-hub";
 import { mayRespondToReadiness, mayViewAllProduction } from "../../../shared/policy";
 import type { ReadinessCheck } from "../../../shared/readiness";
+import type { RecipeKind } from "../../../shared/recipes";
 import type { z } from "zod";
 import type { readinessResponseSchema, readinessQuestionSchema } from "../../../shared/readiness";
 import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
@@ -53,7 +54,7 @@ export async function getReadinessForEvents(db: DbLike, actor: Actor, eventIds: 
     db.select({ id: eventStaffSlots.id, eventId: eventShifts.eventId, position: eventStaffSlots.position, assigneeId: eventStaffSlots.assigneeId })
       .from(eventStaffSlots).innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
       .where(and(inArray(eventShifts.eventId, ids), isNull(eventShifts.archivedAt), isNull(eventStaffSlots.archivedAt))),
-    db.select({ id: kitchenMenuLines.id, eventId: kitchenMenus.eventId, name: recipes.name, yieldServings: recipes.yieldServings })
+    db.select({ id: kitchenMenuLines.id, eventId: kitchenMenus.eventId, name: recipes.name, kind: recipes.kind, yieldServings: recipes.yieldServings })
       .from(kitchenMenuLines).innerJoin(kitchenMenus, eq(kitchenMenus.id, kitchenMenuLines.menuId))
       .innerJoin(recipes, eq(recipes.id, kitchenMenuLines.recipeId))
       .where(and(inArray(kitchenMenus.eventId, ids), isNull(kitchenMenuLines.archivedAt), isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food"))),
@@ -93,7 +94,7 @@ export async function getReadinessForEvents(db: DbLike, actor: Actor, eventIds: 
       slots: slotRows.filter((slot) => slot.eventId === eventId)
         .map((slot) => ({ id: slot.id, position: slot.position, assigneeId: slot.assigneeId })),
       dishes: dishRows.filter((dish) => dish.eventId === eventId)
-        .map((dish) => ({ id: dish.id, name: dish.name, yieldServings: dish.yieldServings })),
+        .map((dish) => ({ id: dish.id, name: dish.name, kind: dish.kind as RecipeKind, yieldServings: dish.yieldServings })),
       proposalLines: proposalLines.get(eventId) ?? [] };
     const eventDate = utcToBusinessTime(event.startsAt).date;
     const responseByKey = new Map(responseRows.filter((row) => row.eventId === eventId).map((row) => [row.checkKey, row]));

@@ -1,0 +1,28 @@
+/* The summary card of a recipe's and a menu item's page: photos at the left,
+   the text at the right, the facts between two rules with a rule between each. */
+.dish-summary { container: dish-summary / inline-size; }
+.dish-summary__columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-5); align-items: start; }
+.dish-summary__columns--text { grid-template-columns: minmax(0, 1fr); }
+.dish-summary__text { display: grid; gap: var(--space-4); min-width: 0; }
+.dish-summary__lead { display: grid; gap: var(--space-2); }
+.dish-summary p { margin: 0; }
+.dish-summary__description { font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dish-summary__categories { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.dish-summary .at-a-glance { padding: var(--space-4) 0; border-block: var(--hairline); }
+.dish-summary__tags { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4) var(--space-5); }
+.dish-summary__tags > div { display: grid; align-content: start; gap: var(--space-2); min-width: 0; }
+.dish-summary__tags h3 { margin: 0; color: var(--muted); font-size: 12px; font-weight: 500; }
+.dish-summary__note { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (min-width: 641px) {
+  .dish-summary .glance-tiles { gap: 0; }
+  .dish-summary .glance-tile { padding: 0 var(--space-4); border-left: var(--hairline); }
+  .dish-summary .glance-tile:first-child { padding-left: 0; border-left: 0; }
+  .dish-summary .glance-tile:last-child { padding-right: 0; }
+}
+/* One column: the photos, then the text. */
+@container dish-summary (max-width: 640px) {
+  .dish-summary__columns { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .dish-summary .glance-tile { padding: 0; }
+}

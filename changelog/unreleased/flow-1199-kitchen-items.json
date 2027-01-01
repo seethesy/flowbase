@@ -1,0 +1,7 @@
+[
+  { "kind": "New", "text": "Recipes and menu items can say how many pieces each guest gets, and an event's menu works out how many pieces to make.", "area": "Kitchen", "link": "/recipes", "keys": ["FLOW-1199"] },
+  { "kind": "New", "text": "A recipe can be switched to a menu item and back on its page. You see what would be deleted first.", "area": "Kitchen", "link": "/recipes", "keys": ["FLOW-1200"] },
+  { "kind": "New", "text": "Type an ingredient that isn't on the list while you edit a recipe and add it there, without leaving the recipe.", "area": "Kitchen", "link": "/recipes", "keys": ["FLOW-1211"] },
+  { "kind": "Improved", "text": "A recipe's page opens with its photos, facts and allergens in one card, and Servings works the ingredients out for any number of guests.", "area": "Kitchen", "link": "/recipes", "keys": ["FLOW-1228"] },
+  { "kind": "Improved", "text": "A menu item's page opens with the same card as a recipe, and has a description you can write and change.", "area": "Kitchen", "link": "/recipes", "keys": ["FLOW-1229"] }
+]

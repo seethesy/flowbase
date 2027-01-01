@@ -8,6 +8,7 @@ import { Plus, Printer, RefreshCw, Trash2, Undo2, X } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
 import type { RegeneratePreview } from "../../../shared/planning";
 import { kitchenDisplayLabels, kitchenDisplays, type KitchenDisplay, type KitchenLine, type KitchenMenu } from "../../../shared/kitchen-menu";
+import { piecesText } from "../../../shared/pieces";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
 import { Button, FormField, LoadingSkeleton, ErrorText, RecordBubble } from "../../components/shared";
@@ -23,6 +24,7 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { Plural, T, useCopy } from "../../app/copy";
 import { recipePickOption } from "../kitchen/recipe-kind";
 import { CardActions } from "./event-tabs";
+import { MenuLineAmount } from "./menu-line-amount";
 import { useAction } from "./use-action";
 
 // The Menu card's Food tab, and what it shares with the pull lists.
@@ -216,7 +218,7 @@ function KitchenPrintSheet({ event, data }: { event: FlowEvent; data: KitchenMen
       {data.courses.map((course) => <section key={course.course}>
         <h3>{course.course}</h3>
         <ul>{course.lines.map((line) => <li key={line.id}>
-          <strong>{line.name}</strong> — {line.plannedQuantity ?? <T id="event-preparation.event-kitchen-menu-section.tbd">TBD</T>}
+          <strong>{line.name}</strong> — {line.pieces ? piecesText(line.pieces) : line.plannedQuantity ?? <T id="event-preparation.event-kitchen-menu-section.tbd">TBD</T>}
           {line.notes && ` · ${line.notes}`}
           {line.allergens.length > 0 && <T id="event-preparation.event-kitchen-menu-section.allergens" values={{ join: line.allergens.join(", ") }}>{" · Allergens: {join}"}</T>}
         </li>)}</ul>
@@ -238,12 +240,11 @@ export function useEventFood(eventId: string) {
   return { menu, canEdit, pick, packages, dishes };
 }
 
-// One table (Dish, Dietary, Servings, ×), an add row
+// One table (Dish, Dietary, Servings or pieces, ×), an add row
 // that searches the recipe book, and "From proposal vN", Regenerate and Print in
 // the head. Regenerate keeps dishes added by hand. No "Added" pill;
 // × is quiet and the removal shows Undo for ten seconds.
 function FoodTable({ event }: { event: FlowEvent }) {
-  const tbdPlaceholder = useCopy("event-preparation.event-kitchen-menu-section.tbd.placeholder", "TBD");
   const { menu, pick, packages, dishes } = useEventFood(event.id);
   const { error, run } = useAction();
   const [removed, setRemoved] = useState<{ id: string; name: string } | null>(null);
@@ -303,24 +304,8 @@ function FoodTable({ event }: { event: FlowEvent }) {
                 </td>
                 <td className="menu-card-dietary">{line.dietaryTags.join(", ")}</td>
                 <td className="menu-card-servings">
-                  {data.canEdit ? (
-                    <input
-                      className="pull-quantity"
-                      aria-label={`Servings of ${line.name}`}
-                      inputMode="decimal"
-                      placeholder={tbdPlaceholder} data-copy-id="event-preparation.event-kitchen-menu-section.tbd.placeholder"
-                      defaultValue={line.plannedQuantity ?? ""}
-                      onBlur={(e) => {
-                        const text = e.target.value.trim();
-                        const next = text === "" ? null : Number(text);
-                        if (next !== null && !Number.isFinite(next)) return;
-                        if (next !== line.plannedQuantity)
-                          void change(() => preparationApi.updateKitchenLine(event.id, line.id, { plannedQuantity: next }));
-                      }}
-                    />
-                  ) : (
-                    line.plannedQuantity ?? <T id="event-preparation.event-kitchen-menu-section.tbd">TBD</T>
-                  )}
+                  <MenuLineAmount line={line} servingsLabel={`Servings of ${line.name}`} canEdit={data.canEdit}
+                    onChange={(input) => void change(() => preparationApi.updateKitchenLine(event.id, line.id, input))} />
                 </td>
                 {data.canEdit && (
                   <td className="menu-card-end">
@@ -378,7 +363,6 @@ function FoodTable({ event }: { event: FlowEvent }) {
 // The Kitchen's own view of the menu: Service style, Food leaves the
 // kitchen, the courses, planned quantities and prep tasks.
 function KitchenMenuView({ event }: { event: FlowEvent }) {
-  const tbdPlaceholder = useCopy("event-preparation.event-kitchen-menu-section.tbd.placeholder", "TBD");
   const coursePlaceholder = useCopy("event-preparation.event-kitchen-menu-section.course.placeholder", "Course");
   const qtyPlaceholder = useCopy("event-preparation.event-kitchen-menu-section.qty.placeholder", "Qty");
   const prepTaskPlaceholder = useCopy("event-preparation.event-kitchen-menu-section.prep-task.placeholder", "Prep task");
@@ -463,26 +447,8 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
                 {data.canEdit
                   ? <DisplayPick line={line} onChange={(display) => void change(() => preparationApi.updateKitchenLine(event.id, line.id, { display }))} />
                   : <span className="kitchen-line-display">{displayText(line)}</span>}
-                {data.canEdit ? (
-                  <input
-                    className="pull-quantity"
-                    aria-label={`Planned Quantity of ${line.name}`}
-                    inputMode="decimal"
-                    placeholder={tbdPlaceholder} data-copy-id="event-preparation.event-kitchen-menu-section.tbd.placeholder"
-                    defaultValue={line.plannedQuantity ?? ""}
-                    onBlur={(e) => {
-                      const text = e.target.value.trim();
-                      const next = text === "" ? null : Number(text);
-                      if (next !== null && !Number.isFinite(next)) return;
-                      if (next !== line.plannedQuantity)
-                        void change(() =>
-                          preparationApi.updateKitchenLine(event.id, line.id, { plannedQuantity: next }),
-                        );
-                    }}
-                  />
-                ) : (
-                  <span className="pull-quantity">{line.plannedQuantity ?? <T id="event-preparation.event-kitchen-menu-section.tbd">TBD</T>}</span>
-                )}
+                <MenuLineAmount line={line} servingsLabel={`Planned Quantity of ${line.name}`} canEdit={data.canEdit}
+                  onChange={(input) => void change(() => preparationApi.updateKitchenLine(event.id, line.id, input))} />
                 {data.canEdit && (
                   <Button
                     variant="destructive-ghost"

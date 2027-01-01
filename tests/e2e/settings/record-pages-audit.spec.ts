@@ -185,33 +185,34 @@ test("the Schedule's Staffing Parts list names every part in words", async ({ pa
 test.describe("the gap under a card", () => {
   const pages = [
     { name: "recipe", key: "recipes.detail", card: "Directions", block: "method", seed: async () => `/#/recipes/${(await seedRecipe({ name: "Synthetic pesto pasta", steps: ["Boil the pasta.", "Toss it with the pesto."] })).id}` },
-    { name: "menu item", key: "recipes.menu-item", card: "Notes", block: "notes", seed: async () => `/#/recipes/${(await seedRecipe({ kind: "menu_item", name: "Synthetic chip bags" })).id}` },
+    // On a wide screen each of its columns is one card.
+    { name: "menu item", key: "recipes.menu-item", card: "Notes", block: "notes", alone: true, seed: async () => `/#/recipes/${(await seedRecipe({ kind: "menu_item", name: "Synthetic chip bags" })).id}` },
     { name: "order list", key: "inventory.order-detail", card: "Approval", block: "approval", seed: () => seedOrderList(1) },
   ];
-  const expectGaps = (page: Page, key: string) =>
+  const expectGaps = (page: Page, key: string, alone = false) =>
     expect(async () => {
       const gaps = await cardGaps(page, key);
-      expect(gaps.length).toBeGreaterThan(0);
+      expect(gaps.length > 0).toBe(!alone);
       for (const gap of gaps) expect(Math.abs(gap - GAP)).toBeLessThanOrEqual(1);
     }).toPass({ timeout: 5_000 });
 
-  for (const { name, key, card, block: id, seed } of pages)
+  for (const { name, key, card, block: id, alone, seed } of pages)
     test(`is the grid gap down each column of the ${name} page, with a card folded, in Edit and at 390 wide, and the page is uncrowded in the editor`, async ({ page }) => {
       await open(page, await seed());
       const shown = block(page, id);
       await expect(shown.getByRole("heading", { name: card, exact: true })).toBeVisible();
-      await expectGaps(page, key);
+      await expectGaps(page, key, alone);
       const whole = (await boxOf(shown)).height;
       await shown.getByRole("button", { name: `Fold ${card}`, exact: true }).click();
       await expect.poll(async () => (await boxOf(shown)).height).toBeLessThan(whole - 20);
-      await expectGaps(page, key);
+      await expectGaps(page, key, alone);
       await shown.getByRole("button", { name: `Unfold ${card}`, exact: true }).click();
       await expect.poll(async () => Math.abs((await boxOf(shown)).height - whole)).toBeLessThanOrEqual(1);
       // Edit makes the cards taller or shorter; Cancel puts them back.
       await editRecord(page, key);
-      await expectGaps(page, key);
+      await expectGaps(page, key, alone);
       await cancelRecord(page, key);
-      await expectGaps(page, key);
+      await expectGaps(page, key, alone);
       await startEditing(page);
       await expectNoCrowding(shown.first());
       await cancelEditing(page);
@@ -238,8 +239,8 @@ test.describe("the gap under a card", () => {
 
   test("follows a card with a saved height, which keeps it", async ({ page }) => {
     await open(page, await pages[0].seed());
-    const left = ["ingredients", "method", "notes", "photos", "associated-items"];
-    const right = ["dish", "tags", "scale"];
+    const left = ["method", "ingredients"];
+    const right = ["notes", "associated-items"];
     // Directions at 40% of the reference screen, 360 px: more than its two steps take.
     const saved = await putLayout(page, "recipes.detail", rowsDoc([
       row([10000], 500),

@@ -2624,6 +2624,18 @@
     "event-preparation.kitchen-print-sheet.service-style": [
       "style"
     ],
+    "event-preparation.menu-line.pieces": [],
+    "event-preparation.menu-line.recommended": [
+      "pieces"
+    ],
+    "event-preparation.menu-line.servings-unit": [],
+    "event-preparation.menu-line.servings.one": [
+      "count"
+    ],
+    "event-preparation.menu-line.servings.other": [
+      "count"
+    ],
+    "event-preparation.menu-line.use-recommended": [],
     "event-preparation.menu.add-package": [],
     "event-preparation.pull-add-row.add": [],
     "event-preparation.pull-add-row.notes.placeholder": [],
@@ -4247,6 +4259,23 @@
     "invoices.total": [],
     "invoices.venue": [],
     "invoices.view-pdf": [],
+    "item-picker.add": [
+      "name"
+    ],
+    "item-picker.added": [],
+    "item-picker.cancel": [],
+    "item-picker.category": [],
+    "item-picker.create-ingredient": [],
+    "item-picker.create-supply": [],
+    "item-picker.name": [],
+    "item-picker.name-missing": [],
+    "item-picker.new-ingredient": [],
+    "item-picker.new-supply": [],
+    "item-picker.no-category": [],
+    "item-picker.purchase-unit": [],
+    "item-picker.restore": [
+      "name"
+    ],
     "kitchen-event-menu.back": [],
     "kitchen-event-menu.drinks.amount": [],
     "kitchen-event-menu.drinks.drink": [],
@@ -5756,10 +5785,6 @@
     "recipes.glance.batch": [
       "cost"
     ],
-    "recipes.glance.course": [],
-    "recipes.glance.portion": [
-      "portion"
-    ],
     "recipes.ingredients-section.add-ingredients": [],
     "recipes.ingredients-section.archived": [],
     "recipes.ingredients-section.batch-cost": [],
@@ -5777,20 +5802,15 @@
     "recipes.ingredients-section.no-ingredients-yet": [],
     "recipes.ingredients-section.not-costed": [],
     "recipes.ingredients-section.per-serving": [],
-    "recipes.ingredients-section.prep": [],
+    "recipes.ingredients-section.purchase-units": [],
     "recipes.ingredients-section.quantity": [],
-    "recipes.ingredients-section.source": [],
-    "recipes.jump-links.associated-items": [],
-    "recipes.jump-links.directions": [],
-    "recipes.jump-links.ingredients": [],
-    "recipes.jump-links.notes": [],
-    "recipes.jump-links.photos": [],
     "recipes.menu-item-form.banner": [],
     "recipes.menu-item-form.cancel": [],
     "recipes.menu-item-form.category": [],
     "recipes.menu-item-form.cost-each": [],
     "recipes.menu-item-form.cost-each-dollars": [],
     "recipes.menu-item-form.create": [],
+    "recipes.menu-item-form.description": [],
     "recipes.menu-item-form.from-stock": [],
     "recipes.menu-item-form.name": [],
     "recipes.menu-item-form.name-missing": [],
@@ -5799,22 +5819,17 @@
     "recipes.menu-item-form.not-linked": [],
     "recipes.menu-item-form.stock": [],
     "recipes.menu-item-form.stock-hint": [],
-    "recipes.menu-item.allergens": [],
     "recipes.menu-item.archive": [],
     "recipes.menu-item.archive-body": [
       "name"
     ],
     "recipes.menu-item.archive-title": [],
     "recipes.menu-item.archived": [],
-    "recipes.menu-item.category": [],
     "recipes.menu-item.cost-each": [],
-    "recipes.menu-item.details": [],
-    "recipes.menu-item.dietary": [],
     "recipes.menu-item.from-stock": [],
     "recipes.menu-item.link-stock": [],
-    "recipes.menu-item.none-set": [],
-    "recipes.menu-item.not-costed": [],
     "recipes.menu-item.not-linked": [],
+    "recipes.menu-item.pieces-per-guest": [],
     "recipes.menu-item.restore": [],
     "recipes.menu-item.stock": [],
     "recipes.new-menu-item.created": [],
@@ -5825,7 +5840,15 @@
     "recipes.notes.empty": [],
     "recipes.notes.finishing-note": [],
     "recipes.notes.title": [],
-    "recipes.photos.empty": [],
+    "recipes.photos.add": [],
+    "recipes.photos.add-photos": [],
+    "recipes.photos.show-more.one": [
+      "count"
+    ],
+    "recipes.photos.show-more.other": [
+      "count"
+    ],
+    "recipes.photos.uploading": [],
     "recipes.recipe-detail.add-directions": [],
     "recipes.recipe-detail.also-listed-under": [
       "categories"
@@ -5834,15 +5857,11 @@
     "recipes.recipe-detail.archive": [],
     "recipes.recipe-detail.archive-this-recipe": [],
     "recipes.recipe-detail.archived": [],
-    "recipes.recipe-detail.category": [],
-    "recipes.recipe-detail.description": [],
     "recipes.recipe-detail.directions": [],
-    "recipes.recipe-detail.dish": [],
     "recipes.recipe-detail.kitchen-card": [],
     "recipes.recipe-detail.no-access": [],
     "recipes.recipe-detail.no-directions-yet": [],
     "recipes.recipe-detail.not-set": [],
-    "recipes.recipe-detail.portion-size": [],
     "recipes.recipe-detail.recipe-book": [],
     "recipes.recipe-detail.restore": [],
     "recipes.recipe-detail.servings.one": [
@@ -5854,7 +5873,6 @@
     "recipes.recipe-detail.will-be-hidden-from-the": [
       "name"
     ],
-    "recipes.recipe-detail.yield": [],
     "recipes.recipe-flags.duplicate-name": [],
     "recipes.recipe-flags.inactive": [],
     "recipes.recipe-flags.no-yield": [],
@@ -5870,6 +5888,7 @@
     "recipes.recipe-form.beo-note-hint": [],
     "recipes.recipe-form.cancel": [],
     "recipes.recipe-form.category": [],
+    "recipes.recipe-form.choose-an-ingredient": [],
     "recipes.recipe-form.create-recipe": [],
     "recipes.recipe-form.description": [],
     "recipes.recipe-form.directions": [],
@@ -5888,6 +5907,8 @@
     "recipes.recipe-form.new-recipe": [],
     "recipes.recipe-form.notes": [],
     "recipes.recipe-form.one-step-per-line-in": [],
+    "recipes.recipe-form.pieces-per-guest": [],
+    "recipes.recipe-form.pieces-per-guest-hint": [],
     "recipes.recipe-form.portion-size": [],
     "recipes.recipe-form.prep-note": [],
     "recipes.recipe-form.quantity": [],
@@ -5917,22 +5938,57 @@
     "recipes.recipe-list.recipes-2-one": [],
     "recipes.recipe-list.search-recipes.placeholder": [],
     "recipes.recipe-list.show-archived": [],
-    "recipes.scale-section.ingredient": [],
-    "recipes.scale-section.purchase-units": [],
-    "recipes.scale-section.quantity": [],
-    "recipes.scale-section.scale": [],
-    "recipes.scale-section.servings": [],
+    "recipes.servings.back": [
+      "servings"
+    ],
+    "recipes.servings.fewer": [],
+    "recipes.servings.label": [],
+    "recipes.servings.more": [],
+    "recipes.servings.no-yield": [],
     "recipes.stock.not-linked": [],
     "recipes.stock.on-hand": [
       "amount"
     ],
+    "recipes.summary.dietary": [],
+    "recipes.switch.and": [
+      "first",
+      "last"
+    ],
+    "recipes.switch.confirm": [],
+    "recipes.switch.cost": [],
+    "recipes.switch.deletes": [
+      "losses",
+      "name"
+    ],
+    "recipes.switch.directions.one": [
+      "count"
+    ],
+    "recipes.switch.directions.other": [
+      "count"
+    ],
+    "recipes.switch.drops": [
+      "losses",
+      "name"
+    ],
+    "recipes.switch.hidden-cost": [],
+    "recipes.switch.import": [],
+    "recipes.switch.ingredients.one": [
+      "count"
+    ],
+    "recipes.switch.ingredients.other": [
+      "count"
+    ],
+    "recipes.switch.leaves-book": [],
+    "recipes.switch.stock": [
+      "name"
+    ],
+    "recipes.switch.to-menu-item": [],
+    "recipes.switch.to-recipe": [],
+    "recipes.switch.yield": [],
     "recipes.tag-choices.archived": [
       "label"
     ],
-    "recipes.tags-section.allergen-note": [],
     "recipes.tags-section.allergens": [],
-    "recipes.tags-section.allergens-and-dietary-tags": [],
-    "recipes.tags-section.dietary-tags": [],
     "recipes.tags-section.none": [],
     "record-boxes.address": [],
     "record-boxes.client": [],
@@ -6991,6 +7047,7 @@
     "shared.record-edit.cancel": [],
     "shared.record-edit.edit": [],
     "shared.record-edit.editing": [],
+    "shared.record-edit.editing-alone": [],
     "shared.record-edit.save": [],
     "shared.record-edit.save-changes": [],
     "shared.record-header.more": [],
@@ -9229,13 +9286,9 @@
       "blocks": [
         "associated-items",
         "at-a-glance",
-        "dish",
         "ingredients",
         "method",
-        "notes",
-        "photos",
-        "scale",
-        "tags"
+        "notes"
       ],
       "fieldCards": []
     },
@@ -9248,9 +9301,8 @@
     "recipes.menu-item": {
       "blocks": [
         "associated-items",
-        "facts",
-        "notes",
-        "photos"
+        "at-a-glance",
+        "notes"
       ],
       "fieldCards": []
     },
