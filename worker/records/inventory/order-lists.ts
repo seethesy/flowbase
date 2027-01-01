@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
-import { estimatedTotalCents, isDeletableList, isPlaced, mergeOrderLines, suggestOrderLines, type OrderCandidate, type OrderLine, type OrderList,
-  type ReceiveInput, type RecordOrderInput, type VendorOrder } from "../../../shared/order-lists";
+import { estimatedTotalCents, isDeletableList, isPlaced, mergeOrderLines, quantityNeeded, suggestOrderLines, type OrderCandidate, type OrderLine, type OrderList,
+  type OrderQuantities, type ReceiveInput, type RecordOrderInput, type VendorOrder } from "../../../shared/order-lists";
 import type { Unit } from "../../../shared/units";
 import { utcToBusinessTime } from "../../../shared/time";
 import type { Db, DbLike } from "../../db/client";
@@ -9,6 +9,7 @@ import { consumableAllocations, events, inventoryConsumableDetails, allInventory
   inventoryStock, orderLists, users, vendors } from "../../db/schema";
 import { canSeeField } from "../../../shared/visibility";
 import { writeAudit } from "../../audit/log";
+import { among } from "../../db/among";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { registerApprovalSubject, requestApproval } from "./approvals";
@@ -63,17 +64,21 @@ registerApprovalSubject("order_list", {
   },
 });
 
+// What can be ordered: an active, unarchived item that is bought and used up,
+// with how it is bought (its details are joined by the query).
+const orderable = () => and(eq(allInventoryItems.kind, "consumable"), eq(allInventoryItems.active, true),
+  isNull(allInventoryItems.archivedAt));
+
 // Lines for the events and low stock from `from` to `to`; with itemIds, only
 // those items' lines (the Order tab's Add to order list).
-export async function suggestOrderList(db: DbLike, from: string, to: string, itemIds?: string[], options: { atPar?: boolean } = {}): Promise<OrderLine[]> {
+export async function suggestOrderList(db: DbLike, from: string, to: string, itemIds?: string[],
+  options: { atPar?: boolean; quantities?: OrderQuantities } = {}): Promise<OrderLine[]> {
   const [items, stock, allocations] = await Promise.all([
     db.select({ item: allInventoryItemFields, detail: inventoryConsumableDetails, vendor: vendors })
       .from(allInventoryItems)
       .innerJoin(inventoryConsumableDetails, eq(inventoryConsumableDetails.itemId, allInventoryItems.id))
       .leftJoin(vendors, eq(vendors.id, inventoryConsumableDetails.preferredVendorId))
-      .where(and(eq(allInventoryItems.kind, "consumable"), eq(allInventoryItems.active, true),
-        isNull(allInventoryItems.archivedAt),
-        itemIds ? inArray(allInventoryItems.id, itemIds) : undefined)),
+      .where(and(orderable(), itemIds ? inArray(allInventoryItems.id, itemIds) : undefined)),
     db.select({ itemId: inventoryStock.itemId,
       onHand: sql<string>`coalesce(sum(${inventoryStock.quantity}), 0)` })
       .from(inventoryStock).where(isNull(inventoryStock.archivedAt))
@@ -103,20 +108,38 @@ export async function suggestOrderList(db: DbLike, from: string, to: string, ite
   })), options);
 }
 
-export async function createOrderList(db: Db, actor: Actor, from: string, to: string) {
+// The lines adding these items makes: an item at or below par gets what it needs
+// to get back to par in purchase units (one for an item exactly at par) unless a
+// quantity is given, and any other item needs one. All of the items are added or
+// none is, and the refusal says which are in the way.
+async function addedLines(db: DbLike, itemIds: string[], quantities: OrderQuantities): Promise<OrderLine[]> {
+  const today = utcToBusinessTime(new Date()).date;
+  const lines = await suggestOrderList(db, today, today, itemIds, { atPar: true, quantities });
+  const made = new Set(lines.map((line) => line.itemId));
+  const left = [...new Set(itemIds)].filter((id) => !made.has(id));
+  if (!left.length) return lines;
+  const waiting = await db.select({ name: allInventoryItems.name }).from(allInventoryItems)
+    .innerJoin(inventoryConsumableDetails, eq(inventoryConsumableDetails.itemId, allInventoryItems.id))
+    .where(and(orderable(), among(allInventoryItems.id, left))).orderBy(allInventoryItems.name);
+  if (waiting.length < left.length)
+    throw new ApiError(409, "NOT_ORDERABLE", "Some of these items are archived or can't be ordered. Reload the page and choose again.");
+  throw new ApiError(400, "QUANTITY_NEEDED", quantityNeeded(waiting.map((item) => item.name)));
+}
+
+// A new list with what its dates need, or with no lines (`empty`).
+export async function createOrderList(db: Db, actor: Actor, { from, to, empty }: { from: string; to: string; empty: boolean }) {
   requireEditor(actor);
-  const lines = await suggestOrderList(db, from, to);
+  const lines = empty ? [] : await suggestOrderList(db, from, to);
   const [row] = await db.insert(orderLists).values({ fromDate: from, toDate: to, lines,
     createdBy: actor.userId, updatedBy: actor.userId }).returning();
   return toList(row, [], (await listExtras(db, actor, [row])).get(row.id));
 }
 // The Order tab's Add to order list: puts each item on the newest
-// draft order list, with what it needs to get back to par in purchase units
-// (one purchase unit for an item exactly at par),
-// replacing a line the item already has there. With no draft list, a new one
-// starts today. Items that need nothing are left off; the list is returned.
+// draft order list, replacing a line the item already has there. With no draft
+// list, a new one starts today. The list is returned.
 // A list's own Add items names it (`listId`), which must be a draft.
-export async function addToDraftOrderList(db: Db, actor: Actor, itemIds: string[], listId?: string) {
+export async function addToDraftOrderList(db: Db, actor: Actor,
+  { itemIds, quantities, listId }: { itemIds: string[]; quantities: OrderQuantities; listId?: string }) {
   requireEditor(actor);
   const today = utcToBusinessTime(new Date()).date;
   const id = await db.transaction(async (tx) => {
@@ -126,9 +149,7 @@ export async function addToDraftOrderList(db: Db, actor: Actor, itemIds: string[
       .orderBy(sql`${orderLists.createdAt} desc`).limit(1).for("update");
     if (listId && !draft)
       throw new ApiError(409, "ORDER_LIST_NOT_DRAFT", "Items can only be added to a draft order list.");
-    const added = await suggestOrderList(tx, today, today, itemIds, { atPar: true });
-    if (!added.length && !draft)
-      throw new ApiError(409, "NOTHING_TO_ORDER", "Nothing selected needs reordering.");
+    const added = await addedLines(tx, itemIds, quantities);
     if (!draft) {
       const [row] = await tx.insert(orderLists).values({ fromDate: today, toDate: today, lines: added,
         createdBy: actor.userId, updatedBy: actor.userId }).returning({ id: orderLists.id });
@@ -142,15 +163,11 @@ export async function addToDraftOrderList(db: Db, actor: Actor, itemIds: string[
   return getOrderList(db, actor, id);
 }
 
-// The order list page's Add items in Edit: the lines the selected
-// items would add (what each needs to get back to par, as Add to order list
-// works it out), saved with the rest of the page's Save changes.
-export async function suggestedOrderLines(db: DbLike, actor: Actor, itemIds: string[]) {
+// The order list page's Add items in Edit: the lines the selected items would
+// add, saved with the rest of the page's Save changes.
+export async function suggestedOrderLines(db: DbLike, actor: Actor, itemIds: string[], quantities: OrderQuantities) {
   requireEditor(actor);
-  const today = utcToBusinessTime(new Date()).date;
-  const lines = await suggestOrderList(db, today, today, itemIds, { atPar: true });
-  if (!lines.length) throw new ApiError(409, "NOTHING_TO_ORDER", "Nothing selected needs reordering.");
-  return lines;
+  return addedLines(db, itemIds, quantities);
 }
 
 const MAX_LISTED = 100;

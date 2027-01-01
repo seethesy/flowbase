@@ -342,6 +342,8 @@ export type ItemFilter = {
   sectionId?: string[];
   vendor?: string[];
   belowPar?: boolean;
+  // Only what can go on an order list: active, and bought and used up.
+  orderable?: boolean;
   search?: string;
   tier?: string[];
   // Bar stock.
@@ -411,6 +413,13 @@ export async function listItems(
           : undefined,
         filter.belowPar
           ? sql`exists (select 1 from ${inventoryConsumableDetails} where ${inventoryConsumableDetails.itemId} = ${item} and ${inventoryConsumableDetails.parLevel} > 0 and coalesce((select sum(${inventoryStock.quantity}) from ${inventoryStock} where ${inventoryStock.itemId} = ${item}), 0) <= ${inventoryConsumableDetails.parLevel})`
+          : undefined,
+        filter.orderable
+          ? and(
+              eq(allInventoryItems.kind, "consumable"),
+              eq(allInventoryItems.active, true),
+              sql`exists (select 1 from ${inventoryConsumableDetails} where ${inventoryConsumableDetails.itemId} = ${item})`,
+            )
           : undefined,
         filter.subcategory?.length
           ? and(

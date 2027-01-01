@@ -18,7 +18,7 @@ import { vendorsApi } from "../../services/vendors";
 import { allPages } from "../../services/core";
 import { isPartnerType } from "../../../shared/vendors";
 import { labelFromKey } from "../../../shared/start-case";
-import { isPlaced, mergeOrderLines, outstanding, unassignedVendor, type OrderLine, type OrderList, type VendorOrder } from "../../../shared/order-lists";
+import { isPlaced, lineReason, mergeOrderLines, outstanding, unassignedVendor, type OrderLine, type OrderList, type VendorOrder } from "../../../shared/order-lists";
 import { canSeeField } from "../../../shared/visibility";
 import { utcToBusinessTime, addLocalDays, formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
 import { contentHeight } from "../../../shared/page-layout-defaults";
@@ -27,6 +27,7 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { Plural, T, useCopy } from "../../app/copy";
 import { OrderListsLimit, shortDate } from "./purchasing";
 import { ReorderTable } from "./inventory-order";
+import { exportOrderList } from "./order-list-export";
 
 export function OrderLists() {
   const navigate = useNavigate();
@@ -66,6 +67,13 @@ export function OrderLists() {
 const statusLabel = labelFromKey;
 const dollars = (cents: number | null) => cents === null ? "—" : `$${(cents / 100).toFixed(2)}`;
 const toCents = (value: string) => value.trim() === "" ? null : Math.round(Number(value) * 100);
+
+// Why a line is on the list, where an event's line names the event.
+const LineReason = ({ line }: { line: Pick<OrderLine, "eventTitles" | "byHand"> }) => {
+  const reason = lineReason(line);
+  if (reason === "hand") return <T id="order-lists.order-list-detail.added-by-hand">Added by Hand</T>;
+  return reason === "events" ? line.eventTitles.join(", ") : <T id="order-lists.order-list-detail.par-level">Par Level</T>;
+};
 
 // The order list page's Edit: its lines, each quantity as typed.
 type OrderLineDraft = Omit<OrderLine, "quantity"> & { quantity: string };
@@ -120,7 +128,7 @@ export function OrderListDetail() {
   const placed = isPlaced(data.status);
   const showCosts = actor !== null && canSeeField(actor, "internal_cost");
   const cancellable = can("order_lists.approve") && ["approved", "ordered"].includes(data.status);
-  // A draft list takes items at or below par from its own Add items.
+  // A draft list takes any item that can be ordered from its own Add items.
   const canAdd = edit.canEdit && data.status === "draft";
   const cancelList = async () => {
     setError(""); setMessage("");
@@ -197,13 +205,14 @@ export function OrderListDetail() {
     <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
     <PageHeader pageKey="inventory.order-detail" eyebrowAside={<EditingMark edit={edit} />} title={<T id="order-lists.order-list-detail.order-list" values={{ from: shortDate(data.from), to: shortDate(data.to) }}>{"Order List {from} – {to}"}</T>} subtitle={<Plural id="order-lists.order-list-detail.lines" count={lines.length} values={{ statusLabel: statusLabel(data.status), linesCount: lines.length }} one="{statusLabel} · {linesCount} line" other="{statusLabel} · {linesCount} lines" />}>
       {/* The record header rule: Submit for approval as the main action, Edit
-          (Cancel and Save changes while editing), and More (Print list, then
-          Cancel list last). */}
+          (Cancel and Save changes while editing), and More (Print list and
+          Export CSV, then Cancel list last). */}
       <RecordHeaderActions
         main={edit.canEdit && data.status !== "approved" && <Button disabled={edit.saving} onClick={() => void submit()}><T id="order-lists.order-list-detail.submit-for-approval">Submit for Approval</T></Button>}
         edit={edit.canEdit && <LayoutItem id="inventory.order-detail.edit" name="Edit"><PageEditActions edit={edit} /></LayoutItem>}
         more={[
           { id: "print", text: "Print List", label: <T id="order-lists.order-list-detail.print-list">Print List</T>, onSelect: () => window.print() },
+          data.lines.length > 0 && { id: "export", text: "Export CSV", label: <T id="order-lists.order-list-detail.export-csv">Export CSV</T>, onSelect: () => exportOrderList(data) },
           cancellable && { id: "cancel", kind: "destructive", text: "Cancel List", label: <T id="order-lists.order-list-detail.cancel-list">Cancel List</T>,
             onSelect: () => void cancelList() },
         ]}
@@ -249,7 +258,7 @@ export function OrderListDetail() {
         </tr></thead>
         <tbody>{draft.lines.map((line) => line.vendorName !== vendor ? null : <tr key={line.itemId}>
           <td>{line.itemName}
-            <small className="order-line-meta">{line.orderBy ?? "—"} · {line.eventTitles.join(", ") || <T id="order-lists.order-list-detail.par-level">Par Level</T>}</small></td>
+            <small className="order-line-meta">{line.orderBy ?? "—"} · <LineReason line={line} /></small></td>
           <td><span className="order-line-quantity"><input aria-label={`Quantity for ${line.itemName}`} type="number" min="0" step="1" value={line.quantity}
             onChange={(event) => setLine(line.itemId, { quantity: event.target.value })} {...edit.field(`lines.${line.itemId}.quantity`)} /> {line.purchaseUnit}</span></td>
           <td><Dropdown aria-label={`Vendor for ${line.itemName}`} variant="field" searchable value={line.vendorId ?? ""}
@@ -264,7 +273,7 @@ export function OrderListDetail() {
         <div className="table-scroll"><table><thead><tr><th><T id="order-lists.order-list-detail.item">Item</T></th><th><T id="order-lists.order-list-detail.purchase-qty">Purchase Qty</T></th><th><T id="order-lists.order-list-detail.order-by">Order By</T></th><th><T id="order-lists.order-list-detail.events">Events</T></th><th><T id="order-lists.order-list-detail.note">Note</T></th></tr></thead>
           <tbody>{data.lines.map((line) => line.vendorName !== vendor ? null : <tr key={line.itemId}>
             <td>{line.itemName}</td><td>{line.quantity} {line.purchaseUnit}</td>
-            <td>{line.orderBy ?? "—"}</td><td>{line.eventTitles.join(", ") || <T id="order-lists.order-list-detail.par-level">Par Level</T>}</td>
+            <td>{line.orderBy ?? "—"}</td><td><LineReason line={line} /></td>
             <td>{line.note}</td>
           </tr>)}</tbody></table></div>
       )}
@@ -294,7 +303,7 @@ export function OrderListDetail() {
     </PageGrid>
     </RecordPageLayout>
     {adding && draft && <DetailDrawer card="lg" open onClose={() => setAdding(false)} title={<T id="order-lists.add-items.title">Add Items</T>}
-      description={<T id="order-lists.add-items.description-unsaved">{"Items at or below par. Add to Order List puts each on this list with what it needs; Save Changes keeps them."}</T>}>
+      description={<T id="order-lists.add-items.every-item">Every item you can order, with its stock and par. Add to Order List puts each on this list; Save Changes keeps them.</T>}>
       {can("inventory.read") && <ReorderTable list="master" onPick={pick} />}
       {can("inventory.read") && <ReorderTable list="bar" onPick={pick} />}
       {can("recipes.read") && <ReorderTable list="kitchen" onPick={pick} />}

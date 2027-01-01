@@ -15,13 +15,36 @@ export const orderLineSchema = z.object({
   eventIds: z.array(id),
   eventTitles: z.array(z.string()),
   note: text(1000).default(""),
+  // A person added the item while nothing asked for it: no event is short of it
+  // and it isn't at or below par.
+  byHand: z.boolean().optional(),
 });
 export type OrderLine = z.infer<typeof orderLineSchema>;
 export const orderListInputSchema = z.object({ from: localDate, to: localDate })
   .refine((value) => value.from <= value.to, "End date must be on or after start date.");
+// POST /api/order-lists: a new list with what its dates need, or with no lines.
+export const newOrderListSchema = orderListInputSchema.safeExtend({ empty: z.boolean().default(false) });
 export const orderListLinesSchema = z.object({ lines: z.array(orderLineSchema).max(500) });
+// The items to put on a list, and how many purchase units of each. An item at or
+// below par can leave its quantity out and gets what it needs; any other item
+// must have one.
+export const orderQuantitiesSchema = z.record(id, z.number().finite().positive().max(1_000_000));
+export type OrderQuantities = z.infer<typeof orderQuantitiesSchema>;
 // POST /api/order-lists/suggested-lines: the lines Add items would add, unsaved.
-export const suggestedLinesInputSchema = z.object({ itemIds: z.array(id).min(1).max(200) });
+export const suggestedLinesInputSchema = z.object({ itemIds: z.array(id).min(1).max(200), quantities: orderQuantitiesSchema.default({}) });
+// POST /api/order-lists/draft/lines: the same lines, saved onto a draft list.
+export const draftLinesInputSchema = suggestedLinesInputSchema.extend({ listId: id.optional() });
+const NAMED_ITEMS = 3;
+export const quantityNeeded = (names: readonly string[]) => {
+  const rest = names.length - NAMED_ITEMS;
+  const named = rest > 0 ? [...names.slice(0, NAMED_ITEMS), `${rest} more`] : names;
+  const items = named.length > 1 ? `${named.slice(0, -1).join(", ")} and ${named.at(-1)}` : named[0];
+  return `Enter a quantity above zero for ${items}. Only items at or below par start with one.`;
+};
+// Why a line is on its list: the events short of the item, its par level, or
+// the person who added it.
+export const lineReason = (line: Pick<OrderLine, "eventTitles" | "byHand">): "hand" | "events" | "par" =>
+  line.byHand ? "hand" : line.eventTitles.length ? "events" : "par";
 // Added lines onto a list's lines (Add items): a line for an item already on
 // the list replaces it, and added lines go last.
 export function mergeOrderLines<L extends { itemId: string }>(lines: readonly L[], added: readonly L[]): L[] {
@@ -208,14 +231,17 @@ export type OrderCandidate = {
 // Event shortages and the par gap describe the same demand; use the larger gap,
 // then convert once and round to whole purchase units. With atPar (the Order
 // tab), an item exactly at its par level is ordered too: one purchase
-// unit.
-export function suggestOrderLines(candidates: OrderCandidate[], { atPar = false } = {}): OrderLine[] {
+// unit. An item with a quantity of its own in `quantities` is ordered in that
+// quantity, and is added by hand when nothing needs it.
+export function suggestOrderLines(candidates: OrderCandidate[], { atPar = false, quantities = {} }: { atPar?: boolean; quantities?: OrderQuantities } = {}): OrderLine[] {
   return candidates.flatMap((item) => {
     const shortage = item.shortages.reduce((sum, row) => sum + row.quantity, 0);
     const gap = Math.max(shortage, Math.max(0, (item.parLevel ?? 0) - item.onHand));
     const restock = gap <= 0 && atPar && item.parLevel !== null && item.parLevel > 0 && item.onHand <= item.parLevel;
-    if (gap <= 0 && !restock) return [];
-    const purchased = restock ? { ok: true as const, value: 1 } : orderQuantity(gap, item.unit, item.purchaseUnit, {
+    const needed = gap > 0 || restock;
+    const chosen: number | undefined = quantities[item.itemId];
+    if (!needed && chosen === undefined) return [];
+    const purchased = chosen !== undefined ? { ok: true as const, value: chosen } : restock ? { ok: true as const, value: 1 } : orderQuantity(gap, item.unit, item.purchaseUnit, {
       packCount: item.packCount, eachSize: item.eachSize,
     });
     return [{ itemId: item.itemId, itemName: item.itemName, vendorId: item.vendorId,
@@ -226,6 +252,7 @@ export function suggestOrderLines(candidates: OrderCandidate[], { atPar = false 
       orderBy: item.shortages.map((row) => row.orderBy).filter((value): value is string => !!value).sort()[0] ?? null,
       eventIds: [...new Set(item.shortages.map((row) => row.eventId))],
       eventTitles: [...new Set(item.shortages.map((row) => row.eventTitle))],
-      note: purchased.ok ? "" : "Set purchase quantity: stock and purchase units cannot be converted." }];
+      note: purchased.ok ? "" : "Set purchase quantity: stock and purchase units cannot be converted.",
+      ...(!needed && { byHand: true }) }];
   });
 }

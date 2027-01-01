@@ -178,6 +178,7 @@ export function inventoryRoutes(options: {
           sectionId,
           vendor: texts("vendor"),
           belowPar: flag(c, "belowPar"),
+          orderable: flag(c, "orderable"),
           search: queryParam(c, "search"),
           tier: texts("tier"),
           subcategory: texts("subcategory"),

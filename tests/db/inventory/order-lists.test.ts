@@ -7,6 +7,7 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import { suggestOrderList } from "../../../worker/records/inventory/order-lists";
 import type { RunWithDb } from "../../../worker/hono";
+import type { OrderLine } from "../../../shared/order-lists";
 import { insertItems } from "../../fixtures/inventory-tables";
 
 const url = process.env.DATABASE_URL;
@@ -43,6 +44,7 @@ beforeEach(async () => {
 afterAll(async () => {
   await db.execute(tables);
   await db.delete(schema.vendors).where(eq(schema.vendors.name, "Wine vendor"));
+  await db.delete(schema.inventoryLocations).where(eq(schema.inventoryLocations.name, shelf));
   await db.delete(schema.users).where(sql`${schema.users.id} in (${sql.join(Object.values(people).map((id) => sql`${id}`), sql`, `)})`);
   await client.end();
 });
@@ -98,10 +100,11 @@ it("adds below-par items to the newest draft list with what they need, replacing
   await db.insert(schema.inventoryConsumableDetails).values({ itemId: stocked.id, purchaseUnit: "each", parLevel: null });
   const add = (who: typeof lead, itemIds: string[]) => who.call("POST", "/api/order-lists/draft/lines", { itemIds });
   expect((await add(staff, [wine.id])).status).toBe(403);
-  // Nothing selected needs reordering and there's no draft yet.
+  // An item nothing asks for needs a quantity; without one no list is started.
   const nothing = await add(lead, [stocked.id]);
-  expect(nothing.status).toBe(409);
-  expect((await nothing.json()).error.code).toBe("NOTHING_TO_ORDER");
+  expect(nothing.status).toBe(400);
+  expect((await nothing.json()).error).toMatchObject({ code: "QUANTITY_NEEDED", message: expect.stringContaining("Napkins") });
+  expect(await db.select().from(schema.orderLists)).toEqual([]);
   const first = await add(lead, [wine.id]);
   expect(first.status).toBe(200);
   const draft = await first.json();
@@ -147,13 +150,88 @@ it("answers the lines Add items would add, without changing any list", async () 
   await db.insert(schema.inventoryConsumableDetails).values({ itemId: stocked.id, purchaseUnit: "each", parLevel: null });
   const suggest = (who: typeof lead, itemIds: string[]) => who.call("POST", "/api/order-lists/suggested-lines", { itemIds });
   expect((await suggest(staff, [wine.id])).status).toBe(403);
-  const nothing = await suggest(lead, [stocked.id]);
-  expect(nothing.status).toBe(409);
-  expect((await nothing.json()).error.code).toBe("NOTHING_TO_ORDER");
-  const suggested = await suggest(lead, [wine.id, stocked.id]);
+  const nothing = await suggest(lead, [wine.id, stocked.id]);
+  expect(nothing.status).toBe(400);
+  expect((await nothing.json()).error.code).toBe("QUANTITY_NEEDED");
+  const suggested = await suggest(lead, [wine.id]);
   expect(suggested.status).toBe(200);
   expect(await suggested.json()).toMatchObject([{ itemId: wine.id, itemName: "Wine", purchaseUnit: "case", quantity: 2 }]);
   expect((await (await lead.call("GET", `/api/order-lists/${list.id}`)).json()).lines).toEqual([]);
+});
+
+// A supply kept at `onHand` with this par, bought by the case of 12.
+const shelf = "Order list test shelf";
+async function stockedSupply(name: string, onHand: number, parLevel: number | null) {
+  const [item] = await insertItems(db, { kind: "consumable", subtype: "supply", name, unit: "each" });
+  await db.insert(schema.inventoryConsumableDetails).values({ itemId: item.id, purchaseUnit: "case", packCount: 12, parLevel });
+  if (onHand) {
+    const [found] = await db.select().from(schema.inventoryLocations).where(eq(schema.inventoryLocations.name, shelf));
+    const place = found ?? (await db.insert(schema.inventoryLocations).values({ name: shelf, kind: "location" }).returning())[0];
+    await db.insert(schema.inventoryStock).values({ itemId: item.id, sectionId: place.id, quantity: onHand });
+  }
+  return item;
+}
+
+it("makes a list with one item above par and its quantity while nothing is below par", async () => {
+  const foil = await stockedSupply("Synthetic foil", 50, 10);
+  const made = await lead.call("POST", "/api/order-lists/draft/lines", { itemIds: [foil.id], quantities: { [foil.id]: 5 } });
+  expect(made.status).toBe(200);
+  expect((await made.json()).lines).toMatchObject([{ itemId: foil.id, quantity: 5, purchaseUnit: "case", shortage: 0, byHand: true }]);
+  for (const quantity of [0, -1])
+    expect((await lead.call("POST", "/api/order-lists/draft/lines", { itemIds: [foil.id], quantities: { [foil.id]: quantity } })).status).toBe(400);
+});
+
+it("starts a list with no lines from its dates alone, whatever is low", async () => {
+  await stockedSupply("Synthetic napkins", 0, 24);
+  const empty = await lead.call("POST", "/api/order-lists", { from: "2026-12-01", to: "2026-12-07", empty: true });
+  expect(empty.status).toBe(201);
+  expect((await empty.json()).lines).toEqual([]);
+  const suggested = await lead.call("POST", "/api/order-lists", { from: "2026-12-01", to: "2026-12-07" });
+  expect((await suggested.json()).lines).toMatchObject([{ itemName: "Synthetic napkins", quantity: 2 }]);
+});
+
+it("puts an item above par and one below par on the list together", async () => {
+  const foil = await stockedSupply("Synthetic foil", 50, 10);
+  const napkins = await stockedSupply("Synthetic napkins", 0, 24);
+  const both = await lead.call("POST", "/api/order-lists/draft/lines", { itemIds: [foil.id, napkins.id], quantities: { [foil.id]: 3 } });
+  expect(both.status).toBe(200);
+  const { lines } = await both.json();
+  expect(lines).toHaveLength(2);
+  expect(lines.find((line: OrderLine) => line.itemId === foil.id)).toMatchObject({ quantity: 3, byHand: true });
+  const low = lines.find((line: OrderLine) => line.itemId === napkins.id);
+  expect(low.quantity).toBe(2);
+  expect(low.byHand).toBeUndefined();
+});
+
+it("keeps a line added by hand, and its quantity, when suggested items are added again", async () => {
+  const foil = await stockedSupply("Synthetic foil", 50, 10);
+  const napkins = await stockedSupply("Synthetic napkins", 0, 24);
+  const list = await (await lead.call("POST", "/api/order-lists/draft/lines", { itemIds: [foil.id], quantities: { [foil.id]: 5 } })).json();
+  for (let times = 0; times < 2; times += 1)
+    expect((await lead.call("POST", "/api/order-lists/draft/lines", { itemIds: [napkins.id], listId: list.id })).status).toBe(200);
+  const { lines } = await (await lead.call("GET", `/api/order-lists/${list.id}`)).json();
+  expect(lines).toMatchObject([{ itemId: foil.id, quantity: 5, byHand: true }, { itemId: napkins.id, quantity: 2 }]);
+});
+
+it("offers and takes only what can be ordered: no archived, inactive, rental or service item", async () => {
+  const foil = await stockedSupply("Synthetic foil", 50, 10);
+  const archived = await stockedSupply("Synthetic archived", 0, 10);
+  await db.update(schema.masterInventoryItems).set({ archivedAt: new Date() }).where(eq(schema.masterInventoryItems.id, archived.id));
+  const inactive = await stockedSupply("Synthetic inactive", 0, 10);
+  await db.update(schema.masterInventoryItems).set({ active: false }).where(eq(schema.masterInventoryItems.id, inactive.id));
+  const [chair, service] = await insertItems(db, [{ kind: "rental", name: "Synthetic chair", unit: "each" },
+    { kind: "service", name: "Synthetic setup", unit: "each" }]);
+  const offered = async (query: string) => (await (await lead.call("GET", `/api/inventory/items?list=master&orderable=true${query}`)).json())
+    .map((item: { name: string }) => item.name);
+  expect(await offered("")).toEqual(["Synthetic foil"]);
+  expect(await offered("&belowPar=true")).toEqual([]);
+  for (const item of [archived, inactive, chair, service]) {
+    const refused = await lead.call("POST", "/api/order-lists/draft/lines",
+      { itemIds: [foil.id, item.id], quantities: { [foil.id]: 1, [item.id]: 1 } });
+    expect(refused.status).toBe(409);
+    expect((await refused.json()).error.code).toBe("NOT_ORDERABLE");
+  }
+  expect(await db.select().from(schema.orderLists)).toEqual([]);
 });
 
 // The Purchasing tab's Notes, Est. total and Created by, and which

@@ -1,0 +1,5 @@
+[
+  { "kind": "New", "text": "Inventory, Order has a Below Par and All Items switch, so you can order any quantity of an item that isn't running low.", "area": "Inventory", "link": "/inventory/order", "keys": ["FLOW-1203"] },
+  { "kind": "New", "text": "An order list can start empty. Add Items finds every item you can order, and a line for an item above par says Added by Hand.", "area": "Inventory", "link": "/inventory/order", "keys": ["FLOW-1203"] },
+  { "kind": "New", "text": "More, Export CSV on an order list saves its lines as a spreadsheet.", "area": "Inventory", "link": "/inventory/order", "keys": ["FLOW-1203"] }
+]

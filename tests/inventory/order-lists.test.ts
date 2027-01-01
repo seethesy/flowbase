@@ -1,7 +1,10 @@
 import { expect, it } from "vitest";
-import { applyReceipt, estimatedTotalCents, isDeletableList, listStatusFromOrders, listVendors, mergeOrderLines,
+import { applyReceipt, estimatedTotalCents, isDeletableList, lineReason, listStatusFromOrders, listVendors, mergeOrderLines,
   orderListNotesSchema, orderListStatuses, outstanding, recordOrderInputSchema,
-  suggestOrderLines } from "../../shared/order-lists";
+  quantityNeeded, suggestOrderLines, type OrderLine } from "../../shared/order-lists";
+import { chosenQuantities, suggestedQuantity } from "../../src/features/inventory/order-quantities";
+import { orderListCsv } from "../../src/features/inventory/order-list-export";
+import { consumable } from "../e2e/fixtures";
 
 it("rounds a ten bottle shortage up to one twelve-bottle case", () => {
   const lines = suggestOrderLines([{
@@ -38,6 +41,54 @@ it("orders one purchase unit of an item exactly at par only from the Order tab",
   expect(suggestOrderLines([atPar], { atPar: true })).toMatchObject([{ quantity: 1, purchaseUnit: "dozen", shortage: 0 }]);
   expect(suggestOrderLines([{ ...atPar, onHand: 21 }], { atPar: true })).toEqual([]);
   expect(suggestOrderLines([{ ...atPar, onHand: 0, parLevel: 0 }], { atPar: true })).toEqual([]);
+});
+
+// All Items orders what nobody is short of.
+it("orders an item above par only in the quantity given for it, and marks the line as added by hand", () => {
+  const above = {
+    itemId: "00000000-0000-4000-8000-000000000001", itemName: "Foil", unit: "each" as const,
+    purchaseUnit: "case" as const, packCount: 12, eachSize: null, vendorId: null, vendorName: "", orderingInstructions: "",
+    onHand: 30, parLevel: 20, shortages: [],
+  };
+  const below = { ...above, itemId: "00000000-0000-4000-8000-000000000002", onHand: 0 };
+  const quantities = { [above.itemId]: 5 };
+  expect(suggestOrderLines([above, below], { atPar: true, quantities })).toMatchObject([
+    { itemId: above.itemId, quantity: 5, purchaseUnit: "case", shortage: 0, byHand: true },
+    { itemId: below.itemId, quantity: 2, shortage: 20 },
+  ]);
+  expect(suggestOrderLines([{ ...above, parLevel: null }], { quantities })).toMatchObject([{ quantity: 5, byHand: true }]);
+  // A quantity given for an item below par replaces what it needs; par is still why it is there.
+  const [typed] = suggestOrderLines([below], { atPar: true, quantities: { [below.itemId]: 7 } });
+  expect(typed.quantity).toBe(7);
+  expect(typed.byHand).toBeUndefined();
+});
+it("says why each line is on the list, on the page and in the spreadsheet", () => {
+  const line = (itemName: string, more: Partial<OrderLine>): OrderLine => ({ itemId: "00000000-0000-4000-8000-000000000001", itemName,
+    vendorId: null, vendorName: "Synthetic Farms", orderingInstructions: "", quantity: 1, purchaseUnit: "case", shortage: 0,
+    orderBy: null, eventIds: [], eventTitles: [], note: "", ...more });
+  const lines = [line("Foil", { byHand: true, quantity: 5 }), line("Napkins", {}),
+    line("Wine", { eventTitles: ["Gala", "Lunch"], orderBy: "2026-11-02", vendorName: "Synthetic Cellar", note: "Chilled" })];
+  expect(lines.map(lineReason)).toEqual(["hand", "par", "events"]);
+  expect(orderListCsv({ lines }).split("\r\n")).toEqual([
+    "Vendor,Item,Purchase Qty,Unit,Order By,Events,Note",
+    'Synthetic Cellar,Wine,1,case,"Nov 2, 2026","Gala, Lunch",Chilled',
+    "Synthetic Farms,Foil,5,case,,Added by Hand,",
+    "Synthetic Farms,Napkins,1,case,,Par Level,",
+    "",
+  ]);
+});
+it("names the items that need a quantity", () => {
+  expect(quantityNeeded(["Foil"])).toBe("Enter a quantity above zero for Foil. Only items at or below par start with one.");
+  expect(quantityNeeded(["Foil", "Cups"])).toMatch(/^Enter a quantity above zero for Foil and Cups\./);
+  expect(quantityNeeded(["Foil", "Cups", "Straws", "Lids", "Trays"])).toMatch(/for Foil, Cups, Straws and 2 more\./);
+});
+it("sends typed quantities, leaves untouched low items to the server and holds back the rest", () => {
+  const low = { ...consumable("Napkins", { subtype: "supply", onHand: 2, details: { parLevel: 10 } }), belowPar: true };
+  const high = { ...consumable("Foil", { subtype: "supply", onHand: 50, details: { parLevel: 10 } }), belowPar: false };
+  expect([low, high].map(suggestedQuantity)).toEqual(["8", ""]);
+  expect(chosenQuantities([low, high], {})).toEqual({ quantities: {}, missing: [high] });
+  expect(chosenQuantities([low, high], { [high.id]: "2.5" })).toEqual({ quantities: { [high.id]: 2.5 }, missing: [] });
+  expect(chosenQuantities([low, high], { [low.id]: "", [high.id]: "0" })).toEqual({ quantities: {}, missing: [low, high] });
 });
 
 // Ordering record and receiving.

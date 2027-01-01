@@ -1226,6 +1226,7 @@ export const liveEditRenames: LiveEditRenames = {
       "operations.operations-page.operations",
       "operations.operations-page.you-do-not-have-access",
       "order-lists.add-items.description",
+      "order-lists.add-items.description-unsaved",
       "order-lists.items.empty-description",
       "order-lists.order-list-detail.save-edits",
       "order-lists.order-list-detail.stock-supplies",

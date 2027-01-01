@@ -469,7 +469,9 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/inventory/inventory-stock-forms.tsx`
   - `src/features/inventory/inventory.tsx`
   - `src/features/inventory/item-picker.tsx`
+  - `src/features/inventory/order-list-export.ts`
   - `src/features/inventory/order-lists.tsx`
+  - `src/features/inventory/order-quantities.ts`
   - `src/features/inventory/purchasing.tsx`
   - `src/features/inventory/stock-counts.tsx`
   - `src/features/inventory/vendor-handles.tsx`

@@ -1,7 +1,6 @@
 import { Hono } from "hono";
-import { z } from "zod";
 import { id } from "../../../shared/schema-primitives";
-import { orderListInputSchema, orderListLinesSchema, orderListNotesSchema, receiveInputSchema,
+import { draftLinesInputSchema, newOrderListSchema, orderListLinesSchema, orderListNotesSchema, receiveInputSchema,
   recordOrderInputSchema, suggestedLinesInputSchema } from "../../../shared/order-lists";
 import { requirePermission } from "../../auth";
 import { idParam, notFound, parseBody, recordRunner, sendLimited, type AppEnv, type RunWithDb } from "../../hono";
@@ -18,18 +17,18 @@ export function orderListRoutes(options: { withDb?: RunWithDb }) {
   };
   routes.get("/", requirePermission("order_lists.write"), async (c) => sendLimited(c, await record(c, (db, actor) => listOrderLists(db, actor))));
   routes.post("/", requirePermission("order_lists.write"), async (c) => {
-    const { from, to } = await parseBody(c, orderListInputSchema);
-    return c.json(await record(c, (db, actor) => createOrderList(db, actor, from, to)), 201);
+    const input = await parseBody(c, newOrderListSchema);
+    return c.json(await record(c, (db, actor) => createOrderList(db, actor, input)), 201);
   });
   // The Order tab's Add to order list: onto the newest draft list.
   routes.post("/draft/lines", requirePermission("order_lists.write"), async (c) => {
-    const { itemIds, listId } = await parseBody(c, z.object({ itemIds: z.array(id).min(1).max(200), listId: id.optional() }));
-    return c.json(await record(c, (db, actor) => addToDraftOrderList(db, actor, itemIds, listId)));
+    const input = await parseBody(c, draftLinesInputSchema);
+    return c.json(await record(c, (db, actor) => addToDraftOrderList(db, actor, input)));
   });
   // The order list page's Add items: the lines to add, unsaved.
   routes.post("/suggested-lines", requirePermission("order_lists.write"), async (c) => {
-    const { itemIds } = await parseBody(c, suggestedLinesInputSchema);
-    return c.json(await record(c, (db, actor) => suggestedOrderLines(db, actor, itemIds)));
+    const { itemIds, quantities } = await parseBody(c, suggestedLinesInputSchema);
+    return c.json(await record(c, (db, actor) => suggestedOrderLines(db, actor, itemIds, quantities)));
   });
   routes.get("/:id", requirePermission("order_lists.write"), async (c) => c.json(await record(c, (db, actor) => getOrderList(db, actor, idParam(c, "Order list")))));
   routes.put("/:id", requirePermission("order_lists.write"), async (c) => {

@@ -367,6 +367,7 @@ export const inventoryApi = {
       sectionId?: string[];
       vendor?: string[];
       belowPar?: boolean;
+      orderable?: boolean;
       search?: string;
       tier?: string[];
       subcategory?: string[];

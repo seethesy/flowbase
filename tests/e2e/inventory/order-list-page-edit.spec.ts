@@ -157,6 +157,25 @@ test("Add items adds rows to the unsaved page; Cancel leaves the list as it was,
   await expect(vendors(page).getByRole("row", { name: /Synthetic limes/ })).toBeVisible();
 });
 
+test("Add items finds an item above par and adds it in the quantity typed", async ({ page }) => {
+  await seedList();
+  await seedInventory({ items: [consumable("Synthetic foil", { subtype: "supply", onHand: 50, details: { parLevel: 10 } })] });
+  await page.goto(`/#/inventory/orders/${listId}`);
+  await vendors(page).getByRole("button", { name: "Add Items", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Add Items" });
+  const row = drawer.getByRole("row", { name: /Synthetic foil/ });
+  await expect(row).toContainText("50 each");
+  await expect(row).toContainText("10 each");
+  await row.getByRole("spinbutton", { name: "Order Quantity for Synthetic foil" }).fill("4");
+  await row.getByRole("button", { name: "Add Synthetic foil to Order List" }).click();
+  await expect(drawer.getByText("Added to the list. Save changes to keep it.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(quantity(page, "Synthetic foil")).toHaveValue("4");
+  await saveRecord(page, pageKey);
+  expect((await listRow()).lines.find((line) => line.itemName === "Synthetic foil")).toMatchObject({ quantity: 4, byHand: true });
+  await expect(vendors(page).getByRole("row", { name: /Synthetic foil/ })).toContainText("Added by Hand");
+});
+
 test("Add items puts several selected items on the unsaved page from the bar in its dialog", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedList();

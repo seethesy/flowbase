@@ -1,0 +1,3 @@
+/* How many to order, typed in an order table's row. */
+.order-quantity { width: 80px; }
+.order-quantity[aria-invalid="true"] { border-color: var(--error); }
