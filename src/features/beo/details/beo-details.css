@@ -1,0 +1,87 @@
+/* A BEO on a phone: its Details, a card for each section, and the switch to its
+   pages. It is read at arm's length at an event, so all of its text is 16px. */
+.beo-view-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+.beo-view-bar .segmented-control button { min-height: 40px; }
+.beo-view-bar :is(.segmented-control button, .btn),
+.beo-view-bar .download-menu-items > :is(button, small),
+.beo-details__actions .btn,
+.beo-details,
+.beo-details :is(.btn, .jump-links a) { font-size: 16px; }
+.beo-view-bar .btn, .beo-details .btn, .beo-details__actions .btn { min-height: 44px; }
+/* The menu opens from the right edge of the screen. */
+.beo-view-bar .download-menu-items { right: 0; left: auto; }
+.beo-view-bar .download-menu-items > button { min-height: 44px; }
+.beo-details__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+
+.beo-details { line-height: 1.4; overflow-wrap: anywhere; }
+.beo-details .jump-links a { min-height: 44px; padding: 8px 16px; }
+.beo-details .jump-links a[aria-current="location"] { border-color: var(--primary); background: var(--primary); color: var(--on-fill); }
+.beo-details .panel { padding: var(--space-4); }
+.beo-details :is(h2, h3, p, dl, dd, ul, ol) { margin: 0; padding: 0; }
+.beo-details :is(ul, ol) { list-style: none; }
+.beo-details h2 { font-size: 20px; }
+.beo-details h3 { font-size: 16px; }
+.beo-details .is-quiet { color: var(--muted); font-weight: 400; }
+.beo-details .is-bold { font-weight: 600; }
+.beo-details .is-italic { font-style: italic; }
+.beo-details .is-underlined { text-decoration: underline; }
+.beo-details .is-struck { text-decoration: line-through; }
+.beo-details strong { font-weight: 600; }
+.beo-details .status-pill { font-size: 16px; }
+.beo-details .guest-tag { padding: 2px 10px; font-size: 16px; }
+.beo-details .guest-block { margin-bottom: var(--space-3); }
+.beo-details .guest-block :is(h3, p) { font-size: 16px; }
+.beo-details__title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
+.beo-open { padding: 0 6px; border: 1.5px solid currentColor; border-radius: 4px; color: var(--error); font-weight: 700; }
+
+/* A fact: what it is at the left, and what it says at the right. */
+.beo-fact { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: var(--space-3); padding: 9px 0; border-top: var(--hairline); }
+.beo-details .beo-fact :is(dt, dd) { font-size: 16px; }
+.beo-details .beo-fact dt { color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.beo-details .beo-fact dd { font-weight: 600; text-align: right; }
+.beo-facts:first-of-type > .beo-fact:first-child { border-top: 0; }
+
+/* A line: its mark or time, what it says, and what stands at the right. */
+.beo-row { display: flex; align-items: flex-start; gap: var(--space-2); padding: 9px 0; }
+.beo-rows > li:not(:first-child), .beo-group ~ .beo-group { border-top: var(--hairline); }
+/* A list as it was typed, with its bullets or numbers. */
+.beo-rows > .beo-row.is-listed { padding: 3px 0; border-top: 0; }
+.beo-row__mark { flex: none; display: inline-flex; min-width: 20px; min-height: 22px; align-items: center; color: var(--primary-text); }
+.beo-row__time { flex: none; width: 82px; font-variant-numeric: tabular-nums; }
+.beo-row__body { flex: 1 1 0; min-width: 0; }
+.beo-row__under { display: block; font-weight: 400; }
+.beo-row__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.beo-row__end { flex: none; max-width: 45%; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.beo-row__end.is-quiet { font-weight: 400; }
+.beo-group { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); padding: var(--space-4) 0 var(--space-1); }
+.beo-group h3 { flex: 1 1 0; min-width: 0; color: var(--primary-text); }
+.beo-group .beo-row__under { flex-basis: 100%; }
+.beo-group h3 .is-underlined { text-decoration: none; }
+.beo-rule { margin: var(--space-3) 0; border: 0; border-top: var(--hairline); }
+
+.beo-person { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 11px 0; border-top: var(--hairline); }
+.beo-person > div { min-width: 0; }
+.beo-person > div > * { display: block; }
+.beo-person > .btn { flex: none; }
+
+/* The schedule, with the entry of now in a shade of its own. */
+.beo-moment { position: relative; display: flex; flex-wrap: wrap; gap: 0 var(--space-2); margin: 0 calc(-1 * var(--space-2)); padding: 9px var(--space-2); border-radius: var(--radius); }
+.beo-moment h3 { flex: 0 0 100%; padding: var(--space-2) 0; color: var(--primary-text); }
+.beo-moment.is-past > :not(h3) { color: var(--muted); }
+.beo-moment.is-past strong, .beo-pull-line.is-done strong { font-weight: 400; }
+.beo-moment[aria-current="time"] { background: var(--primary-soft-strong); scroll-margin-top: 140px; }
+.beo-moment[aria-current="time"] .beo-row__time { color: var(--primary-text-strong); font-weight: 700; }
+.beo-moment[aria-current="time"] .is-quiet { color: var(--text); }
+.beo-moment__key { display: inline-block; width: 9px; height: 9px; margin-left: 7px; border-radius: 999px; background: var(--primary); }
+
+.beo-pull-lists { display: grid; gap: var(--space-3); }
+.beo-pull-lists > .panel { margin: 0; }
+.beo-pull-line > .beo-row { min-height: 44px; gap: var(--space-3); }
+.beo-pull-line > label { cursor: pointer; }
+.beo-pull-line input.round-check { width: 28px; height: 28px; border-radius: 6px; }
+.beo-pull-line input.round-check::before { width: 13px; height: 7px; border-width: 0 0 2.5px 2.5px; border-style: solid; }
+.beo-pull-line.is-done > .beo-row { color: var(--muted); }
+
+.beo-photos { display: grid; gap: var(--space-3); margin: var(--space-3) 0; }
+.beo-photo { display: grid; gap: var(--space-1); width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.beo-photo img { display: block; width: 100%; height: auto; border-radius: var(--radius); }

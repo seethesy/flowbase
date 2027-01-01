@@ -903,6 +903,25 @@ function drawnSections(builder: Builder, input: RenderInput, values: Partial<Rec
   return { sections, layout: own && { ...own, sections: places } };
 }
 
+// Every section that prints, in the order it prints and as the pages draw it, but not
+// where they put it: a screen that shows the document another way reads these. The
+// `header` is what the pages have over them all. Each text has its key.
+export type PrintedSection = { id: string; name: string; key: BeoSectionKey | null; blocks: DocBlock[] };
+export function printedSections(input: RenderInput): { header: DocParagraph[]; sections: PrintedSection[] } {
+  const { style } = input.template.content;
+  const builder = new Builder(input, style, renderValues(input));
+  const { sections, layout } = drawnSections(builder, input, renderValues(input));
+  const known = new Map(documentSections(input).map((one) => [one.id, one]));
+  const drawn = flowSections({
+    sections: sections.filter((one) => !one.pageBreak), layout: layout && { ...layout, sections: {}, breaks: [] }, width: contentWidthPt(style), gap: 0,
+    opening: [], dropsBreaks: true, named: true, look: lineSizes(input),
+  });
+  return {
+    header: builder.header,
+    sections: drawn.flatMap((block): PrintedSection[] => (block.kind === "section" ? [{ id: block.id, name: known.get(block.id)?.name ?? "", key: known.get(block.id)?.entry?.key ?? null, blocks: block.blocks }] : [])),
+  };
+}
+
 // The layout a document has to change its sections in: what it is printed by now,
 // with every section named and each page break of the template a new page of the
 // section after it. One of two side by side whose other has nothing to print has the

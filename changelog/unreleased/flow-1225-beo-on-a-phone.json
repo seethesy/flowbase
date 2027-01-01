@@ -1,0 +1,4 @@
+[
+  { "kind": "New", "text": "On a phone a BEO opens in Details: a card for each section with large text, buttons to call the client or captain and get directions, and the schedule open on what is happening now. Document still shows the pages.", "area": "Documents", "link": "/documents/beos", "keys": ["FLOW-1225"] },
+  { "kind": "New", "text": "Check pull list lines off on the BEO on your phone. On a BEO made available offline it works with no signal too, and is sent when the signal is back.", "area": "Documents", "link": "/documents/beos", "keys": ["FLOW-1225"] }
+]

@@ -98,7 +98,7 @@ async function seedGlancePages() {
 }
 const glancePages = [
   { name: "event", path: `/#/events/${fallGala().id}` },
-  { name: "BEO", path: `/#/events/${fallGala().id}/beo/${beoId}` },
+  { name: "BEO", path: `/#/events/${fallGala().id}/beo/${beoId}`, view: "Document" },
   { name: "proposal", path: `/#/proposals/${proposalId}` },
   { name: "client", path: `/#/clients/${juniper().id}` },
   { name: "invoice", path: `/#/sales/invoices/${invoiceId}` },
@@ -106,10 +106,11 @@ const glancePages = [
 
 test("At a glance is a label/value list on a phone, with no sideways scroll, and a strip on desktop", async ({ page }) => {
   await seedGlancePages();
-  for (const { name, path } of glancePages) {
+  for (const { name, path, view } of glancePages) {
     await test.step(`${name} page at 390px`, async () => {
       await page.setViewportSize(phone);
       await page.goto(path);
+      if (view) await page.getByRole("radio", { name: view, exact: true }).click();
       await expectGlanceList(page);
       await expectScreenWide(page);
     });

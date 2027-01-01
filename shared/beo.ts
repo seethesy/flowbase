@@ -288,6 +288,8 @@ export const beoContentSchema = z.object({
   }),
   staff: z.object({
     productionLead: z.string().nullable(),
+    // Their phone, for whoever may see contact details. The document doesn't print it.
+    productionLeadPhone: z.string().optional(),
     assistantLeads: z.array(z.string()),
     shifts: z.array(shiftSchema),
     openSlots: z.number().int(),

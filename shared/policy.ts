@@ -458,7 +458,7 @@ export function projectBeo(
     },
     summary: { ...content.summary },
     foodSetup: content.foodSetup,
-    staff: content.staff,
+    staff: { ...content.staff, productionLeadPhone: seesContacts ? content.staff.productionLeadPhone : "" },
     timeline: content.timeline,
     equipment: content.equipment,
     runOfShow: content.runOfShow,

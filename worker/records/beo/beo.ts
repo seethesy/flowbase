@@ -107,7 +107,7 @@ async function assembleBeos(tx: DbLike, actor: Actor, entries: { eventId: string
     pullListsOf(tx, all, eventIds),
     beoDrinksOf(tx, eventIds),
   ]);
-  const [truckRows, clientContactRows, venueContactRows, venueRowsFound, salespeople, partsByBeo] = await Promise.all([
+  const [truckRows, clientContactRows, venueContactRows, venueRowsFound, salespeople, leadPhones, partsByBeo] = await Promise.all([
     // The Event summary's Transportation is the event's trucks.
     tx.select({ eventId: truckAssignments.eventId, name: trucks.name }).from(truckAssignments)
       .innerJoin(trucks, eq(trucks.id, truckAssignments.truckId))
@@ -125,6 +125,7 @@ async function assembleBeos(tx: DbLike, actor: Actor, entries: { eventId: string
       : [],
     venueIds.length ? tx.select().from(venues).where(inArray(venues.id, venueIds)) : [],
     personNames(tx, list.map((event) => event.assignedSalespersonId)),
+    phonesOf(tx, list.map((event) => event.productionLeadId)),
     loadParts(tx, entries.flatMap(({ stored }) => (stored ? [stored.id] : []))),
   ]);
   const trucksByEvent = groupBy(truckRows, (row) => row.eventId);
@@ -147,13 +148,14 @@ async function assembleBeos(tx: DbLike, actor: Actor, entries: { eventId: string
       venueRows: event.venue ? contactsByVenue.get(event.venue.id) ?? [] : [],
       venue: event.venue ? venueById.get(event.venue.id) : undefined,
       salesperson: event.assignedSalespersonId ? salespeople.get(event.assignedSalespersonId) ?? null : null,
+      leadPhone: leadPhones.get(event.productionLeadId ?? "") ?? "",
       parts: (stored && partsByBeo.get(stored.id)) || noParts,
     })]];
   }));
 }
 
 // One event's BEO from the records read for it.
-function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckNames, clientRows, venueRows, venue, salesperson, parts }: {
+function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckNames, clientRows, venueRows, venue, salesperson, leadPhone, parts }: {
   event: FlowEvent;
   found: StoredBeo | null;
   roster: EventRoster;
@@ -166,6 +168,7 @@ function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckN
   venueRows: (typeof venueContacts.$inferSelect)[];
   venue: typeof venues.$inferSelect | undefined;
   salesperson: string | null;
+  leadPhone: string;
   parts: BeoParts;
 }): BeoContent {
   const extra = partsContent(parts, found);
@@ -238,6 +241,7 @@ function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckN
     },
     staff: {
       productionLead: roster.productionLead?.name ?? null,
+      productionLeadPhone: leadPhone,
       assistantLeads: roster.assistantLeads.map((person) => person.name),
       shifts: roster.shifts.map((shift) => ({
         kind: shift.kind,
@@ -389,13 +393,15 @@ export async function startBeoLog(tx: DbLike, actor: Actor, eventId: string) {
   await requestBeoPdf(tx, beo.id);
 }
 
-async function personNames(tx: DbLike, ids: (string | null)[]) {
+async function ofPeople(tx: DbLike, ids: (string | null)[], field: typeof users.name | typeof users.mobile) {
   const wanted = [...new Set(ids.filter((id): id is string => id !== null))];
   const rows = wanted.length
-    ? await tx.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, wanted))
+    ? await tx.select({ id: users.id, value: field }).from(users).where(inArray(users.id, wanted))
     : [];
-  return new Map(rows.map((row) => [row.id, row.name]));
+  return new Map(rows.map((row) => [row.id, row.value]));
 }
+const personNames = (tx: DbLike, ids: (string | null)[]) => ofPeople(tx, ids, users.name);
+const phonesOf = (tx: DbLike, ids: (string | null)[]) => ofPeople(tx, ids, users.mobile);
 
 // The BEO as this reader may see it. 404 unless they can open the event.
 export async function getBeo(db: DbLike, actor: Actor, eventId: string): Promise<BeoView> {

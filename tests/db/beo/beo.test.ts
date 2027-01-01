@@ -543,6 +543,18 @@ describe("layouts and annotations", () => {
   it("copies a past event's layout image to new storage keys, so archiving the source can't remove it", copiesLayoutImages);
 });
 
+describe("the captain on the BEO", () => {
+  it("has a phone number for whoever may see contact details", async () => {
+    const event = await seed();
+    await created(event);
+    await db.update(schema.events).set({ productionLeadId: people.manager }).where(eq(schema.events.id, event.id));
+    const [{ mobile }] = await db.select({ mobile: schema.users.mobile }).from(schema.users).where(eq(schema.users.id, people.manager));
+    expect(mobile).not.toBe("");
+    expect((await getBeo(sam, event)).content.staff).toMatchObject({ productionLead: "Manager", productionLeadPhone: mobile });
+    expect((await getBeo(jamie, event)).content.staff).toMatchObject({ productionLead: "Manager", productionLeadPhone: "" });
+  });
+});
+
 describe("the BEOs kept on a device", () => {
   const kept = (who: ReturnType<typeof signedInAs>, ...beoIds: string[]) => who.send<OfflineBeos>("POST", "/api/offline-beos", { beoIds }, 200);
 
@@ -577,6 +589,24 @@ describe("the BEOs kept on a device", () => {
     expect(copy.document).toEqual(await jamie.send("GET", `/api/events/${event.id}/beo/structured`));
     expect(copy.document.context.document.beo?.content?.event.contactHidden).toBe(true);
     for (const contact of ["2025550100", "2025550111", "pat@juniper.example", "vic@atrium.example"]) expect(JSON.stringify(copy)).not.toContain(contact);
+  });
+
+  it("names the pull lists the person may check lines off", async () => {
+    const event = await seed(soon);
+    const beo = await created(event);
+    const [pull] = await db.insert(schema.pullLists).values({ eventId: event.id }).returning();
+    await db.insert(schema.pullListLines).values([
+      { pullListId: pull.id, list: "rental", name: "Synthetic Chair", quantity: 80 },
+      { pullListId: pull.id, list: "bar", name: "Synthetic Coupe", quantity: 80 },
+    ]);
+    await db.insert(schema.pullListPullers).values({ pullListId: pull.id, list: "bar", userId: people.casey });
+    const checks = async (who: ReturnType<typeof signedInAs>) => (await kept(who, beo.id!)).beos.map((copy) => copy.checks);
+    expect(await checks(sam)).toEqual([["rental", "bar", "misc"]]);
+    expect(await checks(casey)).toEqual([["bar"]]);
+    // Someone who pulls none of them reads them only.
+    const { beos: [copy] } = await kept(jamie, beo.id!);
+    expect(copy.checks).toEqual([]);
+    expect(copy.beo.content.pullTables.map((table) => table.list)).toEqual(["rental", "bar"]);
   });
 
   it("leaves out a BEO the person may not open, and one that was deleted", async () => {

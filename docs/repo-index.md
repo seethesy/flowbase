@@ -83,6 +83,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/beo/beo-row-lists.tsx`
   - `src/features/beo/beo-servings.tsx`
   - `src/features/beo/delete-beo.tsx`
+  - `src/features/beo/details/`
   - `src/features/beo/event-beo.tsx`
   - `src/features/beo/generate-from-proposal.tsx`
   - `src/features/beo/import-beo.tsx`
@@ -1365,6 +1366,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/api.ts`
   - `shared/appearance.ts`
   - `shared/associated-items.ts`
+  - `shared/beo-details.ts`
   - `shared/beo-document.ts`
   - `shared/beo-from-proposal.ts`
   - `shared/beo-import.ts`

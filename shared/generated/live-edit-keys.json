@@ -1039,6 +1039,35 @@
     "beo-areas.copy-layout.copy-its-layout": [],
     "beo-areas.copy-layout.copy-the-venue-s-areas": [],
     "beo-areas.copy-layout.past-event-at-this-venue": [],
+    "beo-details.call": [],
+    "beo-details.captain": [],
+    "beo-details.client": [],
+    "beo-details.directions": [],
+    "beo-details.done": [],
+    "beo-details.drinks": [],
+    "beo-details.food": [],
+    "beo-details.key-moment": [],
+    "beo-details.loaded": [],
+    "beo-details.not-done": [],
+    "beo-details.photos": [],
+    "beo-details.pull-list": [],
+    "beo-details.pulled": [],
+    "beo-details.pulled-count": [
+      "done",
+      "total"
+    ],
+    "beo-details.schedule": [],
+    "beo-details.servings": [],
+    "beo-details.setup": [],
+    "beo-details.staff": [],
+    "beo-details.summary": [],
+    "beo-details.until": [
+      "time"
+    ],
+    "beo-details.venue": [],
+    "beo-details.view": [],
+    "beo-details.view.details": [],
+    "beo-details.view.document": [],
     "beo-layout-editor.layout-editor.annotate": [
       "name"
     ],
