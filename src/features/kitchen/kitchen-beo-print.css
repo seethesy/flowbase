@@ -117,7 +117,7 @@
    allergic to, heavy with a warning sign for one a guest is. */
 .kitchen-paper__page .guest-tag { border: 1.25px solid var(--paper-ink); color: var(--paper-ink); }
 .kitchen-paper__page .guest-tag--plain { border-width: 0.75px; background: var(--paper); }
-.kitchen-paper__page .guest-tag--warning { border-width: 2.5px; box-shadow: none; font-weight: 800; }
+.kitchen-paper__page .guest-tag--warning { border-width: 3px; box-shadow: none; font-weight: 800; }
 .kitchen-paper__page .guest-block { padding: var(--space-3); border: 1.25px solid var(--paper-ink); }
 .kitchen-paper__page .guest-block--not_reviewed { border-style: dashed; }
 .kitchen-paper__page .guest-block__columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }

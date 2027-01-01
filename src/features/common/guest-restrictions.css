@@ -99,7 +99,7 @@
 @media print {
   .guest-tag { border: 1.25px solid #000; color: #000; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .guest-tag--plain { border-width: 0.75px; }
-  .guest-tag--warning { border-width: 2.5px; box-shadow: none; font-weight: 800; }
+  .guest-tag--warning { border-width: 3px; box-shadow: none; font-weight: 800; }
   .guest-block { border: 1.25px solid #000; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .guest-block--not_reviewed { border-style: dashed; }
   .guest-block__heading, .guest-block__state, .guest-block--not_reviewed .guest-block__state, .guest-block--none_reported .guest-block__state { color: #000; }
