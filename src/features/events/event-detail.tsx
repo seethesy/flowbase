@@ -32,7 +32,7 @@ import { GuestRestrictionsCard, type RestrictionsDraft } from "./guest-restricti
 import { cardCounts, EventCardsMenu } from "./event-cards-menu";
 import { useEventDocs } from "./event-docs";
 import { EditingNote } from "../../components/shared/page-edit";
-import { refreshRecords } from "../common/shared-details";
+import { refreshEventDays, refreshRecords } from "../common/shared-details";
 import { EventEditButtons, useEventEdit, useOwnSavingCards } from "./event-edit";
 import { EventHistoryDialog } from "./event-history";
 import { EventFinancialsCard } from "./event-financials-card";
@@ -99,6 +99,7 @@ export function EventDetail() {
       cards.reload();
       void refreshCards();
       refreshRecords({ clientId: saved.client?.id, leadId: saved.lead?.id ?? hub.data?.event.lead?.id });
+      refreshEventDays(id);
     },
   });
   const ownSaving = useOwnSavingCards("event", visibleIds.filter((block) => !cards.data?.hidden.includes(block)));

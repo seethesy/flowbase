@@ -4,7 +4,7 @@ import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-
 import { browserDb } from "../database";
 import { answerDialog } from "../dialog";
 import { expectNoCrowding } from "../no-crowding";
-import { cancelEvent, editEvent, eventHeader } from "../event-page";
+import { cancelEvent, editEvent, eventBasics, eventHeader, saveEvent } from "../event-page";
 import { select, startEditing } from "../live-edit";
 import { choose } from "../dropdown";
 import { pickPerson } from "../person-picker";
@@ -16,9 +16,10 @@ import { addLocalDays, businessTimeToUtc, formatBusinessWeekdayDate, utcToBusine
 
 // The event page's Staffing card, on the real Worker and database: one row per
 // role (Position, Person, Shift, Note) changed where it is without the page's
-// Edit, one list per shift day, Staffing Notes, the add row, Undo, the round
-// trip with Staffing › Schedule, the already-booked warning on both, and the
-// same rows as plain text without events.write.
+// Edit, one list per shift day, the days moving with the event's date, Staffing
+// Notes, the add row, Undo, the round trip with Staffing › Schedule, the
+// already-booked warning on both, and the same rows as plain text without
+// events.write.
 
 const staffUser = seedUsers.find((user) => user.role === "staff")!;
 const dinner = "c6680000-0000-4000-8000-0000000000d1";
@@ -138,6 +139,24 @@ test("Staffing Notes save on their own and are there after a reload", async ({ p
   await expect(page.getByRole("heading", { level: 1, name: "Harvest supper" })).toBeVisible();
   await page.goto(`/#/staffing/schedule?event=${dinner}`);
   await expect(page.locator(`tr[data-event-id="${dinner}"] .sheet-notes`)).toContainText("Call the florist.");
+});
+
+test("a new event date moves the staffing days with it, shown without a reload", async ({ page }) => {
+  await seedDinner();
+  await page.goto(`/#/events/${dinner}`);
+  await expect(day(page, 19).locator("li.event-staffing-row")).toHaveCount(1);
+  await expect(day(page, 20).locator("li.event-staffing-row")).toHaveCount(2);
+
+  await editEvent(page);
+  await eventBasics(page).getByLabel("Date", { exact: true }).fill(addLocalDays(today, 23));
+  await saveEvent(page);
+
+  // The setup day is still the day before, and each role kept its person and shift.
+  await expect(day(page, 22).locator("li.event-staffing-row")).toHaveCount(1);
+  await expect(day(page, 23).locator("li.event-staffing-row")).toHaveCount(2);
+  await expect(card(page).locator(".event-staffing-day")).toHaveCount(2);
+  await expect(person(roleRow(page, "Server"))).toHaveText(staffUser.name);
+  await expect(roleRow(page, "Server").getByRole("button", { name: "Shift 4PM–11PM", exact: true })).toBeVisible();
 });
 
 test("the trash can removes a role at once and Undo puts it back", async ({ page }) => {

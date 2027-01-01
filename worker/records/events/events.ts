@@ -15,6 +15,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { syncDrinkRequirements } from "./drinks";
+import { moveEventDays } from "./event-days";
 import { labelMatches } from "../../../shared/text-search";
 import { contains } from "../core/text-search";
 import type { z } from "zod";
@@ -756,6 +757,7 @@ export async function updateEvent(
         dateTbd: current.dateTbd && !input.dated && input.date === utcToBusinessTime(current.startsAt).date,
       })
       .where(eq(events.id, id));
+    await moveEventDays(tx, actor, id, current.startsAt, values.startsAt);
     // The lead it was made from has the same details, saved together.
     if (current.leadId && !fromLead) {
       const { writeEventToLead } = await import("../leads/shared-details");

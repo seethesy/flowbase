@@ -53,7 +53,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   // Drink packages (Company settings › Records).
   "drink-packages": ["settings", "inventory", "events"],
   "food-packages": ["kitchen", "events"],
-  // The event, its menu, staffing, payments and files in one history.
+  // The event, its menu, staffing, timeline, payments and files in one history.
   "event-activity": ["events", "kitchen", "staff", "documents", "marketing"],
   "event-beo": eventPaperwork,
   // The BEO as its page draws it, with its photos.

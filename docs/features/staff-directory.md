@@ -58,7 +58,7 @@ Every circle that shows a person draws their picture through one component (`src
 | `GET /api/schedule/my-shifts` | The signed-in person's assigned slots (not archived, event not Lost) whose shift ends today or later (`?past=1`: earlier ones, newest first); `staff.read` |
 | `GET /api/schedule/sheet[?past=1]` | The staffing sheet: events from today (past: the last 90 days too), staff (with the positions they can work), everyone's Unavailable entries over those dates and usual weeks |
 | `POST /api/schedule/sheet/events` | + Add Event `{title, date, internal}`: a Closed (booked) event, 09:00; `internal` gives it the Internal Event type |
-| `PATCH /api/schedule/sheet/events/<id>` | `{title?, date?, internal?, phases?, notes?}`; a title or date goes through the ordinary event save, and a new date moves the event's shifts by the same days; `internal` true sets the Internal Event type, false clears the type |
+| `PATCH /api/schedule/sheet/events/<id>` | `{title?, date?, internal?, phases?, notes?}`; a title or date goes through the ordinary event save, which moves the event's staffing days and timeline with a new date; `internal` true sets the Internal Event type, false clears the type |
 | `POST /api/schedule/sheet/events/<id>/roles` | + Add Role `{position}` (a `staff_position` label) |
 | `PATCH /api/schedule/sheet/roles/<id>`, `POST …/archive` | `{position?, person?, assigneeId?, time?}`; remove |
 | `GET /api/schedule/week?from=` | The Grid and the Availability view: the Monday-to-Sunday week holding `from`, with everyone's Unavailable entries that week and usual weeks |
