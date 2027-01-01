@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
-import { applyReceipt, estimatedTotalCents, isDeletableList, lineReason, listStatusFromOrders, listVendors, mergeOrderLines,
-  orderListNotesSchema, orderListStatuses, outstanding, recordOrderInputSchema,
-  quantityNeeded, suggestOrderLines, type OrderLine } from "../../shared/order-lists";
+import { applyReceipt, estimatedTotalCents, isDeletableList, lineReason, listDates, listStatusFromOrders, listVendors, mergeOrderLines,
+  orderListName, orderListNotesSchema, orderListStatuses, orderListUpdateSchema, outstanding, recordOrderInputSchema,
+  quantityNeeded, suggestedChanges, suggestOrderLines, type OrderLine } from "../../shared/order-lists";
 import { chosenQuantities, suggestedQuantity } from "../../src/features/inventory/order-quantities";
 import { orderListCsv } from "../../src/features/inventory/order-list-export";
 import { consumable } from "../e2e/fixtures";
@@ -173,4 +173,39 @@ it("adds lines after the list's own, replacing an item's line already there", ()
   expect(mergeOrderLines([line("wine", 1), line("napkins", 3)], [line("wine", 2), line("limes", 4)]))
     .toEqual([line("napkins", 3), line("wine", 2), line("limes", 4)]);
   expect(mergeOrderLines([line("wine", 1)], [])).toEqual([line("wine", 1)]);
+});
+
+it("names a list by its title, and by its dates when it has none", () => {
+  const dates = { from: "2026-12-30", to: "2027-01-13" };
+  expect(listDates(dates)).toBe("Dec 30 – Jan 13");
+  expect(listDates({ from: "2026-12-30", to: "2026-12-30" })).toBe("Dec 30");
+  expect(orderListName({ ...dates, title: "" })).toBe("Order List Dec 30 – Jan 13");
+  expect(orderListName({ ...dates, title: "" }, { dated: true })).toBe("Order List Dec 30 – Jan 13");
+  expect(orderListName({ ...dates, title: "Holiday Restock" })).toBe("Holiday Restock");
+  expect(orderListName({ ...dates, title: "Holiday Restock" }, { dated: true })).toBe("Holiday Restock (Dec 30 – Jan 13)");
+});
+
+it("takes a list's title and dates without its lines, trimming the title and capping it at 200 characters", () => {
+  expect(orderListUpdateSchema.parse({ title: "  Holiday Restock  " })).toEqual({ title: "Holiday Restock" });
+  expect(orderListUpdateSchema.parse({ from: "2026-12-30" })).toEqual({ from: "2026-12-30" });
+  expect(orderListUpdateSchema.safeParse({ title: "x".repeat(201) }).success).toBe(false);
+  expect(orderListUpdateSchema.safeParse({ to: "soon" }).success).toBe(false);
+});
+
+// Update Suggestions.
+it("says what new dates add to a list and change on it, leaving lines added by hand and unneeded ones alone", () => {
+  const line = (itemId: string, quantity: number, more: Partial<OrderLine> = {}): OrderLine => ({ itemId, itemName: itemId, vendorId: null,
+    vendorName: "Test vendor", orderingInstructions: "", quantity, purchaseUnit: "case", shortage: 0, orderBy: null, eventIds: [], eventTitles: [], note: "", ...more });
+  const onList = [line("wine", 1, { vendorName: "Another vendor", note: "Chilled" }), line("foil", 5, { byHand: true }),
+    line("limes", 2), line("mint", 3), line("ice", 4)];
+  const event = { eventIds: ["00000000-0000-4000-8000-000000000001"], eventTitles: ["Gala"], orderBy: "2026-12-28", shortage: 30 };
+  const needed = [line("wine", 3, event), line("foil", 1), line("limes", 2), line("ice", 0, { orderBy: "2026-12-29" }), line("napkins", 2)];
+  expect(suggestedChanges(onList, needed)).toEqual([
+    // A changed line keeps the vendor and the note it has on the list.
+    { was: 1, line: { ...onList[0], quantity: 3, ...event } },
+    // No quantity could be worked out, so the list's own stays.
+    { was: 4, line: { ...onList[4], orderBy: "2026-12-29" } },
+    { was: null, line: needed[4] },
+  ]);
+  expect(suggestedChanges(onList, [])).toEqual([]);
 });

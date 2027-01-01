@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { id, localDate, text, timestamp } from "./schema-primitives";
+import { formatBusinessDate } from "./time";
 import { orderQuantity, type Unit } from "./units";
 
 export const orderLineSchema = z.object({
@@ -20,11 +21,22 @@ export const orderLineSchema = z.object({
   byHand: z.boolean().optional(),
 });
 export type OrderLine = z.infer<typeof orderLineSchema>;
+export const datesOutOfOrder = "End date must be on or after start date.";
 export const orderListInputSchema = z.object({ from: localDate, to: localDate })
-  .refine((value) => value.from <= value.to, "End date must be on or after start date.");
+  .refine((value) => value.from <= value.to, { message: datesOutOfOrder, path: ["to"] });
 // POST /api/order-lists: a new list with what its dates need, or with no lines.
 export const newOrderListSchema = orderListInputSchema.safeExtend({ empty: z.boolean().default(false) });
-export const orderListLinesSchema = z.object({ lines: z.array(orderLineSchema).max(500) });
+// PUT /api/order-lists/<id>: what was changed on the list's page. What is left
+// out stays as it is, so a title or date saved on its own leaves the lines, and
+// their approval, alone. An empty title goes back to the dates.
+export const ORDER_LIST_TITLE_MAX = 200;
+export const orderListUpdateSchema = z.object({
+  lines: z.array(orderLineSchema).max(500).optional(),
+  title: text(ORDER_LIST_TITLE_MAX).optional(),
+  from: localDate.optional(),
+  to: localDate.optional(),
+});
+export type OrderListUpdate = z.infer<typeof orderListUpdateSchema>;
 // The items to put on a list, and how many purchase units of each. An item at or
 // below par can leave its quantity out and gets what it needs; any other item
 // must have one.
@@ -50,6 +62,25 @@ export const lineReason = (line: Pick<OrderLine, "eventTitles" | "byHand">): "ha
 export function mergeOrderLines<L extends { itemId: string }>(lines: readonly L[], added: readonly L[]): L[] {
   const replaced = new Set(added.map((line) => line.itemId));
   return [...lines.filter((line) => !replaced.has(line.itemId)), ...added];
+}
+// What the list's dates need now against the lines on it: each item to add
+// (`was` null) and each line whose quantity, order-by date or events would
+// change, as it would be. A line added by hand is never touched, a line the dates
+// no longer need stays, and a changed line keeps its vendor and note.
+export type SuggestedChange = { line: OrderLine; was: number | null };
+export function suggestedChanges(lines: readonly OrderLine[], suggested: readonly OrderLine[]): SuggestedChange[] {
+  const current = new Map(lines.map((line) => [line.itemId, line]));
+  return suggested.flatMap((next): SuggestedChange[] => {
+    const line = current.get(next.itemId);
+    if (!line) return [{ line: next, was: null }];
+    if (line.byHand) return [];
+    // 0: its units can't be converted, so the quantity is the person's to set.
+    const quantity = next.quantity || line.quantity;
+    const same = quantity === line.quantity && next.orderBy === line.orderBy && next.eventTitles.join() === line.eventTitles.join();
+    if (same) return [];
+    return [{ was: line.quantity, line: { ...line, quantity, shortage: next.shortage, orderBy: next.orderBy,
+      eventIds: next.eventIds, eventTitles: next.eventTitles } }];
+  });
 }
 // PATCH /api/order-lists/<id>: the list's notes, edited inline.
 export const orderListNotesSchema = z.object({ notes: text(2000) });
@@ -132,6 +163,7 @@ export const orderListSchema = orderListInputSchema.safeExtend({
   id, status: z.enum(orderListStatuses),
   lines: z.array(orderLineSchema), approvalId: id.nullable(),
   orders: z.array(vendorOrderSchema).default([]),
+  title: z.string().default(""),
   // List-level notes.
   notes: z.string().default(""),
   // Sum of each line's quantity × its item's unit cost. Null when the
@@ -141,6 +173,18 @@ export const orderListSchema = orderListInputSchema.safeExtend({
   createdAt: timestamp, updatedAt: timestamp,
 });
 export type OrderList = z.infer<typeof orderListSchema>;
+
+// "Dec 7": month and day, without the year.
+export const monthDay = (date: string) => formatBusinessDate(date).replace(/, \d{4}$/, "");
+type ListDates = Pick<OrderList, "from" | "to">;
+// "Dec 7 – Dec 21", or "Dec 7" for one day.
+export const listDates = ({ from, to }: ListDates) => from === to ? monthDay(from) : `${monthDay(from)} – ${monthDay(to)}`;
+// What a list is called wherever it is named: its title, or its dates when it
+// has none ("Order List Dec 7 – Dec 21"). `dated` puts the dates beside a title,
+// for a place that shows them nowhere else.
+export const orderListName = (list: ListDates & Pick<OrderList, "title">, { dated = false } = {}) =>
+  !list.title ? `Order List ${monthDay(list.from)} – ${monthDay(list.to)}`
+    : dated ? `${list.title} (${listDates(list)})` : list.title;
 
 // POST /api/order-lists/<id>/orders: Admin records one vendor's portal order (
 // the portal order number and expected delivery date are required).

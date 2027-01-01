@@ -28,5 +28,6 @@ export default {
   routes: {
     "/api/inventory/items/:id/availability": { queries: ["from=2026-06-01&to=2026-06-02"] },
     "/api/inventory/items/:id/allocations": { values: { "all_inventory_items.kind": () => "consumable" } },
+    "/api/order-lists/suggestions": { queries: ["from=2026-06-01&to=2026-06-02"] },
   },
 } satisfies Samples;

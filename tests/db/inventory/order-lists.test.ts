@@ -286,3 +286,105 @@ it("deletes only Draft, Rejected and Cancelled lists and skips the rest with a r
   expect((await lead.call("GET", `/api/order-lists/${draft}`)).status).toBe(200);
   expect((await staff.call("POST", "/api/deletions/order_list", { ids: [rejected] })).status).toBe(403);
 });
+
+// The order list page's title and dates.
+const listLine = (item: { id: string; name: string }, quantity: number, more: Partial<OrderLine> = {}): OrderLine => ({ itemId: item.id, itemName: item.name,
+  vendorId: null, vendorName: "Synthetic vendor", orderingInstructions: "", quantity, purchaseUnit: "case", shortage: 0, orderBy: null,
+  eventIds: [], eventTitles: [], note: "", ...more });
+async function storedList(values: Partial<typeof schema.orderLists.$inferInsert> = {}) {
+  const [row] = await db.insert(schema.orderLists).values({ fromDate: "2026-12-30", toDate: "2027-01-13",
+    createdBy: people.lead, updatedBy: people.lead, ...values }).returning();
+  return row;
+}
+const stored = async (id: string) => (await db.select().from(schema.orderLists).where(eq(schema.orderLists.id, id)))[0];
+const put = (who: typeof lead, id: string, change: unknown) => who.call("PUT", `/api/order-lists/${id}`, change);
+
+it("keeps all 8 lines and their quantities when the dates change, and refuses a To date before From", async () => {
+  const items = await insertItems(db, Array.from({ length: 8 }, (_, n) => ({ kind: "consumable" as const, subtype: "supply" as const, name: `Synthetic supply ${n}`, unit: "each" })));
+  const lines = items.map((item, n) => listLine(item, n + 1, n === 2 ? { byHand: true } : {}));
+  const list = await storedList({ lines });
+  const moved = await put(lead, list.id, { from: "2027-01-06", to: "2027-01-20" });
+  expect(moved.status).toBe(200);
+  expect(await moved.json()).toMatchObject({ from: "2027-01-06", to: "2027-01-20", title: "", lines });
+  expect((await stored(list.id)).lines).toEqual(lines);
+  // One date alone is checked against the other as saved.
+  const refused = await put(lead, list.id, { to: "2027-01-05" });
+  expect(refused.status).toBe(400);
+  expect((await refused.json()).error).toMatchObject({ message: "End date must be on or after start date.", field: "to" });
+  expect((await put(staff, list.id, { title: "Not theirs" })).status).toBe(403);
+  expect(await stored(list.id)).toMatchObject({ fromDate: "2027-01-06", toDate: "2027-01-20", title: "" });
+});
+
+it("keeps an approved list approved when its title or dates change, and reopens it when its lines do", async () => {
+  const [wine] = await insertItems(db, { kind: "consumable", subtype: "bar", name: "Synthetic wine", unit: "each" });
+  const list = await storedList({ lines: [listLine(wine, 2)] });
+  const { approvalId } = await (await lead.call("POST", `/api/order-lists/${list.id}/submit`)).json();
+  // Waiting for the decision, nothing on it changes.
+  expect((await put(lead, list.id, { title: "Holiday Restock" })).status).toBe(409);
+  expect((await admin.call("POST", `/api/approvals/${approvalId}/approve`, {})).status).toBe(200);
+  const renamed = await put(lead, list.id, { title: "Holiday Restock", to: "2027-01-15" });
+  expect(renamed.status).toBe(200);
+  expect(await renamed.json()).toMatchObject({ title: "Holiday Restock", to: "2027-01-15", status: "approved", approvalId });
+  expect(await db.select().from(schema.approvalRequests)).toHaveLength(1);
+  const reopened = await put(lead, list.id, { lines: [listLine(wine, 3)] });
+  expect(await reopened.json()).toMatchObject({ title: "Holiday Restock", status: "draft", approvalId: null });
+});
+
+it("refuses a new title and new dates once orders are recorded, whatever became of them", async () => {
+  for (const status of ["ordered", "partially_received", "received", "cancelled"] as const) {
+    const list = await storedList({ status, title: "Holiday Restock" });
+    for (const change of [{ title: "Winter Restock" }, { from: "2027-01-01" }, { to: "2027-01-20" }]) {
+      const refused = await put(lead, list.id, change);
+      expect(refused.status, `${status} ${Object.keys(change)[0]}`).toBe(409);
+      expect((await refused.json()).error.code).toBe("ORDER_LIST_ORDERED");
+    }
+    expect(await stored(list.id)).toMatchObject({ title: "Holiday Restock", fromDate: "2026-12-30", toDate: "2027-01-13" });
+  }
+});
+
+it("names the approval request and its notification by the list's title with its dates, or by its dates alone", async () => {
+  const [wine] = await insertItems(db, { kind: "consumable", subtype: "bar", name: "Synthetic wine", unit: "each" });
+  const lines = [listLine(wine, 2)];
+  const named = async (title: string) => {
+    const list = await storedList({ lines, title });
+    expect((await lead.call("POST", `/api/order-lists/${list.id}/submit`)).status).toBe(200);
+    const [request] = await db.select().from(schema.approvalRequests).where(eq(schema.approvalRequests.subjectId, list.id));
+    return request;
+  };
+  expect((await named("Holiday Restock")).summary).toBe("Order List: Holiday Restock (Dec 30 – Jan 13)");
+  expect((await named("")).summary).toBe("Order List Dec 30 – Jan 13");
+  const told = (await db.select().from(schema.jobs)).map((job) => (job.payload as { title?: string }).title);
+  expect(told).toEqual(expect.arrayContaining(["Approval needed: Order List: Holiday Restock (Dec 30 – Jan 13)", "Approval needed: Order List Dec 30 – Jan 13"]));
+});
+
+it("starts a list without a title, which its dates name, and puts each old and new title and date in its history", async () => {
+  const made = await (await lead.call("POST", "/api/order-lists", { from: "2026-12-30", to: "2027-01-13" })).json();
+  expect(made).toMatchObject({ title: "", from: "2026-12-30", to: "2027-01-13" });
+  const history = async () => (await (await lead.call("GET", `/api/order-lists/${made.id}/history`)).json());
+  expect(await history()).toEqual([]);
+  await put(lead, made.id, { title: "  Holiday Restock  ", from: "2026-12-28" });
+  // Saving what is already there changes nothing to record.
+  await put(lead, made.id, { title: "Holiday Restock" });
+  await put(admin, made.id, { title: "", to: "2027-01-10" });
+  const entries = await history();
+  expect(entries).toHaveLength(2);
+  expect(entries).toEqual(expect.arrayContaining([
+    expect.objectContaining({ action: "update", actorName: "lead", changes: { title: { before: "", after: "Holiday Restock" }, from: { before: "2026-12-30", after: "2026-12-28" } } }),
+    expect.objectContaining({ action: "update", actorName: "admin", changes: { title: { before: "Holiday Restock", after: "" }, to: { before: "2027-01-13", after: "2027-01-10" } } }),
+  ]));
+  expect((await staff.call("GET", `/api/order-lists/${made.id}/history`)).status).toBe(403);
+});
+
+it("answers what other dates need, as a new list for them would start, and saves nothing", async () => {
+  await stockedSupply("Synthetic napkins", 0, 24);
+  const list = await storedList();
+  const needed = await lead.call("GET", "/api/order-lists/suggestions?from=2027-01-06&to=2027-01-20");
+  expect(needed.status).toBe(200);
+  const started = await (await lead.call("POST", "/api/order-lists", { from: "2027-01-06", to: "2027-01-20" })).json();
+  expect(await needed.json()).toEqual(started.lines);
+  expect(started.lines).toMatchObject([{ itemName: "Synthetic napkins", quantity: 2 }]);
+  expect((await stored(list.id)).lines).toEqual([]);
+  expect((await lead.call("GET", "/api/order-lists/suggestions?from=2027-01-20&to=2027-01-06")).status).toBe(400);
+  expect((await lead.call("GET", "/api/order-lists/suggestions")).status).toBe(400);
+  expect((await staff.call("GET", "/api/order-lists/suggestions?from=2027-01-06&to=2027-01-20")).status).toBe(403);
+});

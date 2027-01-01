@@ -57,7 +57,7 @@ export type AuditEntity =
   | "sop"
   // A BEO deleted from the BEOs tab and restored.
   | "beo"
-  // An order list deleted from the Purchasing tab and restored.
+  // An order list: its title and dates, and its delete and restore.
   | "order_list"
   | "setting"
   | "list_value"

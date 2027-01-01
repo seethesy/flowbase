@@ -5385,6 +5385,18 @@
     "operations.operations-page.failed-ingest-receipts": [],
     "operations.operations-page.ingest": [],
     "operations.operations-page.none": [],
+    "order-list-suggestions.cancel": [],
+    "order-list-suggestions.description": [
+      "dates"
+    ],
+    "order-list-suggestions.events": [],
+    "order-list-suggestions.item": [],
+    "order-list-suggestions.none": [],
+    "order-list-suggestions.not-on-list": [],
+    "order-list-suggestions.now": [],
+    "order-list-suggestions.suggested": [],
+    "order-list-suggestions.title": [],
+    "order-list-suggestions.update-list": [],
     "order-lists.add-items.every-item": [],
     "order-lists.add-items.title": [],
     "order-lists.approval.draft": [],
@@ -5396,8 +5408,10 @@
     ],
     "order-lists.glance.dates": [],
     "order-lists.glance.estimate": [],
+    "order-lists.glance.from": [],
     "order-lists.glance.lines": [],
     "order-lists.glance.status": [],
+    "order-lists.glance.to": [],
     "order-lists.glance.vendors": [],
     "order-lists.history.built": [],
     "order-lists.history.built-by": [
@@ -5406,14 +5420,38 @@
     "order-lists.history.delivery": [
       "vendor"
     ],
+    "order-lists.history.from-changed": [
+      "after",
+      "before",
+      "name"
+    ],
     "order-lists.history.ordered": [
       "number",
       "vendor"
     ],
     "order-lists.history.title": [],
+    "order-lists.history.title-added": [
+      "after",
+      "name"
+    ],
+    "order-lists.history.title-changed": [
+      "after",
+      "before",
+      "name"
+    ],
+    "order-lists.history.title-removed": [
+      "before",
+      "name"
+    ],
+    "order-lists.history.to-changed": [
+      "after",
+      "before",
+      "name"
+    ],
     "order-lists.items.add-items": [],
     "order-lists.items.empty": [],
     "order-lists.items.title": [],
+    "order-lists.items.update-suggestions": [],
     "order-lists.items.vendor-summary": [],
     "order-lists.order-list-detail.added-by-hand": [],
     "order-lists.order-list-detail.approved-place-each-vendor-s": [],
@@ -5433,10 +5471,6 @@
     "order-lists.order-list-detail.no-ordering-instructions-provided": [],
     "order-lists.order-list-detail.note": [],
     "order-lists.order-list-detail.order-by": [],
-    "order-lists.order-list-detail.order-list": [
-      "from",
-      "to"
-    ],
     "order-lists.order-list-detail.order-lists": [],
     "order-lists.order-list-detail.par-level": [],
     "order-lists.order-list-detail.print-list": [],

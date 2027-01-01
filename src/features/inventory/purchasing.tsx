@@ -3,8 +3,8 @@ import { useState } from "react";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 import { useNavigate } from "../../app/use-navigate";
 import type { ColumnDef } from "../../components/shared/table-features";
-import { isDeletableList, orderListStatuses, type OrderList, type OrderListStatus } from "../../../shared/order-lists";
-import { addLocalDays, formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
+import { isDeletableList, listDates, orderListStatuses, type OrderList, type OrderListStatus } from "../../../shared/order-lists";
+import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 import { LabelT, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useDeletable } from "../../app/live-edit/deletable";
@@ -51,10 +51,6 @@ function OrderListStatusPill({ status }: { status: OrderListStatus }) {
   );
 }
 
-// "Dec 7 – Dec 21", month and day without the year.
-export const shortDate = (date: string) => formatBusinessDate(date).replace(/, \d{4}$/, "");
-export const listDates = (list: Pick<OrderList, "from" | "to">) =>
-  list.from === list.to ? shortDate(list.from) : `${shortDate(list.from)} – ${shortDate(list.to)}`;
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
 
 export const OrderListsLimit = ({ more }: { more: boolean | undefined }) => (
@@ -77,6 +73,7 @@ export function OrderListsTable() {
       accessorFn: (list) => statusLabels[list.status],
       cell: ({ row }) => <OrderListStatusPill status={row.original.status} />,
     },
+    { id: "title", header: "Title", accessorFn: (list) => list.title || "—" },
     { id: "dates", header: "Dates", accessorFn: (list) => list.from, cell: ({ row }) => listDates(row.original) },
     { id: "events", header: "Events", accessorFn: (list) => unique(list.lines.flatMap((line) => line.eventTitles)).join(", ") || "—" },
     { id: "lines", header: "Lines", accessorFn: (list) => list.lines.length },

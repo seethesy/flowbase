@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import { id } from "../../../shared/schema-primitives";
-import { draftLinesInputSchema, newOrderListSchema, orderListLinesSchema, orderListNotesSchema, receiveInputSchema,
+import { draftLinesInputSchema, newOrderListSchema, orderListInputSchema, orderListNotesSchema, orderListUpdateSchema, receiveInputSchema,
   recordOrderInputSchema, suggestedLinesInputSchema } from "../../../shared/order-lists";
 import { requirePermission } from "../../auth";
-import { idParam, notFound, parseBody, recordRunner, sendLimited, type AppEnv, type RunWithDb } from "../../hono";
-import { addToDraftOrderList, cancelOrder, cancelOrderList, createOrderList, getOrderList, listOrderLists, receiveOrder,
-  recordOrder, submitOrderList, suggestedOrderLines, updateOrderList, updateOrderListNotes } from "../../records/inventory/order-lists";
+import { ApiError, historyRoute, idParam, notFound, parseBody, recordRunner, sendLimited, type AppEnv, type RunWithDb } from "../../hono";
+import { addToDraftOrderList, cancelOrder, cancelOrderList, createOrderList, getOrderList, listOrderLists, orderListHistory, receiveOrder,
+  recordOrder, submitOrderList, suggestedOrderLines, suggestionsFor, updateOrderList, updateOrderListNotes } from "../../records/inventory/order-lists";
 
 export function orderListRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
@@ -30,10 +30,17 @@ export function orderListRoutes(options: { withDb?: RunWithDb }) {
     const { itemIds, quantities } = await parseBody(c, suggestedLinesInputSchema);
     return c.json(await record(c, (db, actor) => suggestedOrderLines(db, actor, itemIds, quantities)));
   });
+  // The order list page's Update Suggestions: what these dates need, unsaved.
+  routes.get("/suggestions", requirePermission("order_lists.write"), async (c) => {
+    const dates = orderListInputSchema.safeParse(c.req.query());
+    if (!dates.success) throw new ApiError(400, "INVALID_REQUEST", dates.error.issues[0]?.message ?? "Pass from and to as dates.");
+    return c.json(await record(c, (db, actor) => suggestionsFor(db, actor, dates.data.from, dates.data.to)));
+  });
+  historyRoute(routes, record, { path: "/:id", what: "Order list", guard: requirePermission("order_lists.write"), read: orderListHistory });
   routes.get("/:id", requirePermission("order_lists.write"), async (c) => c.json(await record(c, (db, actor) => getOrderList(db, actor, idParam(c, "Order list")))));
   routes.put("/:id", requirePermission("order_lists.write"), async (c) => {
-    const { lines } = await parseBody(c, orderListLinesSchema);
-    return c.json(await record(c, (db, actor) => updateOrderList(db, actor, idParam(c, "Order list"), lines)));
+    const change = await parseBody(c, orderListUpdateSchema);
+    return c.json(await record(c, (db, actor) => updateOrderList(db, actor, idParam(c, "Order list"), change)));
   });
   // The list's notes, edited inline on the Purchasing tab.
   routes.patch("/:id", requirePermission("order_lists.write"), async (c) => {

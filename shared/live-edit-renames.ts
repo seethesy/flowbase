@@ -1228,6 +1228,7 @@ export const liveEditRenames: LiveEditRenames = {
       "order-lists.add-items.description",
       "order-lists.add-items.description-unsaved",
       "order-lists.items.empty-description",
+      "order-lists.order-list-detail.order-list",
       "order-lists.order-list-detail.save-edits",
       "order-lists.order-list-detail.stock-supplies",
       "order-lists.order-lists.stock-supplies",

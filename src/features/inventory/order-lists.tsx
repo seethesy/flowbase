@@ -9,7 +9,7 @@ import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { Button, DetailDrawer, EmptyState, LoadingSkeleton, PageHeader, ErrorText, Section } from "../../components/shared";
 import { RecordHeaderActions } from "../../components/shared/record-header";
-import { EditingMark, PageEditActions, usePageEdit, type EditCheck } from "../../components/shared/page-edit";
+import { EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck, type PageEdit } from "../../components/shared/page-edit";
 import { confirmDialog } from "../../components/shared/dialog";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { GlanceTiles, RecordPageLayout } from "../../app/live-edit/record-page";
@@ -18,16 +18,22 @@ import { vendorsApi } from "../../services/vendors";
 import { allPages } from "../../services/core";
 import { isPartnerType } from "../../../shared/vendors";
 import { labelFromKey } from "../../../shared/start-case";
-import { isPlaced, lineReason, mergeOrderLines, outstanding, unassignedVendor, type OrderLine, type OrderList, type VendorOrder } from "../../../shared/order-lists";
+import { datesOutOfOrder, isPlaced, listDates, mergeOrderLines, monthDay, ORDER_LIST_TITLE_MAX, orderListName, outstanding, unassignedVendor,
+  type OrderLine, type OrderList, type OrderListUpdate, type SuggestedChange, type VendorOrder } from "../../../shared/order-lists";
 import { canSeeField } from "../../../shared/visibility";
-import { utcToBusinessTime, addLocalDays, formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
+import { utcToBusinessTime, addLocalDays, formatBusinessDate } from "../../../shared/time";
 import { contentHeight } from "../../../shared/page-layout-defaults";
 import "./order-lists.css";
 import { RoundCheck } from "../../components/ui/round-check";
 import { Plural, T, useCopy } from "../../app/copy";
-import { OrderListsLimit, shortDate } from "./purchasing";
+import { useWholeList } from "../../app/paging";
+import { EditBox } from "../common/record-boxes";
+import { OrderListsLimit } from "./purchasing";
 import { ReorderTable } from "./inventory-order";
+import { LineReason } from "./order-line-reason";
 import { exportOrderList } from "./order-list-export";
+import { OrderListHistory } from "./order-list-history";
+import { UpdateSuggestions } from "./order-list-suggestions";
 
 export function OrderLists() {
   const navigate = useNavigate();
@@ -55,7 +61,7 @@ export function OrderLists() {
     <Block id="lists" name="Order Lists" h={16}>
     {lists.error ? <ErrorText message={lists.error} /> : lists.loading && !lists.data ? <LoadingSkeleton /> :
       <ul>{lists.data?.rows.map((list) => <li key={list.id}><Link to={`/inventory/orders/${list.id}`}>
-        <Plural id="order-lists.order-lists.lines" count={list.lines.length} values={{ from: shortDate(list.from), to: shortDate(list.to), statusLabel: statusLabel(list.status) }} one="{from} – {to} · {statusLabel} · {count} line" other="{from} – {to} · {statusLabel} · {count} lines" />
+        <Plural id="order-lists.order-lists.lines" count={list.lines.length} values={{ from: monthDay(list.from), to: monthDay(list.to), statusLabel: statusLabel(list.status) }} one="{from} – {to} · {statusLabel} · {count} line" other="{from} – {to} · {statusLabel} · {count} lines" />
       </Link></li>)}</ul>}
     <OrderListsLimit more={lists.data?.more} />
     </Block>
@@ -68,21 +74,24 @@ const statusLabel = labelFromKey;
 const dollars = (cents: number | null) => cents === null ? "—" : `$${(cents / 100).toFixed(2)}`;
 const toCents = (value: string) => value.trim() === "" ? null : Math.round(Number(value) * 100);
 
-// Why a line is on the list, where an event's line names the event.
-const LineReason = ({ line }: { line: Pick<OrderLine, "eventTitles" | "byHand"> }) => {
-  const reason = lineReason(line);
-  if (reason === "hand") return <T id="order-lists.order-list-detail.added-by-hand">Added by Hand</T>;
-  return reason === "events" ? line.eventTitles.join(", ") : <T id="order-lists.order-list-detail.par-level">Par Level</T>;
-};
-
-// The order list page's Edit: its lines, each quantity as typed.
+// The order list page's Edit: its title, its dates and its lines, each quantity
+// as typed.
 type OrderLineDraft = Omit<OrderLine, "quantity"> & { quantity: string };
-type OrderListDraft = { lines: OrderLineDraft[] };
+type OrderListDraft = Pick<OrderList, "title" | "from" | "to"> & { lines: OrderLineDraft[] };
 const lineDraftOf = (line: OrderLine): OrderLineDraft => ({ ...line, quantity: String(line.quantity) });
-const orderListDraftOf = (list: OrderList): OrderListDraft => ({ lines: list.lines.map(lineDraftOf) });
+const lineOf = (line: OrderLineDraft): OrderLine => ({ ...line, quantity: Number(line.quantity) });
+const orderListDraftOf = (list: OrderList): OrderListDraft =>
+  ({ title: list.title, from: list.from, to: list.to, lines: list.lines.map(lineDraftOf) });
 const vendorGroups = (lines: readonly { vendorName: string }[]) => [...new Set(lines.map((line) => line.vendorName))].sort();
-// What Save changes checks: each line's quantity, vendor card by vendor card.
+// What stops the dates from being saved, and which box it is about.
+const datesProblem: EditCheck<OrderListDraft> = (draft) =>
+  !draft.from ? { field: "from", message: "Enter a start date." }
+    : !draft.to ? { field: "to", message: "Enter an end date." }
+      : draft.from > draft.to && { field: "to", message: datesOutOfOrder };
+// What Save changes checks: the dates, then each line's quantity, vendor card by
+// vendor card.
 const orderListChecks: EditCheck<OrderListDraft>[] = [
+  datesProblem,
   (draft) => {
     const line = vendorGroups(draft.lines)
       .flatMap((vendor) => draft.lines.filter((row) => row.vendorName === vendor))
@@ -90,9 +99,32 @@ const orderListChecks: EditCheck<OrderListDraft>[] = [
     return line && { field: `lines.${line.itemId}.quantity`, message: `${line.vendorName} › ${line.itemName}: enter a purchase quantity of 0 or more.` };
   },
 ];
-// One request: the list's lines through its own update.
-const saveOrderListDraft = (list: OrderList, draft: OrderListDraft) =>
-  orderListsApi.update(list.id, draft.lines.map((line) => ({ ...line, quantity: Number(line.quantity) })));
+// One request with only what changed: the lines send an approved list back to
+// draft, so they go along only when one of them changed.
+const saveOrderListDraft = async (list: OrderList, draft: OrderListDraft) => {
+  const was = orderListDraftOf(list);
+  const change: OrderListUpdate = {
+    ...(draft.title.trim() !== was.title && { title: draft.title.trim() }),
+    ...(draft.from !== was.from && { from: draft.from }),
+    ...(draft.to !== was.to && { to: draft.to }),
+    ...(JSON.stringify(draft.lines) !== JSON.stringify(was.lines) && { lines: draft.lines.map(lineOf) }),
+  };
+  return Object.keys(change).length ? orderListsApi.update(list.id, change) : list;
+};
+
+// The Dates tile's boxes in Edit. What the last save refused stays under its box
+// until it is put right.
+function DateBoxes({ edit, draft }: { edit: Pick<PageEdit<OrderListDraft>, "problem" | "set">; draft: OrderListDraft }) {
+  const found = datesProblem(draft);
+  const error = (field: "from" | "to") => found && found.field === field && edit.problem?.field === field ? found.message : undefined;
+  return (["from", "to"] as const).map((field) => (
+    <EditBox key={field} field={field} error={error(field)}
+      label={field === "from" ? <T id="order-lists.glance.from">From</T> : <T id="order-lists.glance.to">To</T>}>
+      <input aria-label={field === "from" ? "From" : "To"} type="date" required aria-invalid={error(field) ? true : undefined}
+        value={draft[field]} onChange={(event) => edit.set(field, event.target.value)} />
+    </EditBox>
+  ));
+}
 
 export function OrderListDetail() {
   const { id = "" } = useParams();
@@ -101,13 +133,16 @@ export function OrderListDetail() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [adding, setAdding] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  const changes = useWholeList(["order-list", id, "history"], (cursor) => orderListsApi.history(id, cursor));
   const data = list.data;
   // A list can be changed until it is submitted, and again once rejected or
   // approved (saving an approved list sends it back to draft), never once
   // orders are recorded against it.
   const changeable = data ? (!isPlaced(data.status) || data.status === "approved") && data.status !== "submitted" : false;
-  // One Edit for the page: the Items rows (quantity, vendor, note,
-  // remove) and Add items in one draft, saved through the list's update.
+  // One Edit for the page: the title, the dates, the Items rows (quantity,
+  // vendor, note, remove) and Add items in one draft, saved through the list's
+  // update.
   const edit = usePageEdit({
     record: data,
     canEdit: changeable && can("order_lists.write"),
@@ -115,7 +150,7 @@ export function OrderListDetail() {
     checks: orderListChecks,
     save: saveOrderListDraft,
     load: orderListsApi.get,
-    onSaved: list.replace,
+    onSaved: (saved) => { list.replace(saved); changes.reload(); },
     what: "order list",
   });
   // The vendors a line can move to, loaded once Edit starts.
@@ -140,6 +175,13 @@ export function OrderListDetail() {
     edit.update("lines", (current) => current.map((line) => line.itemId === itemId ? { ...line, ...values } : line));
   // Add items starts Edit first, so the added lines join the unsaved page.
   const pick = (added: OrderLine[]) => edit.update("lines", (current) => mergeOrderLines(current, added.map(lineDraftOf)));
+  // Update Suggestions puts what its preview showed onto the unsaved page.
+  const applySuggestions = (suggested: SuggestedChange[]) => {
+    const changed = new Map(suggested.map(({ line }) => [line.itemId, lineDraftOf(line)]));
+    edit.update("lines", (current) => [...current.map((line) => changed.get(line.itemId) ?? line),
+      ...suggested.filter(({ was }) => was === null).map(({ line }) => lineDraftOf(line))]);
+    setMessage("The suggestions are on the page. Save Changes keeps them.");
+  };
   const openAdding = () => {
     if (!edit.editing) edit.start();
     setAdding(true);
@@ -186,24 +228,22 @@ export function OrderListDetail() {
     const vendor = vendors.data?.find((other) => other.id === vendorId);
     if (vendor) setLine(line.itemId, { vendorId: vendor.id, vendorName: vendor.name, orderingInstructions: vendor.orderingInstructions });
   };
-  // The list's history, oldest first: built, each vendor order
-  // placed (or cancelled) and each delivery.
-  const history = [
-    { at: data.createdAt, text: data.createdBy
-      ? <T id="order-lists.history.built-by" values={{ name: data.createdBy.name }}>{"Built by {name}"}</T>
-      : <T id="order-lists.history.built">Built</T> },
-    ...data.orders.flatMap((order) => [
-      { at: order.createdAt, text: <T id="order-lists.history.ordered" values={{ vendor: order.vendorName, number: order.portalOrderNumber }}>{"{vendor} order {number} placed"}</T> },
-      ...order.receipts.map((receipt) => ({ at: receipt.at, text: <T id="order-lists.history.delivery" values={{ vendor: order.vendorName }}>{"{vendor} delivery received"}</T> })),
-    ]),
-  ].sort((a, b) => a.at.localeCompare(b.at));
-  const addItems = (variant: "default" | "outline") => canAdd && (
-    <p><Button variant={variant} onClick={openAdding}><Plus size={16} aria-hidden="true" /><T id="order-lists.items.add-items">Add Items</T></Button></p>
+  const itemActions = (variant: "default" | "outline") => (canAdd || draft) && (
+    <p className="order-list-actions">
+      {canAdd && <Button variant={variant} onClick={openAdding}><Plus size={16} aria-hidden="true" /><T id="order-lists.items.add-items">Add Items</T></Button>}
+      {draft && <Button variant="outline" disabled={Boolean(datesProblem(draft))} onClick={() => setSuggesting(true)}><T id="order-lists.items.update-suggestions">Update Suggestions</T></Button>}
+    </p>
   );
   return <div className="order-list-page">
     <TrailBackLink to="/inventory/order"><T id="order-lists.order-list-detail.order-lists">← Order Lists</T></TrailBackLink>
     <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
-    <PageHeader pageKey="inventory.order-detail" eyebrowAside={<EditingMark edit={edit} />} title={<T id="order-lists.order-list-detail.order-list" values={{ from: shortDate(data.from), to: shortDate(data.to) }}>{"Order List {from} – {to}"}</T>} subtitle={<Plural id="order-lists.order-list-detail.lines" count={lines.length} values={{ statusLabel: statusLabel(data.status), linesCount: lines.length }} one="{statusLabel} · {linesCount} line" other="{statusLabel} · {linesCount} lines" />}>
+    <PageHeader pageKey="inventory.order-detail" eyebrowAside={<EditingMark edit={edit} />}
+      title={draft
+        ? <RecordTitleInput label="Title" value={draft.title} maxLength={ORDER_LIST_TITLE_MAX} placeholder={orderListName(data.title ? { ...data, title: "" } : data)}
+          onChange={(title) => edit.set("title", title)} {...edit.field("title")} />
+        : orderListName(data)}
+      titleAside={!draft && data.title ? <span className="muted">{listDates(data)}</span> : undefined}
+      subtitle={<Plural id="order-lists.order-list-detail.lines" count={lines.length} values={{ statusLabel: statusLabel(data.status), linesCount: lines.length }} one="{statusLabel} · {linesCount} line" other="{statusLabel} · {linesCount} lines" />}>
       {/* The record header rule: Submit for approval as the main action, Edit
           (Cancel and Save changes while editing), and More (Print list and
           Export CSV, then Cancel list last). */}
@@ -227,9 +267,10 @@ export function OrderListDetail() {
     <PageGrid pageKey="inventory.order-detail"
       columns={{ above: ["at-a-glance"], columns: [["vendors"], ["approval", "history"]], weights: [2, 1] }}>
     <Block id="at-a-glance" name="At a Glance" h={4}>
-      <GlanceTiles tiles={[
+      <GlanceTiles editing={edit.editing} tiles={[
         { key: "status", label: <T id="order-lists.glance.status">Status</T>, value: <span className="status-pill">{statusLabel(data.status)}</span> },
-        { key: "dates", label: <T id="order-lists.glance.dates">Dates</T>, value: <T id="order-lists.glance.date-range" values={{ from: formatBusinessDate(data.from), to: formatBusinessDate(data.to) }}>{"{from} – {to}"}</T> },
+        { key: "dates", label: <T id="order-lists.glance.dates">Dates</T>, value: <T id="order-lists.glance.date-range" values={{ from: formatBusinessDate(data.from), to: formatBusinessDate(data.to) }}>{"{from} – {to}"}</T>,
+          boxes: draft && <DateBoxes edit={edit} draft={draft} /> },
         { key: "lines", label: <T id="order-lists.glance.lines">Lines</T>, value: lines.length },
         { key: "vendors", label: <T id="order-lists.glance.vendors">Vendors</T>, value: groups.length },
         ...(data.estTotalCents === null ? [] : [{ key: "estimate", label: <T id="order-lists.glance.estimate">Estimated Total</T>, value: dollars(data.estTotalCents) }]),
@@ -240,10 +281,10 @@ export function OrderListDetail() {
     {!lines.length ? (
       <Section title={<T id="order-lists.items.title">Items</T>}>
         <EmptyState icon={ShoppingCart} title={<T id="order-lists.items.empty">No items on this list yet</T>} />
-        {addItems("default")}
+        {itemActions("default")}
         <p className="muted"><T id="order-lists.items.vendor-summary">Vendor totals show once items are added.</T></p>
       </Section>
-    ) : addItems("outline")}
+    ) : itemActions("outline")}
     {groups.map((vendor) => <div key={vendor} className="order-vendor"><Section title={vendor}>
       <p>{lines.find((line) => line.vendorName === vendor)?.orderingInstructions || <T id="order-lists.order-list-detail.no-ordering-instructions-provided">No ordering instructions provided.</T>}</p>
       {draft ? (
@@ -295,9 +336,8 @@ export function OrderListDetail() {
     </Block>
     <Block id="history" name="History" h={contentHeight}>
       <Section title={<T id="order-lists.history.title">History</T>}>
-        <ol className="order-list-history">{history.map((entry, index) => <li key={index}>
-          {entry.text}<small className="muted"> · {formatBusinessDateTime(entry.at)}</small>
-        </li>)}</ol>
+        <ErrorText message={changes.error} />
+        <OrderListHistory list={data} entries={changes.data ?? []} />
       </Section>
     </Block>
     </PageGrid>
@@ -308,6 +348,8 @@ export function OrderListDetail() {
       {can("inventory.read") && <ReorderTable list="bar" onPick={pick} />}
       {can("recipes.read") && <ReorderTable list="kitchen" onPick={pick} />}
     </DetailDrawer>}
+    {suggesting && draft && <UpdateSuggestions from={draft.from} to={draft.to} lines={draft.lines.map(lineOf)}
+      onApply={applySuggestions} onClose={() => setSuggesting(false)} />}
   </div>;
 }
 
