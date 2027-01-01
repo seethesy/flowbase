@@ -156,8 +156,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
         );
         const loadUser = async () => {
           const current = ++revision;
-          const { data } = await auth.auth.getSession();
+          const { data, error: sessionError } = await auth.auth.getSession();
           if (!data.session) {
+            // A signal too weak to renew the session leaves who reads offline where they are.
+            if (attempt && sessionError?.name === "AuthRetryableFetchError") throw sessionError;
             if (active && current === revision) {
               setUser(null);
               setLoading(false);
@@ -298,6 +300,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
           window.removeEventListener("flowbase:policy-changed", onPolicyChanged);
         };
         await loadUser();
+        // What was opened with no signal asked without a session: it asks again.
+        if (attempt) void queryClient.invalidateQueries();
       })
       .catch(async (err: unknown) => {
         // No signal: the person who signed in on this device reads
@@ -309,9 +313,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
             setUser(saved);
             setLoading(false);
             setError("");
-            if (!window.location.hash.startsWith("#/offline"))
+            // Only when it opens: a later try also fails because the page is being
+            // left, and a new address would stop that (Safari).
+            if (!attempt && !window.location.hash.startsWith("#/offline"))
               window.location.hash = "#/offline";
-            unsubscribe = onSignal(() => setAttempt((count) => count + 1));
+            const stopWatching = unsubscribe;
+            const stopLooking = onSignal(() => setAttempt((count) => count + 1));
+            unsubscribe = () => { stopWatching(); stopLooking(); };
             return;
           }
         }
