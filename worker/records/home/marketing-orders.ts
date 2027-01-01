@@ -18,7 +18,7 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { can } from "../../policy";
 import { keyset, type Page, type PageRequest } from "../core/paging";
-import { findVisibleEvent } from "../events/events";
+import { findOpenableEvent, opensForActor } from "../events/events";
 import type { z } from "zod";
 
 // Marketing › Orders: UPS orders typed by hand. marketing.read reads
@@ -38,13 +38,14 @@ const snapshot = (row: Row) => ({
 // The day an order is listed by: the day it was placed, or the day it was added.
 const listedDay = sql<string>`to_char(coalesce(${marketingOrders.placedOn}, ${marketingOrders.createdAt}::date), 'YYYY-MM-DD')`;
 
-// Orders with the names of the person picking up and of the event.
-const orderRows = (db: DbLike) =>
+// Orders with the names of the person picking up and of the event, which only
+// someone who may open the event gets. Every answer with an order is built from it.
+const orderRows = (db: DbLike, actor: Actor) =>
   db
     .select({ order: marketingOrders, day: listedDay, pickupByName: users.name, eventTitle: events.title })
     .from(marketingOrders)
     .leftJoin(users, eq(users.id, marketingOrders.pickupById))
-    .leftJoin(events, eq(events.id, marketingOrders.eventId));
+    .leftJoin(events, and(eq(events.id, marketingOrders.eventId), opensForActor(actor)));
 type OrderRow = Awaited<ReturnType<typeof orderRows>>[number];
 
 const toOrder = (actor: Actor, { order: row, pickupByName, eventTitle }: OrderRow): MarketingOrder => ({
@@ -58,7 +59,7 @@ const toOrder = (actor: Actor, { order: row, pickupByName, eventTitle }: OrderRo
   status: row.status,
   pickupBy: row.pickupById ? { id: row.pickupById, name: pickupByName ?? "" } : null,
   pickupDate: row.pickupDate,
-  event: row.eventId ? { id: row.eventId, title: eventTitle ?? "" } : null,
+  event: row.eventId ? { id: row.eventId, title: eventTitle } : null,
   costCents: row.costCents,
   notes: row.notes,
   canEdit: can(actor, "marketing.write"),
@@ -69,13 +70,15 @@ const toOrder = (actor: Actor, { order: row, pickupByName, eventTitle }: OrderRo
 });
 
 // A page of the orders, open ones first (not Picked up or Canceled), then by the
-// date placed (the newest first), then the newest added.
+// date placed (the newest first), then the newest added. One event's orders are
+// for the people who may open the event (404).
 export async function listMarketingOrders(
   db: Db,
   actor: Actor,
   filter: { archived?: boolean; statuses?: MarketingOrderStatus[]; pickupById?: string; eventId?: string } = {},
   request: PageRequest = {},
 ): Promise<Page<MarketingOrder>> {
+  if (filter.eventId) await findOpenableEvent(db, actor, filter.eventId);
   const list = keyset<OrderRow>([
     {
       column: sql`case when ${inArray(marketingOrders.status, [...closedOrderStatuses])} then 1 else 0 end`,
@@ -85,7 +88,7 @@ export async function listMarketingOrders(
     { column: marketingOrders.createdAt, type: "timestamp", desc: true, of: ({ order }) => order.createdAt },
     { column: marketingOrders.id, type: "uuid", of: ({ order }) => order.id },
   ], request, LIST_PAGE.marketingOrders);
-  const rows = await orderRows(db)
+  const rows = await orderRows(db, actor)
     .where(
       and(
         filter.archived ? isNotNull(marketingOrders.archivedAt) : isNull(marketingOrders.archivedAt),
@@ -106,7 +109,7 @@ export async function listOpenOrders(db: Db, actor: Actor): Promise<OpenOrders> 
   const open = and(isNull(marketingOrders.archivedAt), notInArray(marketingOrders.status, [...closedOrderStatuses]));
   const [[counted], rows] = await Promise.all([
     db.select({ orders: count() }).from(marketingOrders).where(open),
-    orderRows(db).where(open)
+    orderRows(db, actor).where(open)
       .orderBy(sql`${marketingOrders.pickupDate} asc nulls last`, asc(marketingOrders.createdAt), asc(marketingOrders.id))
       .limit(OPEN_ORDERS_SHOWN),
   ]);
@@ -124,14 +127,15 @@ async function findOrder(db: DbLike, id: string, archived = false) {
 }
 
 export async function getMarketingOrder(db: Db, actor: Actor, id: string): Promise<MarketingOrder> {
-  const [row] = await orderRows(db).where(eq(marketingOrders.id, id));
+  const [row] = await orderRows(db, actor).where(eq(marketingOrders.id, id));
   if (!row) throw notFound("Order");
   return toOrder(actor, row);
 }
 
-// The person picking up must be active staff with an account; the event one
-// the person can open. Placed on implies Placed; a status past Not placed too.
-async function checkInput(tx: DbLike, actor: Actor, input: Input): Promise<Input> {
+// The person picking up must be active staff with an account; an event that is new
+// to the order one the person can open (`before` is the order as it was, whose
+// event stays as it is). Placed on implies Placed; a status past Not placed too.
+async function checkInput(tx: DbLike, actor: Actor, input: Input, before?: Row): Promise<Input> {
   if (input.pickupById) {
     const [person] = await tx
       .select({ id: users.id })
@@ -139,7 +143,7 @@ async function checkInput(tx: DbLike, actor: Actor, input: Input): Promise<Input
       .where(and(eq(users.id, input.pickupById), eq(users.status, "active"), eq(users.hasAccount, true), isNull(users.archivedAt)));
     if (!person) throw new ApiError(400, "INVALID_REQUEST", "Pick an active staff member with an account.");
   }
-  if (input.eventId) await findVisibleEvent(tx, actor, input.eventId);
+  if (input.eventId && input.eventId !== before?.eventId) await findOpenableEvent(tx, actor, input.eventId);
   const placed = input.placed || input.placedOn !== null || input.status !== "not_placed";
   return { ...input, placed, trackingNumber: input.trackingNumber.trim() };
 }
@@ -179,7 +183,7 @@ export async function createMarketingOrder(db: Db, actor: Actor, input: Input): 
 export async function updateMarketingOrder(db: Db, actor: Actor, id: string, input: Input): Promise<MarketingOrder> {
   await db.transaction(async (tx) => {
     const before = await findOrder(tx, id);
-    const checked = await checkInput(tx, actor, input);
+    const checked = await checkInput(tx, actor, input, before);
     const [row] = await tx
       .update(marketingOrders)
       .set({ ...checked, updatedBy: actor.userId })

@@ -375,23 +375,23 @@ export function completion(
 export const DASHBOARD_SECTION_SIZE = 50;
 // "Needs delegation" covers events starting in the next 14 days.
 export const NEEDS_DELEGATION_DAYS = 14;
-const dashboardSection = z.object({
+export const taskDashboardSectionSchema = z.object({
   count: z.number().int().min(0),
   tasks: z.array(taskSummarySchema.extend({ dueBucket: taskDueBucketSchema })),
 });
-export type TaskDashboardSection = z.infer<typeof dashboardSection>;
+export type TaskDashboardSection = z.infer<typeof taskDashboardSectionSchema>;
 export const taskDashboardSchema = z.object({
-  all: dashboardSection,
-  mine: dashboardSection,
-  managing: dashboardSection,
-  overdue: dashboardSection,
-  today: dashboardSection,
-  upcoming: dashboardSection,
-  overseeing: dashboardSection,
+  all: taskDashboardSectionSchema,
+  mine: taskDashboardSectionSchema,
+  managing: taskDashboardSectionSchema,
+  overdue: taskDashboardSectionSchema,
+  today: taskDashboardSectionSchema,
+  upcoming: taskDashboardSectionSchema,
+  overseeing: taskDashboardSectionSchema,
   // Null for people who don't delegate from the dashboard (mayTriageTasks).
-  needsDelegation: dashboardSection.nullable(),
+  needsDelegation: taskDashboardSectionSchema.nullable(),
   // Finished "needs approval" tasks this person approves (Admin: all).
-  needsApproval: dashboardSection,
+  needsApproval: taskDashboardSectionSchema,
 });
 export type TaskDashboard = z.infer<typeof taskDashboardSchema>;
 

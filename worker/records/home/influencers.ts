@@ -27,7 +27,7 @@ import {
   type UnpostedTags,
 } from "../../../shared/influencers";
 import { influencerChannelInputSchema } from "../../../shared/influencers";
-import { can } from "../../../shared/policy";
+import { can, socialLeadScope } from "../../../shared/policy";
 import { addLocalDays, businessTimeToUtc, businessToday } from "../../../shared/time";
 import { canSeeField, canSeePayments } from "../../../shared/visibility";
 import { writeAudit } from "../../audit/log";
@@ -35,14 +35,15 @@ import type { Db, DbLike } from "../../db/client";
 import { eventInfluencers, events, influencerActivity, influencerChannels, influencerPosts, influencers, invoices, leads, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { keyset, stopAt, type Limited, type Page, type PageRequest } from "../core/paging";
-import { findVisibleEvent, visibleEvents } from "../events/events";
-import { visibleLeads } from "../leads/leads";
+import { findVisibleEvent, opensForActor, visibleEvents } from "../events/events";
+import { ownLeads } from "../leads/leads";
 import { recordNotesText, writeFirstNoteText } from "../notes/record-notes";
 
 // Influencers: the list, the page, Add and edit, the favorite star;
 // their event tags and posts; the Social leads view;
-// what was done with them. marketing.read reads everything here;
-// marketing.write changes it (the routes check both). Email and phone follow
+// what was done with them. marketing.read reads everything here but the social
+// leads, which have their own rule (socialLeadScope); marketing.write changes it
+// (the routes check both). Email and phone follow
 // the contact-details rule; revenue follows who may see an event's financials.
 
 type InfluencerRow = typeof influencers.$inferSelect;
@@ -269,18 +270,23 @@ export async function setInfluencerArchived(db: Db, actor: Actor, id: string, ar
 // ---- Activity -------------------------------------------------------
 
 // Writes one entry and answers it in the Activity list's shape, actor's name
-// included, so the Email card can show it straight away.
-export async function addInfluencerActivity(tx: DbLike, actor: Actor, influencerId: string, kind: "email" | "event" | "note", summary: string): Promise<InfluencerActivity> {
+// included, so the Email card can show it straight away. A tag's entry is written
+// with the tag (addEventInfluencer).
+export async function addInfluencerActivity(tx: DbLike, actor: Actor, influencerId: string, kind: "email" | "note", summary: string): Promise<InfluencerActivity> {
   const [row] = await tx.insert(influencerActivity)
     .values({ influencerId, kind, summary, createdBy: actor.userId, updatedBy: actor.userId })
     .returning();
   const [who] = await tx.select({ name: users.name }).from(users).where(eq(users.id, actor.userId)).limit(1);
   return activityEntry(row, who?.name ?? null);
 }
-const activityEntry = (entry: typeof influencerActivity.$inferSelect, actorName: string | null): InfluencerActivity => ({
+// What an entry about a tag says: the event's name for a person who may open it, and
+// for anyone else only that there was one.
+const taggedOn = (eventTitle: string | null) => `Tagged on ${eventTitle ?? "an event"}`;
+// An entry about a tag never passes on its stored text.
+const activityEntry = (entry: typeof influencerActivity.$inferSelect, actorName: string | null, eventTitle: string | null = null): InfluencerActivity => ({
   id: entry.id,
   kind: entry.kind,
-  summary: entry.summary,
+  summary: entry.kind === "event" ? taggedOn(eventTitle) : entry.summary,
   actorName,
   at: entry.createdAt.toISOString(),
 });
@@ -289,13 +295,14 @@ const MAX_ACTIVITY = 200;
 export async function listInfluencerActivity(db: DbLike, actor: Actor, id: string): Promise<Limited<InfluencerActivity>> {
   await getInfluencer(db, actor, id);
   const { rows, more } = stopAt(await db
-    .select({ entry: influencerActivity, actorName: users.name })
+    .select({ entry: influencerActivity, actorName: users.name, eventTitle: events.title })
     .from(influencerActivity)
     .leftJoin(users, eq(users.id, influencerActivity.createdBy))
+    .leftJoin(events, and(eq(events.id, influencerActivity.eventId), opensForActor(actor)))
     .where(and(eq(influencerActivity.influencerId, id), live(influencerActivity)))
     .orderBy(desc(influencerActivity.createdAt), desc(influencerActivity.id))
     .limit(MAX_ACTIVITY + 1), MAX_ACTIVITY);
-  return { rows: rows.map(({ entry, actorName }) => activityEntry(entry, actorName)), more };
+  return { rows: rows.map(({ entry, actorName, eventTitle }) => activityEntry(entry, actorName, eventTitle)), more };
 }
 
 // ---- Event links ------------------------------------------------------
@@ -360,7 +367,7 @@ async function findLink(tx: DbLike, eventId: string, linkId: string) {
 export async function addEventInfluencer(db: Db, actor: Actor, eventId: string, input: EventInfluencerInput): Promise<EventInfluencer[]> {
   writes(actor);
   await db.transaction(async (tx) => {
-    const event = await findVisibleEvent(tx, actor, eventId);
+    await findVisibleEvent(tx, actor, eventId);
     const influencer = await findInfluencer(tx, input.influencerId);
     const [taken] = await tx.select({ id: eventInfluencers.id }).from(eventInfluencers)
       .where(and(eq(eventInfluencers.eventId, eventId), eq(eventInfluencers.influencerId, input.influencerId), live(eventInfluencers)));
@@ -369,7 +376,8 @@ export async function addEventInfluencer(db: Db, actor: Actor, eventId: string, 
       .values({ eventId, influencerId: input.influencerId, roles: input.roles ?? [], note: input.note ?? "", createdBy: actor.userId, updatedBy: actor.userId })
       .returning();
     await writeAudit(tx, actor, { entityType: "event_influencer", entityId: row.id, action: "create", before: null, after: linkSnapshot(row) });
-    await addInfluencerActivity(tx, actor, input.influencerId, "event", `Tagged on ${event.title}`);
+    await tx.insert(influencerActivity)
+      .values({ influencerId: input.influencerId, kind: "event", eventId, summary: taggedOn(null), createdBy: actor.userId, updatedBy: actor.userId });
   });
   return listEventInfluencers(db, actor, eventId);
 }
@@ -512,20 +520,20 @@ const socialLeadRows = (db: DbLike) =>
     .leftJoin(users, eq(users.id, leads.assignedSalespersonId));
 type SocialLeadRow = Awaited<ReturnType<typeof socialLeadRows>>[number];
 
-// Every live lead whose source is Instagram, Facebook, TikTok or
-// LinkedIn, for Marketing › Influencers › Social leads (marketing.read). A
-// viewer with lead access sees only the leads that access allows; Marketing,
-// whose Leads level is none, sees every social lead's row (the view is theirs);
-// phone and email follow the contact-details rule either way. One page at a time,
-// the newest lead first.
+// The live leads whose source is Instagram, Facebook, TikTok or LinkedIn, for
+// Marketing › Influencers › Social Leads. socialLeadScope says whose: a person
+// who reads leads gets the ones they may read, anyone else with marketing.write
+// all of them, and nobody else any (403). Phone and email follow the
+// contact-details rule. One page at a time, the newest lead first.
 export async function listSocialLeads(db: DbLike, actor: Actor, request: PageRequest = {}): Promise<Page<SocialLead>> {
-  const scoped = can(actor, "leads.read") ? visibleLeads(actor) : undefined;
+  const scope = socialLeadScope(actor);
+  if (scope === "none") throw forbidden();
   const list = keyset<SocialLeadRow>([
     { column: leads.receivedAt, type: "timestamp", desc: true, of: (row) => row.createdAt },
     { column: leads.id, type: "uuid", desc: true, of: (row) => row.id },
   ], request, LIST_PAGE.socialLeads);
   const rows = await socialLeadRows(db)
-    .where(and(isNull(leads.archivedAt), inArray(leads.source, [...socialLeadSources]), scoped, list.where))
+    .where(and(isNull(leads.archivedAt), inArray(leads.source, [...socialLeadSources]), scope === "own" ? ownLeads(actor.userId) : undefined, list.where))
     .orderBy(...list.orderBy)
     .limit(list.limit);
   return list.page(rows, async (kept) => {

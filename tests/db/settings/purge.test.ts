@@ -10,6 +10,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
 import type { Client, FlowEvent, Venue } from "../../../shared/core-records";
 import type { ClearResult, DeletedCount, DeletedRecord, PurgeResult } from "../../../shared/deletions";
+import type { InfluencerActivity } from "../../../shared/influencers";
 import type { Lead } from "../../../shared/leads";
 import { restoreDefaultSections } from "../reference-data";
 
@@ -183,6 +184,19 @@ describe("delete permanently", () => {
     await admin("POST", "/api/deletions/event", { ids: [event.id] });
     expect(await admin<PurgeResult>("POST", "/api/deletions/event/purge", { ids: [event.id] })).toEqual({ purged: [event.id], skipped: [] });
     expect(await rowsOf("readiness_questions", "event_id", event.id)).toBe(0);
+  });
+
+  it("deletes an event an influencer was tagged on, and the influencer's activity stays without it", async () => {
+    const event = await admin<FlowEvent>("POST", "/api/events", { title: "Fall gala", date: "2026-11-14", startTime: "18:00", clientId: (await newClient("Acme")).id }, 201);
+    const [influencer] = await db.insert(schema.influencers).values({ name: "Invented Eats" }).returning();
+    await admin("POST", `/api/events/${event.id}/influencers`, { influencerId: influencer.id }, 201);
+    const said = async () => (await admin<InfluencerActivity[]>("GET", `/api/influencers/${influencer.id}/activity`)).map((entry) => entry.summary);
+    expect(await said()).toEqual(["Tagged on Fall gala"]);
+    await admin("POST", "/api/deletions/event", { ids: [event.id] });
+    expect(await admin<PurgeResult>("POST", "/api/deletions/event/purge", { ids: [event.id] })).toEqual({ purged: [event.id], skipped: [] });
+    expect(await said()).toEqual(["Tagged on an event"]);
+    await db.delete(schema.influencerActivity).where(eq(schema.influencerActivity.influencerId, influencer.id));
+    await db.delete(schema.influencers).where(eq(schema.influencers.id, influencer.id));
   });
 
   it("says plainly that a record with files needs the file store", async () => {

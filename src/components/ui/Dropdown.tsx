@@ -92,6 +92,13 @@ type Common = {
   // The search box's text as it changes (empty when the list
   // closes), for a list that loads its options from a search.
   onQueryChange?: (query: string) => void;
+  // For a list that finds its options on the server (with onQueryChange): what was
+  // found, for which text; null before the first answer. While the search box holds
+  // text the list shows that alone, as the server found it, and nothing until the
+  // text's own answer is there. `options` is the list before anything is typed, the
+  // empty choice and the chosen ones included. Left out, the typed text filters
+  // `options`.
+  found?: { text: string; options: DropdownOption[] } | null;
   "aria-label"?: string;
   "aria-labelledby"?: string;
   "aria-describedby"?: string;
@@ -216,12 +223,13 @@ export function Dropdown(props: DropdownProps) {
     checkboxes = false,
     searchable = false,
     onQueryChange,
+    found,
     creatable,
     onBlur,
     onOpenChange,
   } = props;
   const multiple = props.multiple === true;
-  const options = useMemo(() => given ?? optionsFromChildren(children), [given, children]);
+  const ownOptions = useMemo(() => given ?? optionsFromChildren(children), [given, children]);
   const listId = useId();
   const triggerId = id ?? `${listId}-trigger`;
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -229,6 +237,9 @@ export function Dropdown(props: DropdownProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const createRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
+  // What is asked of the server; the list is then its answer.
+  const asked = found === undefined ? "" : query.trim();
+  const options = useMemo(() => (!asked ? ownOptions : found?.text === asked ? found.options : []), [asked, ownOptions, found]);
   const [open, setOpenState] = useState(Boolean(openOnMount));
   const [active, setActive] = useState(-1);
   const [position, setPosition] = useState<Position | null>(null);
@@ -246,13 +257,13 @@ export function Dropdown(props: DropdownProps) {
   const controlled = props.value !== undefined;
   const value: string = multiple ? "" : controlled ? String(props.value) : inner;
   const values: string[] = multiple ? (props.value as string[]) : [value];
-  const selected = options.find((option) => option.value === value);
+  const selected = ownOptions.find((option) => option.value === value);
   // The words typed, whatever the spaces around and between them.
   const sought = query.trim().replace(/\s+/g, " ").toLowerCase();
-  useFilterWords(() => listWords((multiple ? options.filter((option) => values.includes(option.value)) : selected ? [selected] : [])
+  useFilterWords(() => listWords((multiple ? ownOptions.filter((option) => values.includes(option.value)) : selected ? [selected] : [])
     .map((option) => ({ node: option.label, text: optionText(option) || option.value }))));
   const matching = useMemo(() => options.map((option, index) => ({ option, index }))
-    .filter(({ option }) => !sought || optionText(option).toLowerCase().includes(sought)), [options, sought]);
+    .filter(({ option }) => asked || !sought || optionText(option).toLowerCase().includes(sought)), [options, asked, sought]);
 
   const setOpen = useCallback(
     (next: boolean) => {
@@ -452,7 +463,7 @@ export function Dropdown(props: DropdownProps) {
     ? summary
     : multiple
     ? values.length
-      ? options.filter((option) => values.includes(option.value)).map((option, i) => (
+      ? ownOptions.filter((option) => values.includes(option.value)).map((option, i) => (
           <Fragment key={option.value}>
             {i > 0 && ", "}
             {option.label}
@@ -526,7 +537,12 @@ export function Dropdown(props: DropdownProps) {
               aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
               data-copy-id="shared.dropdown.search"
               value={query}
-              onChange={(event) => { setQuery(event.target.value); onQueryChange?.(event.target.value); }}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                // Each answer of the server starts at its first option.
+                if (found !== undefined) setActive(-1);
+                onQueryChange?.(event.target.value);
+              }}
               onKeyDown={searchKeyDown}
             />}
             <div

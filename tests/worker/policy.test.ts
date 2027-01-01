@@ -6,6 +6,7 @@ import {
   isAdminRole,
   roles,
   type Actor,
+  type Role,
 } from "../../shared/access";
 import {
   actions,
@@ -18,6 +19,7 @@ import {
   taskScope,
   engineerOnly,
   mayOverrideStatus,
+  socialLeadScope,
   type Action,
 } from "../../shared/policy";
 import { createApp } from "../../worker/app";
@@ -165,6 +167,22 @@ for (const [index, role] of roles.entries()) {
     );
   });
 }
+// Whose social leads each built-in role gets on Marketing › Influencers.
+const socialLeads: Record<Role, ReturnType<typeof socialLeadScope>> = {
+  admin: "all",
+  software_engineer: "all",
+  technical: "all",
+  sales_manager: "all",
+  salesperson: "own",
+  marketing: "all",
+  kitchen_lead: "none",
+  kitchen_staff: "none",
+  staff: "none",
+  part_time_staff: "none",
+};
+it("gives each role all social leads, its own or none", () => {
+  expect(Object.fromEntries(roles.map((role) => [role, socialLeadScope(actor(role))]))).toEqual(socialLeads);
+});
 it("keeps status overrides on Admin or the assigned salesperson", () => {
   for (const role of roles) {
     const who = actor(role);

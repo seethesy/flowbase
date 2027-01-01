@@ -13,6 +13,7 @@ import {
   productionTaskTypes,
   taskBulkArchiveInputSchema,
   taskCreateManyInputSchema,
+  type TaskDashboardSection,
 } from "../../../shared/tasks";
 import { requirePermission } from "../../auth";
 import { enqueueJob } from "../../jobs/queue";
@@ -43,6 +44,7 @@ import {
   setTaskArchived,
   setTasksArchived,
   taskAssignments,
+  managerDashboardTasks,
   taskDashboard,
   updateChecklistItem,
   updateTask,
@@ -72,6 +74,13 @@ export function taskRoutes(options: { withDb?: RunWithDb }) {
   routes.get("/dashboard", requirePermission("tasks.read"), async (c) =>
     c.json(await record(c, (db, actor) => taskDashboard(db, actor))),
   );
+  // All Tasks with a manager chosen (?managerId=), the one card; an id that names
+  // nobody has no tasks.
+  routes.get("/dashboard/all", requirePermission("tasks.read"), async (c) => {
+    const managerId = uuid.safeParse(queryParam(c, "managerId"));
+    if (!managerId.success) return c.json({ count: 0, tasks: [] } satisfies TaskDashboardSection);
+    return c.json(await record(c, (db, actor) => managerDashboardTasks(db, actor, managerId.data)));
+  });
   routes.get("/views", requirePermission("tasks.read"), async (c) =>
     c.json(await record(c, (db, actor) => listTaskViews(db, actor))),
   );

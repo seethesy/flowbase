@@ -14,6 +14,7 @@ import type {
   TaskCreateManyResult,
   TaskSuggestions,
   TaskDashboard,
+  TaskDashboardSection,
   TaskSummary,
   TaskTemplate,
   TaskView,
@@ -535,6 +536,62 @@ describe("task dashboard", () => {
     // The unassigned list holds at least what the section counts.
     const unassigned = await list(manager, "?unassigned=true");
     expect(ids(unassigned)).toEqual(expect.arrayContaining(ids(after.needsDelegation!.tasks)));
+  });
+
+  describe("All Tasks with a manager chosen", () => {
+    const managed = (who: ReturnType<typeof signedInAs>, managerId: string) =>
+      who.send<TaskDashboardSection>("GET", `/api/tasks/dashboard/all?managerId=${managerId}`);
+    // Open tasks of one manager, the first due `from` days from today and each next
+    // one an hour later; answers their ids in that order.
+    const tasksOf = async (managerId: string, howMany: number, from: number) => {
+      const first = new Date(at(from)).getTime();
+      const rows = await db.insert(schema.tasks).values(Array.from({ length: howMany }, (_, n) => (
+        { title: `Task ${n + 1}`, dueAt: new Date(first + n * 3_600_000) }))).returning({ id: schema.tasks.id, dueAt: schema.tasks.dueAt });
+      await db.insert(schema.taskManagers).values(rows.map((row) => ({ taskId: row.id, userId: managerId })));
+      return rows.sort((a, b) => a.dueAt!.getTime() - b.dueAt!.getTime()).map((row) => row.id);
+    };
+
+    it("looks through every task, and holds the one card: the fifty due first and how many there are", async () => {
+      const early = await tasksOf(people.manager, 60, 1);
+      const late = await tasksOf(people.lead, 14, 10);
+      const few = await managed(admin, people.lead);
+      expect(Object.keys(few).sort()).toEqual(["count", "tasks"]);
+      expect(few.count).toBe(14);
+      expect(few.tasks.map((task) => task.id)).toEqual(late);
+      expect(ids(await list(admin, `?overseerId=${people.lead}&includeDone=true`))).toEqual([...late].sort());
+      const many = await managed(admin, people.manager);
+      expect(many.count).toBe(60);
+      expect(many.tasks.map((task) => task.id)).toEqual(early.slice(0, 50));
+      expect(ids(await list(admin, `?overseerId=${people.manager}&includeDone=true`))).toEqual([...early].sort());
+    });
+
+    it("gives a person who sees only their own and unassigned tasks those alone", async () => {
+      const own = await newTask({ title: "Pat's", assigneeIds: [people.pat], managerIds: [people.manager] });
+      const free = await newTask({ title: "Nobody's", managerIds: [people.manager] });
+      const other = await newTask({ title: "Casey's", assigneeIds: [people.casey], managerIds: [people.manager] });
+      await newTask({ title: "Pat's for another manager", assigneeIds: [people.pat], managerIds: [people.lead] });
+      expect(ids((await managed(pat, people.manager)).tasks)).toEqual([own.id, free.id].sort());
+      expect((await managed(pat, people.manager)).count).toBe(2);
+      expect(ids((await managed(admin, people.manager)).tasks)).toEqual([own.id, free.id, other.id].sort());
+    });
+
+    it("leaves out a task completed longer ago than the setting allows, which Team Tasks still lists", async () => {
+      const completed = async (title: string, days: number) => {
+        const task = await newTask({ title, managerIds: [people.lead], status: "done" });
+        await db.update(schema.tasks).set({ completedAt: new Date(Date.now() - days * 86_400_000) }).where(eq(schema.tasks.id, task.id));
+        return task.id;
+      };
+      const yesterday = await completed("Yesterday's", 1);
+      const old = await completed("Last week's", 8);
+      expect((await managed(admin, people.lead)).tasks.map((task) => task.id)).toEqual([yesterday]);
+      expect(ids(await list(admin, `?overseerId=${people.lead}&includeDone=true`))).toEqual([yesterday, old].sort());
+    });
+
+    it("has no tasks for an id that names nobody", async () => {
+      await newTask({ title: "Count the chairs", managerIds: [people.lead] });
+      for (const nobody of ["nobody", "", `${people.lead},${people.manager}`, "c5900000-0000-4000-8000-0000000000ff"])
+        expect(await managed(admin, nobody), nobody).toEqual({ count: 0, tasks: [] });
+    });
   });
 });
 

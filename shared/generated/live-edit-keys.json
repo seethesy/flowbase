@@ -2987,9 +2987,11 @@
     "events.event-form-fields.new-event": [],
     "events.event-form-fields.salespeople": [],
     "events.event-form-fields.venue": [],
+    "events.event-picker.cannot-open": [],
     "events.event-picker.choose-an-event": [],
     "events.event-picker.event": [],
     "events.event-picker.event-optional": [],
+    "events.event-picker.no-date": [],
     "events.event-picker.no-event": [],
     "events.event-status.balance-due": [
       "amount"

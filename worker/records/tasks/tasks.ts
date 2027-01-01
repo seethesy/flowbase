@@ -1148,6 +1148,27 @@ function needsDelegationWhere(now: Date) {
   );
 }
 
+// What the dashboard keeps: a completed task leaves it after the days in Company
+// Settings ("Hide Completed Tasks After N Days").
+async function keptOnDashboard(db: DbLike, now: Date) {
+  const [setting] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "defaults"));
+  const parsed = businessDefaultsSchema.safeParse(setting?.value ?? {});
+  const hideDays = parsed.success ? parsed.data.hideCompletedTasksAfterDays : defaultBusinessDefaults.hideCompletedTasksAfterDays;
+  return or(ne(tasks.status, "done"), gte(tasks.completedAt, new Date(now.getTime() - hideDays * 86_400_000)));
+}
+
+// The dashboard's All Tasks with a manager chosen: what that person manages, out
+// of every task the actor may see.
+export async function managerDashboardTasks(
+  db: DbLike,
+  actor: Actor,
+  managerId: string,
+  now = new Date(),
+): Promise<TaskDashboardSection> {
+  const keep = await keptOnDashboard(db, now);
+  return section(db, actor, and(listWhere(actor, { overseerId: managerId, includeDone: "true" }, now), keep), now);
+}
+
 // The task dashboard: the actor's own open tasks by when they're due,
 // the open tasks they manage, and for managers "Needs delegation". Each count
 // matches the task list with the same filters: mine=true&assigneeId=<me>&
@@ -1158,11 +1179,7 @@ export async function taskDashboard(
   actor: Actor,
   now = new Date(),
 ): Promise<TaskDashboard> {
-  const [setting] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "defaults"));
-  const parsed = businessDefaultsSchema.safeParse(setting?.value ?? {});
-  const hideDays = parsed.success ? parsed.data.hideCompletedTasksAfterDays : defaultBusinessDefaults.hideCompletedTasksAfterDays;
-  const cutoff = new Date(now.getTime() - hideDays * 86_400_000);
-  const keep = or(ne(tasks.status, "done"), gte(tasks.completedAt, cutoff));
+  const keep = await keptOnDashboard(db, now);
   const mine = (due: TaskDueBucket) =>
     section(
       db,

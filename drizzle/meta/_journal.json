@@ -1996,6 +1996,13 @@
       "when": 1798837713119,
       "tag": "0292_flow_1124_drop_position_skills",
       "breakpoints": true
+    },
+    {
+      "idx": 293,
+      "version": "7",
+      "when": 1798837713120,
+      "tag": "0293_flow_1177_influencer_activity_event",
+      "breakpoints": true
     }
   ]
 }

@@ -23,6 +23,8 @@ import type {
   Venue,
   VenueInput,
 } from "../../../shared/core-records";
+import { addLocalDays, businessTimeToUtc, businessToday } from "../../../shared/time";
+import { everyPage } from "../every-page";
 
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -642,6 +644,54 @@ describe("events", () => {
     // A salesperson's search never reaches events they couldn't list anyway.
     expect(await titles(sam, "a")).toEqual(["Board dinner"]);
     expect(await titles(sam, "zoe")).toEqual([]);
+  });
+
+  describe("for a list to pick an event from", () => {
+    const on = (days: number, time = "12:00") => businessTimeToUtc(addLocalDays(businessToday(), days), time);
+    const add = (...rows: Partial<typeof schema.events.$inferInsert>[]) =>
+      db.insert(schema.events).values(rows.map((row) => ({ title: "Invented event", startsAt: on(1), ...row }))).returning();
+    const past = (count: number, title: string) => Array.from({ length: count }, (_, index) => ({ title: `${title} ${index + 1}`, startsAt: on(-index - 1) }));
+    const titles = (events: FlowEvent[]) => events.map((event) => event.title);
+    const picked = (who: typeof admin, search = "") => who.get<FlowEvent[]>(`/api/events?order=coming&search=${encodeURIComponent(search)}`);
+
+    it("lists the coming events first, the soonest on top, then the undated and the past ones, the latest on top", async () => {
+      await add(
+        ...past(110, "Past"),
+        { title: "In a year", startsAt: on(365) }, { title: "Next week", startsAt: on(7) }, { title: "Tomorrow", startsAt: on(1, "00:00") }, { title: "Today", startsAt: on(0, "00:00") },
+        // The day of an event with no date yet is a stand-in.
+        { title: "No date yet", startsAt: on(-400), dateTbd: true },
+        { title: "Canceled", startsAt: on(2), status: "canceled" },
+      );
+      const every = ["Today", "Tomorrow", "Next week", "In a year", "No date yet", ...past(110, "Past").map((event) => event.title)];
+      const first = await picked(admin);
+      expect(titles(first)).toEqual(every.slice(0, 100));
+      expect(first[4].dateTbd).toBe(true);
+      const { pages, rows } = await everyPage<FlowEvent>((path) => admin.call("GET", path), "/api/events?order=coming&limit=30");
+      expect(titles(rows)).toEqual(every);
+      expect(pages.map((page) => page.length)).toEqual([30, 30, 30, 25]);
+    });
+
+    it("finds an event by the Events table's search, the coming one before more past ones than a page holds", async () => {
+      const birch = await admin.post<Client>("/api/clients", newClient({ name: "Birch Hall" }));
+      await add(...past(120, "Harvest supper"), { title: "Harvest lunch", startsAt: on(30) }, { title: "Café Opening", startsAt: on(-900), clientId: birch.id });
+      const harvest = await picked(admin, "harvest");
+      expect(harvest).toHaveLength(100);
+      expect(titles(harvest).slice(0, 3)).toEqual(["Harvest lunch", "Harvest supper 1", "Harvest supper 2"]);
+      expect(titles(await picked(admin, "cafe"))).toEqual(["Café Opening"]);
+      expect(titles(await picked(admin, "birch"))).toEqual(["Café Opening"]);
+    });
+
+    it("offers and names only events the person may open, and names chosen ones whatever their status", async () => {
+      const [own, lost, gone, other] = await add(
+        { title: "Own dinner", assignedSalespersonId: people.sam }, { title: "Own lost lunch", assignedSalespersonId: people.sam, status: "canceled" },
+        { title: "Own deleted brunch", assignedSalespersonId: people.sam, archivedAt: new Date() }, { title: "Another dinner" },
+      );
+      expect(titles(await picked(sam))).toEqual(["Own dinner"]);
+      expect(titles(await picked(sam, "dinner"))).toEqual(["Own dinner"]);
+      const chosen = `/api/events?${[own, lost, gone, other].map((event) => `id=${event.id}`).join("&")}&limit=4`;
+      expect(titles(await sam.get<FlowEvent[]>(chosen)).sort()).toEqual(["Own deleted brunch", "Own dinner", "Own lost lunch"]);
+      expect(await admin.get<FlowEvent[]>(chosen)).toHaveLength(4);
+    });
   });
 
   it("filters events by New York date range", async () => {

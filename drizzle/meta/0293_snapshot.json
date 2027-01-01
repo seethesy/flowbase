@@ -1,6 +1,6 @@
 {
-  "id": "d7201337-28dd-4fa8-9ca8-83e244368a21",
-  "prevId": "54b5179d-9301-4d26-9d4a-7ee839b1b811",
+  "id": "7d2f1f0f-a632-41a2-a517-7a464c5a41fe",
+  "prevId": "d7201337-28dd-4fa8-9ca8-83e244368a21",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -24129,6 +24129,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "event_id": {
+          "name": "event_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "summary": {
           "name": "summary",
           "type": "text",
@@ -24157,6 +24163,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "influencer_activity_event_idx": {
+          "name": "influencer_activity_event_idx",
+          "columns": [
+            {
+              "expression": "event_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -24171,6 +24192,19 @@
             "id"
           ],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "influencer_activity_event_id_events_id_fk": {
+          "name": "influencer_activity_event_id_events_id_fk",
+          "tableFrom": "influencer_activity",
+          "tableTo": "events",
+          "columnsFrom": [
+            "event_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
