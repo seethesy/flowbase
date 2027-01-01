@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FULL_SHARDS, countTests, formatSplit, listSpecs, splitSpecs, testCounts } from "../../scripts/e2e-shards.mjs";
+import { FULL_SHARDS, SLOW_SPECS, countTests, formatSplit, listSpecs, splitSpecs, testCounts } from "../../scripts/e2e-shards.mjs";
 
 // The splitter, on synthetic spec files (invented test counts).
 const synthetic = Array.from({ length: 139 }, (_, i) => `tests/e2e/area-${i % 9}/spec-${String(i).padStart(3, "0")}.spec.ts`)
@@ -32,6 +32,11 @@ describe("test count", () => {
     const real = testCounts(listSpecs());
     expect([...real.values()].every((tests) => tests >= 1)).toBe(true);
     expect([...real.values()].reduce((sum, tests) => sum + tests, 0)).toBeGreaterThan(1500);
+  });
+
+  it("weighs a slow spec file by its time, and names only files that are there", () => {
+    expect(listSpecs()).toEqual(expect.arrayContaining([...SLOW_SPECS.keys()]));
+    expect(testCounts([...SLOW_SPECS.keys()])).toEqual(SLOW_SPECS);
   });
 });
 
