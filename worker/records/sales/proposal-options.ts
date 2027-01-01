@@ -270,6 +270,9 @@ export async function applyOption(
       const made = await versionOf(tx, option);
       if (made) return made;
       if (now.applyRefusal) throw refused(now.applyRefusal);
+      // An option without a guest count of its own has the lead's, which can change while the PDF is drawn.
+      if (sideOf(option, now.lead).guestCount !== guestCount)
+        throw new ApiError(409, STALE_CODE, "The lead's guest count changed, so this option's total did too. Look at the change again before you apply it.");
       if (now.proposal.currentVersionId !== input.versionId || current.versionId !== input.versionId)
         throw new ApiError(409, STALE_CODE, "This proposal has a newer version now, so the option compares with that one. Look at the change again before you apply it.");
       await setGuests(tx, actor, now.lead, guestCount);

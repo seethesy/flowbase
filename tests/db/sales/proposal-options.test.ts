@@ -23,6 +23,8 @@ const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
 const withDb: RunWithDb = (_env, run) => run(db);
 const stored = new Map<string, number>();
+// What someone else does while a PDF is drawn.
+let whileDrawing = async () => {};
 const env = {
   ASSETS: { fetch },
   STORAGE_BUCKET: "files",
@@ -32,7 +34,7 @@ const env = {
   SUPABASE_S3_SECRET_ACCESS_KEY: "secret",
   FILES: {
     head: async (key: string) => (stored.has(key) ? { size: stored.get(key) ?? 0 } : null),
-    put: async (key: string, value: ArrayBuffer) => { stored.set(key, value.byteLength); },
+    put: async (key: string, value: ArrayBuffer) => { stored.set(key, value.byteLength); await whileDrawing(); },
     delete: async (keys: string | string[]) => { for (const key of [keys].flat()) stored.delete(key); },
   },
 };
@@ -61,6 +63,7 @@ const tables = sql`truncate table event_drinks, drink_packages, event_inventory_
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
 beforeEach(async () => {
   stored.clear();
+  whileDrawing = async () => {};
   await db.execute(tables);
   await db.insert(schema.users).values([
     { id: people.admin, email: "admin@options.example", name: "Ada Admin", role: "admin", status: "active", mobile: "555-0100" },
@@ -280,6 +283,18 @@ describe("applying an option", () => {
     expect((await sam<Lead>("GET", `/api/leads/${lead.id}`)).guestCount).toBe(80);
     expect(await sam<StructuredContext>("GET", `/api/proposals/${id}/structured`)).toMatchObject({ guestCount: 80, document: { values: { guestCount: "80" } } });
     expect((await sam<ProposalDetail>("GET", `/api/proposals/${id}`)).totalCents).toBe(smaller.totalCents);
+  });
+
+  it("asks again when the lead's guest count changed while the version was drawn, and keeps the new count", async () => {
+    const { id, lead, versionId } = await pricedProposal();
+    const option = await create(id, "As many as the lead");
+    const following = (await save(id, option, await linesOf(id, option.id), null)).options[0];
+    const files = stored.size;
+    whileDrawing = async () => { await db.update(schema.leads).set({ guestCount: 120 }).where(eq(schema.leads.id, lead.id)); };
+    expect(message(await apply(sam, id, following, versionId, 409)).message).toContain("guest count changed");
+    expect((await sam<Lead>("GET", `/api/leads/${lead.id}`)).guestCount).toBe(120);
+    expect(await versionsOf(id)).toHaveLength(1);
+    expect(stored.size).toBe(files);
   });
 
   it("is refused for a Lost lead, with the reason, and leaves everything as it was", async () => {
