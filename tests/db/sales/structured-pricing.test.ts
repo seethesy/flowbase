@@ -157,6 +157,9 @@ describe("structured proposal priced sections", () => {
     const added = await send<{ rentals: RentalLine[] }>("POST", `/api/proposals/${proposal.id}/structured/rentals`, { rentals: [], recipeIds: [dish.id] });
     // 45 guests ÷ 20, rounded up.
     expect(added.rentals).toMatchObject([{ item: "Synthetic chafing dish", quantity: 3, unitPriceCents: 2_000, source: "associated" }]);
+    // For other guests than the lead's, as an option of the proposal has.
+    const more = await send<{ rentals: RentalLine[] }>("POST", `/api/proposals/${proposal.id}/structured/rentals`, { rentals: [], recipeIds: [dish.id], guestCount: 90 });
+    expect(more.rentals).toMatchObject([{ quantity: 5 }]);
 
     const removed = await send<{ rentals: RentalLine[] }>("POST", `/api/proposals/${proposal.id}/structured/rentals`, { rentals: added.rentals, recipeIds: [] });
     expect(removed.rentals).toEqual([]);

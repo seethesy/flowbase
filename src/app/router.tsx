@@ -68,6 +68,9 @@ const PrintSample = lazy(() =>
 const ProposalEditorPage = lazy(() =>
   import("../features/sales/proposal-editor/proposal-editor").then((module) => ({ default: module.ProposalEditorPage })),
 );
+const OptionEditorPage = lazy(() =>
+  import("../features/sales/options/option-editor").then((module) => ({ default: module.OptionEditorPage })),
+);
 const ProposalOptionsPage = lazy(() =>
   import("../features/sales/options/options-page").then((module) => ({ default: module.ProposalOptionsPage })),
 );
@@ -259,6 +262,7 @@ export const getRouter = () =>
         { path: "/proposals/:id/edit", element: <ProposalEditorPage /> },
         // A lead's proposal beside what-if copies of it.
         { path: "/proposals/:id/options", element: <ProposalOptionsPage /> },
+        { path: "/proposals/:id/options/:optionId/edit", element: <OptionEditorPage /> },
         // Every proposal opens its own page.
         { path: "/proposals/:id", element: <ProposalPage /> },
         // The headings' Overview tabs.

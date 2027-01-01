@@ -112,7 +112,7 @@ export async function getProposalOptions(db: DbLike, actor: Actor, id: string, o
   return {
     proposalId: proposal.id,
     title: proposal.title,
-    lead: { id: lead.id, name: lead.title },
+    lead: { id: lead.id, name: lead.title, guestCount: lead.guestCount },
     closed,
     applyRefusal,
     current: current && baseline && { versionId: current.versionId, number: current.number, guestCount: current.guestCount, ...baseline },

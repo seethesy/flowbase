@@ -1,3 +1,4 @@
 [
-  { "kind": "New", "text": "A lead's proposal has Compare Options in More: make what-if copies of it, see each one's total and compare it with the current version line by line.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-941", "FLOW-942"] }
+  { "kind": "New", "text": "A lead's proposal has Compare Options in More: make what-if copies of it, see each one's total and compare it with the current version line by line.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-941", "FLOW-942"] },
+  { "kind": "New", "text": "Change an option's dishes, drinks, quantities, prices, guests and fees without touching the proposal, then apply it as the next draft version.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-943"] }
 ]

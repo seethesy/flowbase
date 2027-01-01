@@ -117,6 +117,9 @@ describe("structured proposal Drinks", () => {
     expect(drinks[0].lines).toEqual(["Synthetic lemonade"]);
     expect(drinks[1]).toMatchObject({ lines: ["Synthetic rail vodka"], barHours: 4, custom: false });
     expect(drinks[2]).toMatchObject({ custom: true, lines: holiday.lines.map((line) => line.name), lineRefs: ["custom:0", "custom:1", "custom:2"] });
+    // For other guests than the lead's 45, as an option of the proposal has.
+    const ten = await send<{ drinks: StructuredContext["document"]["drinks"] }>("POST", `/api/proposals/${proposal.id}/structured/drinks`, { eventDrinks: { packages: [{ packageId: mocktail.id }] }, guestCount: 10 });
+    expect(ten.drinks.map((pack) => pack.priceCents)).toEqual([10_000]);
 
     const fresh = await send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {});
     await saveVersion(proposal.id, { ...fresh.document, values: fresh.values, eventDrinks: { ...eventDrinks, packages: eventDrinks.packages!.map((one) => ({ ...one, quantities: {}, removed: [] })), extras: [], custom: [holiday] }, drinks });

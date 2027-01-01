@@ -356,6 +356,8 @@ describe("breadcrumbs name where a page lives", () => {
     [`/leads/${id}`, ["Workspace", "Sales", "Leads", "[Lead]"], "leads"],
     [`/proposals/${id}`, ["Workspace", "Sales", "Proposals", "[Proposal]"], "proposals"],
     [`/proposals/${id}/edit`, ["Workspace", "Sales", "Proposals", "[Proposal]", "Edit"], "proposals"],
+    [`/proposals/${id}/options`, ["Workspace", "Sales", "Proposals", "[Proposal]", "Compare Options"], "proposals"],
+    [`/proposals/${id}/options/o-1/edit`, ["Workspace", "Sales", "Proposals", "[Proposal]", "Compare Options", "Edit"], "proposals"],
     [`/sales/invoices/${id}`, ["Workspace", "Sales", "Invoices", "[Invoice]"], "invoices"],
     [`/clients/${id}`, ["Workspace", "Sales", "Network", "[Client]"], "clients"],
     [`/venues/${id}`, ["Workspace", "Sales", "Network", "[Venue]"], "venues"],
@@ -386,6 +388,7 @@ describe("breadcrumbs name where a page lives", () => {
     expect(trail(`/sales/invoices/${id}`)).toEqual(["Workspace>/", "Sales>/sales/pipeline", "Invoices>/sales/invoices", "Invoice"]);
     expect(trail(`/events/${id}/operations`)).toEqual(["Workspace>/", "Events>/events/overview", `Event>/events/${id}`, "Operations"]);
     expect(trail(`/proposals/${id}/edit`)).toEqual(["Workspace>/", "Sales>/sales/pipeline", "Proposals>/proposals", `Proposal>/proposals/${id}`, "Edit"]);
+    expect(trail(`/proposals/${id}/options/o-1/edit`).slice(-3)).toEqual([`Proposal>/proposals/${id}`, `Compare Options>/proposals/${id}/options`, "Edit"]);
     expect(trail(`/events/${id}/beo/b-1/edit`)).toEqual(["Workspace>/", "Events>/events/overview", "BEOs>/events/beos", `BEO>/events/${id}/beo/b-1`, "Edit"]);
     expect(trail(`/inventory/${id}`)).toEqual(["Workspace>/", "Inventory>/inventory", "Item"]);
     expect(trail("/help/guides/new/edit").at(-1)).toBe("New Guide");

@@ -482,7 +482,7 @@ export const stackedOnPhone = {
   // A board or calendar with its own sideways swipe, and the chat.
   board: ["calendar.page", "events.timeline", "messages.page", "staffing.schedule"],
   // The document is the page: the BEO and proposal editors and what opens them.
-  document: ["beo.detail", "beo.structured", "documents.detail", "help.guide", "proposals.detail", "proposals.editor"],
+  document: ["beo.detail", "beo.structured", "documents.detail", "help.guide", "proposals.detail", "proposals.editor", "proposals.option-editor"],
   // Cards to choose from and the table they change.
   comparison: ["proposals.options"],
 } as const;

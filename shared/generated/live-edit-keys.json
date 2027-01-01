@@ -5565,6 +5565,35 @@
     "proposal-more.review.heading": [],
     "proposal-more.review.hint": [],
     "proposal-options.added": [],
+    "proposal-options.applied": [
+      "number"
+    ],
+    "proposal-options.applied-note": [
+      "number"
+    ],
+    "proposal-options.applied-toast": [
+      "number"
+    ],
+    "proposal-options.apply": [],
+    "proposal-options.apply.cancel": [],
+    "proposal-options.apply.confirm": [],
+    "proposal-options.apply.current": [
+      "number"
+    ],
+    "proposal-options.apply.guests": [
+      "count"
+    ],
+    "proposal-options.apply.making": [],
+    "proposal-options.apply.next": [
+      "number"
+    ],
+    "proposal-options.apply.stays": [
+      "number"
+    ],
+    "proposal-options.apply.title": [
+      "name",
+      "number"
+    ],
     "proposal-options.back": [],
     "proposal-options.baseline": [
       "number"
@@ -5583,6 +5612,27 @@
       "name"
     ],
     "proposal-options.deleted": [],
+    "proposal-options.edit-option": [],
+    "proposal-options.edit.banner": [
+      "name"
+    ],
+    "proposal-options.edit.done": [],
+    "proposal-options.edit.from": [
+      "number"
+    ],
+    "proposal-options.edit.guests": [],
+    "proposal-options.edit.guests-hint": [],
+    "proposal-options.edit.leave": [],
+    "proposal-options.edit.load-current": [],
+    "proposal-options.edit.phone-label": [],
+    "proposal-options.edit.save": [],
+    "proposal-options.edit.saved": [],
+    "proposal-options.edit.saving": [],
+    "proposal-options.edit.title": [
+      "name"
+    ],
+    "proposal-options.edit.total": [],
+    "proposal-options.edit.unsaved": [],
     "proposal-options.empty": [],
     "proposal-options.guests.one": [
       "count"
@@ -9389,6 +9439,12 @@
     "proposals.library": {
       "blocks": [
         "files"
+      ],
+      "fieldCards": []
+    },
+    "proposals.option-editor": {
+      "blocks": [
+        "document"
       ],
       "fieldCards": []
     },

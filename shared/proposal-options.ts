@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { adjustmentSchema, pricedSectionLabels } from "./document-template";
+import { drinkPackagePriceCents } from "./drinks";
 import { packageCents } from "./food-packages";
 import { counted } from "./plural";
 import { money } from "./proposal-pricing";
@@ -64,6 +65,14 @@ export function documentWithOption(document: StructuredDocument, { customSection
     pdfTotalCents: null,
   };
 }
+
+// The document for another number of guests: what its drinks cost depends on it.
+export const documentForGuests = (document: StructuredDocument, guestCount: number): StructuredDocument => ({
+  ...document,
+  values: { ...document.values, guestCount: String(guestCount) },
+  drinks: document.drinks.map((pack) =>
+    (pack.pricing ? { ...pack, priceCents: drinkPackagePriceCents(pack.pricing, { guests: guestCount, barHours: pack.barHours }) ?? 0 } : pack)),
+});
 
 // --- Totals --------------------------------------------------------------------
 
@@ -261,7 +270,7 @@ export type ProposalOption = z.infer<typeof proposalOptionSchema>;
 export const proposalOptionsSchema = z.object({
   proposalId: id,
   title: z.string(),
-  lead: z.object({ id, name: z.string() }),
+  lead: z.object({ id, name: z.string(), guestCount: z.number().int().nullable() }),
   // Why it has no options, or none that can be changed now; null while it has.
   closed: z.string().nullable(),
   // Why no option can become a version now; null while one can.

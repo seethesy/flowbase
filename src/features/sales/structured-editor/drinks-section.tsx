@@ -44,7 +44,7 @@ function priceSummary(pricing: DrinkPricing): string {
   }
 }
 
-export function DrinksEditor({ context, document, editable, onChange, onError, locked, summaryInline = false }: PricedProps) {
+export function DrinksEditor({ context, document, editable, onChange, onError, locked, summaryInline = false, option = false }: PricedProps) {
   const [creating, setCreating] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   // On a phone each package opens a sheet, and adding one opens the
@@ -63,7 +63,7 @@ export function DrinksEditor({ context, document, editable, onChange, onError, l
   const sync = async (next: EventDrinksValue) => {
     setSyncing(true);
     try {
-      const { drinks } = await proposalsApi.structuredDrinks(context.proposalId, next);
+      const { drinks } = await proposalsApi.structuredDrinks(context.proposalId, next, option ? context.guestCount : undefined);
       onChange({ ...latest.current, eventDrinks: next, drinks });
       onError("");
     } catch (cause) {
@@ -74,8 +74,9 @@ export function DrinksEditor({ context, document, editable, onChange, onError, l
   };
 
   // The event's guests or hours changed in the fields above: work the prices
-  // out again (only a real change marks the draft changed).
-  const eventKey = `${guests}|${JSON.stringify(context.values)}`;
+  // out again (only a real change marks the draft changed). An option's guests
+  // change together with its prices (documentForGuests).
+  const eventKey = option ? "" : `${guests}|${JSON.stringify(context.values)}`;
   const seenKey = useRef(eventKey);
   useEffect(() => {
     if (seenKey.current === eventKey) return;

@@ -60,6 +60,7 @@ function OptionCard({ option, guests, chosen, onChoose, menu }: { option: Propos
             guests !== null && <Plural id="proposal-options.guests" count={guests} one="{count} guest" other="{count} guests" />,
           ])}
         </small>
+        {option.applied?.unchanged && <small><T id="proposal-options.applied" values={{ number: option.applied.number }}>{"Applied to v{number}"}</T></small>}
       </button>
       {menu}
     </div>

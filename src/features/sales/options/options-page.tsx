@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { MoreHorizontal, Plus, Scale, Users } from "lucide-react";
-import { MAX_OPTIONS, type ProposalOption, type ProposalOptions } from "../../../../shared/proposal-options";
+import { MoreHorizontal, Pencil, Plus, Scale, Users } from "lucide-react";
+import { MAX_OPTIONS, optionEditorPath, type AppliedOption, type ProposalOption, type ProposalOptions } from "../../../../shared/proposal-options";
 import { proposalPath } from "../../../../shared/proposals";
 import { Plural, T } from "../../../app/copy";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { LayoutItem } from "../../../app/live-edit/layout-row";
 import { TrailBackLink } from "../../../app/navigation-trail";
 import { usePermissions } from "../../../app/permissions";
+import { queryClient } from "../../../app/queryClient";
+import { useNavigate } from "../../../app/use-navigate";
 import { useResource } from "../../../app/useResource";
 import { Button, confirmDialog, EmptyState, ErrorText, PageHeader, RecordBubble, Section, showToast } from "../../../components/shared";
 import { markCreated } from "../../../components/shared/created";
@@ -16,6 +18,7 @@ import { RecordPlaceholder } from "../../../components/shared/record-placeholder
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { RoundCheck } from "../../../components/ui/round-check";
 import { proposalsApi } from "../../../services/proposals";
+import { ApplyOption } from "./apply-option";
 import { ComparisonTable } from "./comparison-table";
 import { NewOptionForm } from "./new-option";
 import { OptionCards } from "./option-cards";
@@ -23,7 +26,8 @@ import { optionsKey, showOptions } from "./options-view";
 import "./options.css";
 
 // Compare Options (/proposals/:id/options): a lead's proposal beside what-if
-// copies of it, one at a time (?option=). Nothing here changes the proposal.
+// copies of it, one at a time (?option=). Nothing here changes the proposal until
+// Apply to Proposal makes an option its next version.
 
 const columns = { above: ["options"], columns: [["comparison"]] };
 const placeholderCards = [
@@ -39,11 +43,15 @@ export function ProposalOptionsPage() {
 
 function OptionsOfProposal({ id }: { id: string }) {
   const { can } = usePermissions();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const asked = params.get("option");
   const page = useResource(optionsKey(id, asked), () => proposalsApi.options(id, asked), { keepPrevious: true });
   const [changesOnly, setChangesOnly] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [applying, setApplying] = useState<string | null>(null);
+  // Why nothing was applied, shown beside the button that was pressed.
+  const [notApplied, setNotApplied] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -52,11 +60,17 @@ function OptionsOfProposal({ id }: { id: string }) {
   const view = page.data;
   if (!view) return <RecordPlaceholder pageKey="proposals.options" columns={columns} cards={placeholderCards} />;
 
-  const { current, options, comparison, closed } = view;
+  const { current, options, comparison, closed, applyRefusal } = view;
   const chosen = options.find((option) => option.id === asked) ?? options.at(0);
   const compared = options.find((option) => option.id === comparison?.optionId);
+  const pending = compared?.id !== chosen?.id;
+  // The version the option on screen already is.
+  const asApplied = compared?.applied?.unchanged ? compared.applied : null;
   const mayChange = can("proposals.write") && !closed;
-  const choose = (optionId: string | undefined) => setParams(optionId ? { option: optionId } : {}, { replace: true });
+  const choose = (optionId: string | undefined) => {
+    setNotApplied("");
+    setParams(optionId ? { option: optionId } : {}, { replace: true });
+  };
 
   // A change answers the page as it is after it.
   const run = async (change: () => Promise<ProposalOptions>) => {
@@ -105,6 +119,15 @@ function OptionsOfProposal({ id }: { id: string }) {
     if (option.id === chosen?.id) choose(after.comparison?.optionId);
     showToast({ lead: <T id="proposal-options.deleted">Deleted</T>, text: option.name, undo: () => void restore(option) });
   };
+  // Its lead's guests may have changed with it.
+  const reload = () => {
+    for (const queryKey of [["proposal", id], ["proposal-options", id], ["lead", view.lead.id]]) void queryClient.invalidateQueries({ queryKey });
+  };
+  const applied = ({ number }: AppliedOption) => {
+    reload();
+    showToast({ check: true, lead: <T id="proposal-options.applied-toast" values={{ number }}>{"Proposal v{number} created as a draft"}</T>, href: proposalPath(id) });
+    navigate(proposalPath(id));
+  };
   const menu = (option: ProposalOption) => mayChange && (
     <Dropdown variant="button" className="option-card__menu" aria-label={`Actions for ${option.name}`} value="" disabled={busy}
       summary={<MoreHorizontal size={16} aria-hidden />}
@@ -136,10 +159,14 @@ function OptionsOfProposal({ id }: { id: string }) {
         )}
       </PageHeader>
       <ErrorText message={error} />
-      {closed && <p role="note" className="option-closed">{closed}</p>}
+      {closed && <p role="note" className="option-notice option-closed">{closed}</p>}
       {adding && current && (
         <NewOptionForm proposalId={id} number={current.number} viewed={chosen} onClose={() => setAdding(false)}
           onCreated={(after) => { setAdding(false); showOptions(after); choose(after.comparison?.optionId); }} />
+      )}
+      {current && chosen && chosen.id === applying && (
+        <ApplyOption view={view} current={current} option={chosen} onClose={() => setApplying(null)} onApplied={applied}
+          onStale={(message) => { setApplying(null); setNotApplied(message); reload(); }} />
       )}
       <PageGrid pageKey="proposals.options" columns={columns} blockIds={["options", "comparison"]}>
         <Block id="options" name="Options" h={5}>
@@ -156,9 +183,27 @@ function OptionsOfProposal({ id }: { id: string }) {
           )}>
             {comparison && compared && current ? (
               <>
-                <ComparisonTable comparison={comparison} number={current.number} name={compared.name} changesOnly={changesOnly} pending={compared.id !== chosen?.id} />
+                <ComparisonTable comparison={comparison} number={current.number} name={compared.name} changesOnly={changesOnly} pending={pending} />
+                <ErrorText message={notApplied} />
                 <div className="option-footer">
-                  <p className="muted"><T id="proposal-options.note">Saved as a draft option · not sent, not on the BEO</T></p>
+                  <p className="muted">
+                    {asApplied
+                      ? <T id="proposal-options.applied-note" values={{ number: asApplied.number }}>{"Applied to v{number}. Change the option to apply it again."}</T>
+                      : <T id="proposal-options.note">Saved as a draft option · not sent, not on the BEO</T>}
+                  </p>
+                  {can("proposals.write") && (
+                    <div className="option-footer__actions">
+                      {applyRefusal && <p className="option-refusal">{applyRefusal}</p>}
+                      {mayChange && (
+                        <Button variant="outline" disabled={pending} onClick={() => navigate(optionEditorPath(id, compared.id))}>
+                          <Pencil size={14} aria-hidden /><T id="proposal-options.edit-option">Edit Option</T>
+                        </Button>
+                      )}
+                      <Button disabled={busy || applyRefusal !== null || Boolean(asApplied) || pending} onClick={() => { setNotApplied(""); setApplying(compared.id); }}>
+                        <T id="proposal-options.apply">Apply to Proposal…</T>
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </>
             ) : (

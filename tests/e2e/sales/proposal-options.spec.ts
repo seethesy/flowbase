@@ -1,19 +1,21 @@
-import { eq } from "drizzle-orm";
-import { expect, test, type Page } from "../auth-fixture";
+import { and, eq } from "drizzle-orm";
+import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
 import { browserDb, leadIdOf, seedLeads, seedRecords } from "../database";
 import { choose, optionTexts } from "../dropdown";
 import { fallGala, juniper, lead as leadFixture } from "../fixtures";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
 import { smallTargets } from "../tap-targets";
-import { proposalOptions, proposals, proposalVersions } from "../../../worker/db/schema";
+import { proposalOptions, proposals, proposalVersions, rolePermissions } from "../../../worker/db/schema";
+import { seedUsers } from "../../../worker/db/seed";
 import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/live-templates";
 import { optionLinesOf } from "../../../shared/proposal-options";
 import { structuredPricing } from "../../../shared/structured-document";
 import { fullBar, GUESTS, pricedProposal } from "../../fixtures/proposal-options";
 
-// Compare Options as the seeded Admin: a lead's proposal (v3, 100 guests, $5,060)
-// beside two options of it. Invented names and prices.
+// Compare Options and the editor of an option, as the seeded Admin: a lead's
+// proposal (v3, 100 guests, $5,060) beside two options of it. Invented names and
+// prices.
 
 const alder = {
   proposal: "f0000000-0000-4000-8000-000000000a41", v3: "a0000000-0000-4000-8000-000000000a43",
@@ -142,6 +144,96 @@ test("an option is made, renamed, duplicated and deleted, and the proposal's ver
   expect(await versions()).toEqual(before);
 });
 
+const editorHeader = (page: Page) => page.locator('[data-page-header="proposals.option-editor"]');
+const openEditor = async (page: Page) => {
+  await page.goto(`/#/proposals/${alder.proposal}/options/${alder.garden}/edit`);
+  await expect(page.getByLabel("Option Total", { exact: true })).toHaveText("$5,610");
+};
+
+test("Edit Option changes an option's lines, guests and charges, and the proposal's versions stay as they are", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedOptions();
+  const before = await versions();
+  await openOptions(page);
+  await page.getByRole("button", { name: "Edit Option" }).click();
+  await expect(editorHeader(page).getByRole("heading", { name: "Edit Garden stations", level: 1 })).toBeVisible();
+  await expect(page.getByRole("note")).toHaveText("Editing option: Garden stations. The proposal is not changed.");
+  const total = page.getByLabel("Option Total", { exact: true });
+  const change = page.getByLabel("Change From the Current Version", { exact: true });
+  await expect(total).toHaveText("$5,610");
+  await expect(change).toHaveText("+$550 from v3");
+
+  await page.getByRole("textbox", { name: "Priced Line 1 Amount in Decor" }).fill("250");
+  await expect(total).toHaveText("$5,775");
+  await page.getByRole("spinbutton", { name: "# of Guests" }).fill("120");
+  await expect(total).toHaveText("$6,435");
+  await page.getByRole("textbox", { name: "Amount of Service charge" }).fill("12");
+  await expect(total).toHaveText("$6,552");
+  await expect(change).toHaveText("+$1,492 from v3");
+
+  // Leaving asks first, and staying keeps what was typed.
+  await page.getByRole("button", { name: "Done" }).click();
+  const question = page.getByRole("dialog", { name: "Leave without saving?" });
+  await question.getByRole("button", { name: "Cancel" }).click();
+  await expect(question).toBeHidden();
+  await page.getByRole("button", { name: "Save Option" }).click();
+  await expect(page.locator(".app-toast")).toContainText("Option saved");
+  await page.getByRole("button", { name: "Done" }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/options\\?option=${alder.garden}$`));
+  await expect(card(page, "Garden stations")).toHaveText("Garden stations$6,552+$1,492 · $54.60 a guest · 120 guests");
+  await expect(card(page, "Garden stations")).toHaveAttribute("aria-pressed", "true");
+  await expectLine(page, "Candles", ["$100", "$250", "+$150"]);
+  await expectLine(page, "Service charge", ["10% · $460", "12% · $702", "+$242"]);
+  await expectLine(page, "Total", ["$5,060", "$6,552", "+$1,492"]);
+  expect(await versions()).toEqual(before);
+});
+
+test("Apply to Proposal says what it makes, makes one draft version however often it is pressed, and the option reads as applied", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedOptions();
+  const [v3] = await versions();
+  await openOptions(page);
+  const apply = page.getByRole("button", { name: "Apply to Proposal…" });
+  await apply.click();
+  const question = page.getByRole("dialog", { name: "Make Proposal v4 (draft) from Garden stations?" });
+  await expect(question.getByRole("definition")).toHaveText(["$5,060", "$5,610", "+$550"]);
+  await expect(question).toContainText("v3 stays as it is. Nothing is sent to the client.");
+  await question.getByRole("button", { name: "Make Draft" }).dblclick();
+
+  await expect(page).toHaveURL(new RegExp(`#/proposals/${alder.proposal}$`), { timeout: 30_000 });
+  await expect(page.locator(".app-toast")).toContainText("Proposal v4 created as a draft");
+  await expect(page.locator(".app-toast").getByRole("link", { name: "Open" })).toHaveAttribute("href", `#/proposals/${alder.proposal}`);
+  await choose(page.locator('[data-page-header="proposals.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "History" });
+  await expect(page.getByRole("dialog", { name: "History of Alder anniversary proposal" }).getByRole("list", { name: "Versions" })).toContainText("Version 4 (current)");
+  const after = await versions();
+  expect(after.map((version) => version.number)).toEqual([3, 4]);
+  expect(after[0]).toEqual(v3);
+  expect(after[1].sentAt).toBeNull();
+
+  await openOptions(page, `${optionsPage}?option=${alder.garden}`);
+  await expect(header(page).getByRole("link", { name: "Baseline: Proposal v4" })).toBeVisible();
+  await expect(card(page, "Garden stations")).toContainText("Applied to v4");
+  await expectLine(page, "Total", ["$5,610", "$5,610", "No change"]);
+  await expect(apply).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Edit Option" })).toBeEnabled();
+  expect(await optionTexts(page.getByRole("combobox", { name: "Actions for Garden stations" }))).toEqual(["Rename", "Duplicate", "Delete"]);
+});
+
+databaseTest("a role that can't change proposals reads the comparison, with no Edit Option or Apply to Proposal", async ({ page }) => {
+  await seedOptions();
+  await browserDb(async (db) => {
+    await db.delete(rolePermissions).where(and(eq(rolePermissions.role, "sales_manager"), eq(rolePermissions.area, "proposals")));
+    await db.insert(rolePermissions).values({ role: "sales_manager", area: "proposals", level: "read" });
+  });
+  await mockBrowserAuth(page, { userId: seedUsers.find((user) => user.role === "sales_manager")!.id });
+  await openOptions(page);
+  await expectLine(page, "Total", ["$5,060", "$5,610", "+$550"]);
+  await expect(page.locator("#main-content").getByRole("button", { name: /^(New Option|Edit Option|Apply to Proposal…)$/ })).toHaveCount(0);
+  await page.goto(`/#/proposals/${alder.proposal}/options/${alder.garden}/edit`);
+  await expect(page.getByText("You can't edit proposals.")).toBeVisible();
+});
+
 test("on a phone the cards scroll sideways and each line is a block, with no sideways scroll of the page", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedOptions();
@@ -172,5 +264,32 @@ test("Compare Options isn't crowded at 1280×800 with the page editor open", asy
   await expectNoCrowding(header(page).locator(".page-header-right"));
   await expectNoCrowdingInRow(cards(page));
   await expectNoCrowding(page.locator('#main-content [data-block-id="comparison"]').locator(".section-heading").first());
+  await expectNoCrowding(page.locator("#main-content .option-footer"));
   await cancelEditing(page);
+});
+
+test("the editor of an option isn't crowded at 1280×800 with the page editor open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedOptions();
+  await openEditor(page);
+  await startEditing(page);
+  await expect(page.getByLabel("Option Total", { exact: true })).toHaveText("$5,610");
+  await expectNoCrowding(page.locator(".structured-editor-head"));
+  await expectNoCrowding(page.locator("#option-guests"));
+  await expectNoCrowding(page.getByRole("region", { name: "CATERING QUOTE" }));
+  await cancelEditing(page);
+});
+
+test("the editor of an option fits a phone, with its total and Save Option at the bottom", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedOptions();
+  await openEditor(page);
+  const bar = page.getByRole("region", { name: "Bottom Bar" });
+  await page.getByRole("spinbutton", { name: "# of Guests" }).fill("120");
+  await expect(bar.getByLabel("Option Total", { exact: true })).toHaveText("$6,270");
+  await expectNoCrowding(bar);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await bar.getByRole("button", { name: "Save Option" }).click();
+  await bar.getByRole("button", { name: "Done" }).click();
+  await expect(card(page, "Garden stations")).toContainText("120 guests");
 });

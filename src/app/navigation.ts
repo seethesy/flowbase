@@ -712,6 +712,8 @@ export function breadcrumbTrail(
       // A page below the record: "<event> / Operations", "<proposal> / Edit".
       const child = rest[index + 1] && recordChildren[rest[index + 1]];
       if (child) crumbs.push({ ...child, to: `${next}/${rest[index + 1]}` });
+      // One of a proposal's options: "<proposal> / Compare Options / Edit".
+      if (rest[index + 1] === "options" && rest[index + 3] === "edit") crumbs.push({ ...recordChildren.edit, to: path });
       break;
     }
     break;

@@ -260,6 +260,7 @@ export const partBlocks: Record<string, PartKind> = {
   // Compare Options: the cards to choose from, and the comparison.
   ...parts("proposals.options", "controls", ["options"]),
   ...parts("proposals.options", "report", ["comparison"]),
+  ...parts("proposals.option-editor", "form", ["document"]),
   // The proposal document editor.
   ...parts("proposals.editor", "form", ["document"]),
   // Company settings › Templates, the template list and the builder.

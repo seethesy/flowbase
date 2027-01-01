@@ -140,7 +140,7 @@ describe("a proposal's options", () => {
     const { id, versionId } = await pricedProposal();
     expect(await view(sam, id)).toMatchObject({
       closed: null, applyRefusal: null, nextVersion: 2, options: [], comparison: null,
-      lead: { name: "Harbor supper" }, current: { versionId, number: 1, guestCount: 100, totalCents: 341_000, perGuestCents: 3_410 },
+      lead: { name: "Harbor supper", guestCount: 100 }, current: { versionId, number: 1, guestCount: 100, totalCents: 341_000, perGuestCents: 3_410 },
     });
     const copy = await create(id, "Garden stations");
     expect(copy).toMatchObject({ guestCount: 100, totalCents: 341_000, changeCents: 0, applied: null });

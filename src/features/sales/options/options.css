@@ -1,7 +1,10 @@
-/* Compare Options: the facts under the title, the row of cards and the table. */
+/* Compare Options: the facts under the title, the row of cards and the table; the
+   editor of one option; and the question before one is applied. */
 .option-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 .option-fact { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: var(--hairline); border-radius: 999px; background: var(--surface); font-size: 12px; }
-.option-closed { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--tone-warning-bg); color: var(--warning); }
+.option-notice { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius); }
+.structured-editor > .option-notice { margin: 0; }
+.option-closed { background: var(--tone-warning-bg); color: var(--warning); }
 
 /* The cards share the width, and scroll sideways once they have no room. The
    padding keeps the chosen one's ring and a focused one's outline in sight. */
@@ -37,6 +40,16 @@ button.option-card__body { cursor: pointer; }
 
 .option-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-4); }
 .option-footer > p { margin: 0; }
+.option-footer__actions { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.option-footer__actions > .option-refusal { flex: 1 1 240px; margin: 0; color: var(--warning); text-align: right; }
+
+.option-total { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.doc-phone-bar-start .price-change { font-size: inherit; }
+.option-outdated { align-self: flex-start; }
+
+.option-apply { display: grid; gap: 6px; margin: 0 0 var(--space-3); }
+.option-apply > div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.option-apply dd { margin: 0; font-variant-numeric: tabular-nums; }
 
 /* Where the card is narrow: a line's name, then each side and the change on a row
    of its own, named at the left. */
