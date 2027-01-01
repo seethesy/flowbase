@@ -689,6 +689,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/sales/proposal-edit-locks.ts`
   - `worker/records/sales/proposal-lead.ts`
   - `worker/records/sales/proposal-mapping.ts`
+  - `worker/records/sales/proposal-options.ts`
   - `worker/records/sales/proposal-send.ts`
   - `worker/records/sales/proposal-start.ts`
   - `worker/records/sales/proposal-structured.ts`
@@ -1409,6 +1410,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/policy-scope.ts`
   - `shared/policy.ts`
   - `shared/proposal-model.ts`
+  - `shared/proposal-options.ts`
   - `shared/realtime.ts`
   - `shared/recent-changes.ts`
   - `shared/record-picker.ts`

@@ -143,6 +143,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "profile-pictures": ["staff", "users"],
   proposal: proposals,
   "proposal-linked-lead": [...proposals, "leads"],
+  "proposal-option": [...proposals, "leads"],
+  "proposal-options": [...proposals, "leads"],
   // The Send Proposal dialog: the version, the client's address and the template.
   "proposal-send": [...proposals, "leads", "clients", "settings"],
   "proposal-mapping": proposals,

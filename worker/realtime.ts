@@ -89,6 +89,8 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   // Drink packages feed events' Drinks tabs.
   [/^\/api\/drink-packages(\/|$)/, ["settings", "inventory", "events"]],
   [/^\/api\/food-packages(\/|$)/, ["kitchen", "events"]],
+  // An option is on its proposal's own page only, until it is applied.
+  [/^\/api\/proposals\/[^/]+\/options(\/[^/]+(\/(name|restore))?)?\/?$/, ["proposals"]],
   [/^\/api\/proposals(\/|$)/, ["proposals", "leads", "events", "sales"]],
   [/^\/api\/approvals(\/|$)/, ["approvals", "proposals", "events"]],
   [/^\/api\/sales(\/|$)/, ["sales"]],

@@ -281,7 +281,7 @@ export async function structuredDrinks(db: Db, actor: Actor, id: string, input: 
 const activeStaff = and(isNull(users.archivedAt), eq(users.status, "active"));
 
 // Each member's live name, title and bio (members no longer on staff keep theirs).
-async function liveTeam(db: DbLike, team: TeamMember[]): Promise<TeamMember[]> {
+export async function liveTeam(db: DbLike, team: TeamMember[]): Promise<TeamMember[]> {
   const ids = [...new Set(team.flatMap((member) => (member.userId ? [member.userId] : [])))];
   if (!ids.length) return team;
   const rows = await db.select({ id: users.id, name: users.name, title: users.proposalTitle, bio: users.proposalBio })

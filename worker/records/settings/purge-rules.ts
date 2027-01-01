@@ -80,7 +80,7 @@ export const owns: Record<string, Link[]> = {
   invoices: [{ table: "square_invoices", column: "invoice_id" }],
   proposals: [
     ...["proposal_versions", "proposal_mappings", "proposal_stage_history", "proposal_change_log", "addendums",
-      "contracts", "payment_schedule_items", "proposal_edit_locks", "proposal_signatures"].map((table) => ({ table, column: "proposal_id" })),
+      "contracts", "payment_schedule_items", "proposal_edit_locks", "proposal_options", "proposal_signatures"].map((table) => ({ table, column: "proposal_id" })),
     { table: "notes_docs", column: "proposal_id" },
   ],
   proposal_versions: [
@@ -90,6 +90,7 @@ export const owns: Record<string, Link[]> = {
     { table: "contracts", column: "version_id" },
     { table: "addendums", column: "proposal_version_id" },
     { table: "proposal_signatures", column: "version_id" },
+    { table: "proposal_options", column: "applied_version_id" },
   ],
   beos: ["beo_areas", "beo_changes", "beo_checklist_items", "beo_edit_locks", "beo_run_of_show"].map((table) => ({ table, column: "beo_id" })),
   tasks: ["task_assignees", "task_managers", "task_checklist_items", "task_comments", "notes_docs"].map((table) => ({ table, column: "task_id" })),
@@ -387,6 +388,7 @@ export const keptJson: Record<string, string> = {
   "proposal_change_log.new_value": NAMED,
   "proposal_change_log.old_value": NAMED,
   "proposal_mappings.data": NAMED,
+  "proposal_options.lines": NAMED,
   "proposal_version_mappings.data": NAMED,
   "proposal_versions.document": NAMED,
   "beos.rental_division": "a line copied from a pull list line that is gone stays as it was copied",

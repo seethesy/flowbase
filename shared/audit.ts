@@ -92,6 +92,7 @@ export type AuditEntity =
   | "client_email"
   // Proposals and their versions.
   | "proposal"
+  | "proposal_option"
   | "contract"
   | "addendum"
   // One create row per stock movement.

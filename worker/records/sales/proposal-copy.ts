@@ -194,5 +194,5 @@ export function unchangedOwnParts(before: StructuredDocument, after: StructuredD
 }
 
 // Equal values read the same, whatever order their keys were stored in.
-const sorted = (value: unknown) => JSON.stringify(value, (_key, one: unknown) => (one && typeof one === "object" && !Array.isArray(one)
+export const sorted = (value: unknown) => JSON.stringify(value, (_key, one: unknown) => (one && typeof one === "object" && !Array.isArray(one)
   ? Object.fromEntries(Object.entries(one).sort(([a], [b]) => (a < b ? -1 : 1))) : one));

@@ -81,6 +81,7 @@ import {
   proposalCopyChoicesSchema,
   proposalImportTicketSchema,
 } from "../../shared/proposals";
+import { appliedOptionSchema, proposalOptionEditorSchema, proposalOptionsSchema } from "../../shared/proposal-options";
 import { signatureTicketSchema } from "../../shared/signatures";
 import { proposalCatalogSchema, proposalMappingSchema } from "../../shared/proposal-mapping";
 import { importLeadResultSchema } from "../../shared/import-file-match";
@@ -560,6 +561,11 @@ export function responseSchema(
     // New from template's choices: company proposal templates and the person's own.
     if (action === "structured" && path.split("/")[5] === "templates") return proposalTemplateChoiceSchema.array();
     if (action === "structured") return structuredContextSchema;
+    // Compare Options: the page (a change of an option answers it too), an option in
+    // its editor, and the version an applied one is.
+    if (action === "options" && path.endsWith("/apply")) return appliedOptionSchema;
+    if (action === "options" && method === "GET" && path.split("/")[5]) return proposalOptionEditorSchema;
+    if (action === "options") return proposalOptionsSchema;
     // Delete.
     if (method === "DELETE" && !action) return proposalDeleteResultSchema;
     if (action === "mapping") return proposalMappingSchema.nullable();

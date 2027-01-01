@@ -7,7 +7,7 @@ import { invoiceBalance, invoiceNumber, invoiceTotal, type Invoice, type Invoice
 import { LIST_PAGE } from "../../../shared/list-pages";
 import { can } from "../../policy";
 import { pricedSectionLabels } from "../../../shared/document-template";
-import { estimatedBreakdown, structuredDocumentSchema, structuredInvoiceContent } from "../../../shared/structured-document";
+import { documentGuests, estimatedBreakdown, structuredDocumentSchema, structuredInvoiceContent } from "../../../shared/structured-document";
 import { utcToBusinessTime } from "../../../shared/time";
 import { invoices, events, leads, proposals, proposalVersions, payments, clients, clientContacts, venues, users } from "../../db/schema";
 import { paymentMethodLabels, paymentMethods } from "../../../shared/payments";
@@ -100,7 +100,7 @@ export async function ensureEventInvoice(db: DbLike, actor: Actor | null, eventI
     const doc = structuredDocumentSchema.parse(version.document);
     const sourceTemplate = await publishedTemplateVersion(db, doc.templateVersionId);
     const block = sourceTemplate.content.blocks.find((block) => block.kind === "breakdown");
-    const breakdown = estimatedBreakdown(doc, doc.adjustments ?? (block?.kind === "breakdown" ? block.adjustments : []), pricedSectionLabels, doc.values.guestCount !== undefined && /^\d+$/.test(doc.values.guestCount) ? Number(doc.values.guestCount) : event.guestCount);
+    const breakdown = estimatedBreakdown(doc, doc.adjustments ?? (block?.kind === "breakdown" ? block.adjustments : []), pricedSectionLabels, documentGuests(doc, event.guestCount));
     Object.assign(content, structuredInvoiceContent(doc, breakdown));
   }
   const date = utcToBusinessTime(event.startsAt).date;

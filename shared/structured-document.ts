@@ -217,6 +217,9 @@ export const structuredDocumentSchema = z.object({
 });
 export type StructuredDocument = z.infer<typeof structuredDocumentSchema>;
 export type StructuredDocumentInput = z.input<typeof structuredDocumentSchema>;
+// The guest count a version was saved with; `otherwise` while it names none.
+export const documentGuests = (document: Pick<StructuredDocument, "values">, otherwise: number | null) =>
+  (/^\d+$/.test(document.values.guestCount ?? "") ? Number(document.values.guestCount) : otherwise);
 
 // --- Totals (the estimated breakdown) --------------------------------------------
 
