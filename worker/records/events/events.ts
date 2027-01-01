@@ -353,6 +353,15 @@ export async function openableEvents(db: DbLike, actor: Actor, ids: readonly (st
     .where(and(inArray(events.id, wanted), isNull(events.archivedAt), visibleEvents(actor)));
   return new Set(rows.map((row) => row.id));
 }
+// In a query on `events`: the ones whose own page opens for the person, a deleted
+// one too. A record that only names its event joins on it, so that the name
+// reaches nobody else.
+export const opensForActor = (actor: Actor): SQL | undefined => (can(actor, "events.read") ? visibleEvents(actor) : sql`false`);
+// The same for one event, which is not found (404) for anyone else.
+export async function findOpenableEvent(db: DbLike, actor: Actor, id: string) {
+  if (!can(actor, "events.read")) throw notFound("Event");
+  return findVisibleEvent(db, actor, id);
+}
 export async function findVisibleEvent(db: DbLike, actor: Actor, id: string) {
   const [row] = await db
     .select({ ...getTableColumns(events), salespersonIds: salespersonIdsSql })

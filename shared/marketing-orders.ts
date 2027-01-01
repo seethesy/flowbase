@@ -59,7 +59,8 @@ export const marketingOrderSchema = z.object({
   status: marketingOrderStatusSchema,
   pickupBy: z.object({ id, name: z.string() }).nullable(),
   pickupDate: z.string().nullable(),
-  event: z.object({ id, title: z.string() }).nullable(),
+  // Its name only for someone who may open the event, null for anyone else.
+  event: z.object({ id, title: z.string().nullable() }).nullable(),
   costCents: z.number().int().nullable(),
   notes: z.string(),
   // What this viewer may do: edit everything (marketing.write), or only mark

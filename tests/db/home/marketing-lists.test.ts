@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import postgres from "postgres";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -13,6 +13,7 @@ import type { EventCardState } from "../../../shared/event-cards";
 import type { MarketingEventRow } from "../../../shared/marketing-events";
 import { LIST_PAGE } from "../../../shared/list-pages";
 import { isOpenOrder, type MarketingOrder, type OpenOrders } from "../../../shared/marketing-orders";
+import { defaultMatrix, setPolicyMatrix } from "../../../shared/role-permissions";
 import { addLocalDays } from "../../../shared/time";
 import type { Vendor } from "../../../shared/vendors";
 import { createJobRegistry } from "../../../worker/jobs/cron";
@@ -46,6 +47,7 @@ const people = {
   casey: "c7900000-0000-4000-8000-000000000003",
   drew: "c7900000-0000-4000-8000-000000000004",
   noAccount: "c7900000-0000-4000-8000-000000000005",
+  sally: "c7900000-0000-4000-8000-000000000006",
 };
 const as = (userId: string, role: Role) => {
   const actor: Actor = { userId, role, employmentType: "full_time" };
@@ -66,6 +68,7 @@ const admin = as(people.admin, "admin");
 const marketer = as(people.marketer, "marketing");
 const casey = as(people.casey, "staff");
 const drew = as(people.drew, "staff");
+const sally = as(people.sally, "salesperson");
 
 const provider: EmailProvider = { name: "fake", async send() {} };
 let registry: JobRegistry;
@@ -87,6 +90,7 @@ beforeEach(async () => {
     { id: people.casey, email: "casey@lists.example", name: "Casey Staff", role: "staff", mobile: "2025550103", status: "active" },
     { id: people.drew, email: "drew@lists.example", name: "Drew Staff", role: "staff", mobile: "2025550104", status: "active" },
     { id: people.noAccount, email: "", name: "No Account", role: "part_time_staff", mobile: "2025550105", status: "active", hasAccount: false },
+    { id: people.sally, email: "sally@lists.example", name: "Sally Seller", role: "salesperson", mobile: "2025550106", status: "active" },
   ]);
   registry = createJobRegistry({ emailProvider: () => provider });
 });
@@ -430,6 +434,77 @@ describe("Marketing › Orders", () => {
     }
     const [named] = (await walk<MarketingOrder>(marketer, `/api/marketing/orders?eventId=${night.id}&pickupBy=${people.casey}`)).rows;
     expect(named).toMatchObject({ event: { id: night.id, title: "Movie night" }, pickupBy: { id: people.casey, name: "Casey Staff" } });
+  });
+
+  describe("for an event", () => {
+    // Sally is a salesperson who opens only her own events, and edits Marketing.
+    beforeEach(() => setPolicyMatrix({ ...defaultMatrix, salesperson: { ...defaultMatrix.salesperson, marketing_photos: "write" } }));
+    afterEach(() => setPolicyMatrix(null));
+    const signsFor = (eventId: string) =>
+      marketer.send<MarketingOrder>("POST", "/api/marketing/orders", { title: "Yard signs", eventId, pickupById: people.casey, notes: "Two sided" }, 201);
+    const toSave = { title: "Yard signs", pickupById: people.casey };
+
+    it("names it to the people who may open it, and to nobody else in any answer", async () => {
+      const night = await newEvent();
+      const signs = await signsFor(night.id);
+      const path = `/api/marketing/orders/${signs.id}`;
+      const reads = async (who: typeof admin) => [
+        (await who.send<MarketingOrder[]>("GET", "/api/marketing/orders"))[0],
+        await who.send<MarketingOrder>("GET", path),
+        (await who.send<OpenOrders>("GET", "/api/marketing/orders/open")).orders[0],
+      ];
+      const named = { id: night.id, title: "Movie night" }, unnamed = { id: night.id, title: null };
+      for (const who of [admin, marketer])
+        expect((await reads(who)).map((each) => each.event)).toEqual([named, named, named]);
+      const others = [
+        ...await reads(sally), ...await reads(casey),
+        await sally.send<MarketingOrder>("PUT", path, { ...toSave, eventId: night.id }),
+        await sally.send<MarketingOrder>("POST", `${path}/status`, { status: "ready" }),
+        await casey.send<MarketingOrder>("POST", `${path}/status`, { status: "picked_up" }),
+        await sally.send<MarketingOrder>("POST", `${path}/archive`, {}),
+        ...await sally.send<MarketingOrder[]>("GET", "/api/marketing/orders?archived=true"),
+        await sally.send<MarketingOrder>("POST", `${path}/restore`, {}),
+      ];
+      expect(others.map((each) => each.event)).toEqual(others.map(() => unnamed));
+      expect(JSON.stringify(others)).not.toContain("Movie night");
+
+      const own = await newEvent({ title: "Garden party", salespeopleIds: [people.sally] });
+      expect(await sally.send<MarketingOrder>("POST", "/api/marketing/orders", { title: "Menus", eventId: own.id }, 201))
+        .toMatchObject({ event: { id: own.id, title: "Garden party" } });
+
+      // A deleted event keeps its name for the people who open it.
+      await db.update(schema.events).set({ archivedAt: new Date() }).where(eq(schema.events.id, night.id));
+      expect((await admin.send<MarketingOrder>("GET", path)).event).toEqual(named);
+      expect((await sally.send<MarketingOrder>("GET", path)).event).toEqual(unnamed);
+    });
+
+    it("keeps it until another one or none is picked, and takes only one the person may open", async () => {
+      const night = await newEvent(), other = await newEvent({ title: "Staff party" });
+      const own = await newEvent({ title: "Garden party", salespeopleIds: [people.sally] });
+      const signs = await signsFor(night.id);
+      const path = `/api/marketing/orders/${signs.id}`;
+      const eventNow = async () => (await admin.send<MarketingOrder>("GET", path)).event;
+
+      await sally.send("PUT", path, { ...toSave, eventId: night.id, notes: "One sided" });
+      expect(await admin.send<MarketingOrder>("GET", path)).toMatchObject({ notes: "One sided", event: { id: night.id, title: "Movie night" } });
+      expect((await sally.call("PUT", path, { ...toSave, eventId: other.id })).status).toBe(404);
+      expect(await eventNow()).toMatchObject({ id: night.id });
+      await sally.send("PUT", path, { ...toSave, eventId: own.id });
+      expect(await eventNow()).toEqual({ id: own.id, title: "Garden party" });
+      // The one it had is new to the order again.
+      expect((await sally.call("PUT", path, { ...toSave, eventId: night.id })).status).toBe(404);
+      await sally.send("PUT", path, { ...toSave, eventId: null });
+      expect(await eventNow()).toBeNull();
+    });
+
+    it("answers one event's orders only to the people who may open it", async () => {
+      const night = await newEvent();
+      const signs = await signsFor(night.id);
+      const path = `/api/marketing/orders?eventId=${night.id}`;
+      for (const who of [admin, marketer]) expect(ids(await who.send<MarketingOrder[]>("GET", path))).toEqual([signs.id]);
+      for (const who of [sally, casey]) expect((await who.call("GET", path)).status).toBe(404);
+      expect((await admin.call("GET", "/api/marketing/orders?eventId=not-an-event")).status).toBe(404);
+    });
   });
 
   it("answers how many orders are open and the five to pick up soonest", async () => {

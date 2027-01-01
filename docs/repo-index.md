@@ -225,6 +225,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/events/event-timeline.tsx`
   - `src/features/events/event-trucks.tsx`
   - `src/features/events/events-heading.tsx`
+  - `src/features/events/form-event.ts`
   - `src/features/events/google-reconnect-notice.tsx`
   - `src/features/events/guest-restrictions-card.tsx`
   - `src/features/events/internal-event.tsx`

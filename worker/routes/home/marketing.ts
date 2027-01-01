@@ -103,11 +103,13 @@ export function marketingRoutes(options: { withDb?: RunWithDb; resolveActor?: Re
     return sendPage(c, await record(c, (db, actor) => listPastMarketingEvents(db, actor, c.env ?? {}, filter, pageRequest(c))));
   });
 
-  // The Orders tab, one page at a time.
+  // The Orders tab, one page at a time; ?eventId=<event>, one event's, for the
+  // people who may open the event (404).
   routes.get("/orders", requirePermission("marketing.read"), async (c) => {
     const pickupById = queryParam(c, "pickupBy");
     const eventId = queryParam(c, "eventId");
-    if ((pickupById && !uuid.safeParse(pickupById).success) || (eventId && !uuid.safeParse(eventId).success)) return sendPage(c, { rows: [], next: null });
+    if (eventId && !uuid.safeParse(eventId).success) throw notFound("Event");
+    if (pickupById && !uuid.safeParse(pickupById).success) return sendPage(c, { rows: [], next: null });
     return sendPage(c, await record(c, (db, actor) => listMarketingOrders(db, actor, {
       archived: queryParam(c, "archived") === "true",
       statuses: queryList(c, "status", marketingOrderStatusSchema),

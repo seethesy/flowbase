@@ -11,10 +11,9 @@ import { FormPlaceholder, Button, EmptyState, ErrorText, FormField, LoadingSkele
 import { Dialog, confirmDialog } from "../../components/shared/dialog";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { marketingApi } from "../../services/marketing";
-import { eventsApi } from "../../services/core";
 import { EventPicker } from "../events/event-picker";
+import { useFormEvent } from "../events/form-event";
 import { setNavHidden, type NavHidden } from "../../../shared/nav-visibility";
-import type { FlowEvent } from "../../../shared/core-records";
 import { useDesignPicture } from "./design-pictures";
 import {
   MAX_CUSTOM_CHANNELS,
@@ -223,18 +222,18 @@ const refreshDesigns = () => queryClient.invalidateQueries({ queryKey: ["marketi
 
 // The designs as preview tiles with the title under each; a tile opens its
 // Canva link in a new tab. marketing.write adds, edits and removes them. On an
-// event's page (`eventId`): that event's designs. On Marketing › Overview,
+// event's page (`event`): that event's designs. On Marketing › Overview,
 // the one place a tab's designs show: every design, or those of the chip
 // chosen; one chip per tab that has designs (?designs=<tab>, a tab header's link),
 // each tile labelled with its tab, and Add design starting on the chosen tab.
-export function CanvaDesignsCard({ eventId }: { eventId?: string }) {
-  return eventId ? <EventDesigns eventId={eventId} /> : <AllDesigns />;
+export function CanvaDesignsCard({ event }: { event?: { id: string; title: string } }) {
+  return event ? <EventDesigns event={event} /> : <AllDesigns />;
 }
 
-function EventDesigns({ eventId }: { eventId: string }) {
+function EventDesigns({ event }: { event: { id: string; title: string } }) {
   const { can } = usePermissions();
   const writer = can("marketing.write");
-  const designs = useCanvaDesigns({ eventId });
+  const designs = useCanvaDesigns({ eventId: event.id });
   const [open, setOpen] = useState<CanvaDesign | "new" | null>(null);
   // Nothing to show and nothing to add: the card stays out of the way.
   if (!writer && designs.data && !designs.data.length) return null;
@@ -246,7 +245,7 @@ function EventDesigns({ eventId }: { eventId: string }) {
         : !designs.data.length ? <EmptyState icon={Palette} title={<T id="canva-designs.empty">No Canva designs yet</T>} />
         : <DesignTiles designs={designs.data} onEdit={writer ? setOpen : undefined} />}
       {open && (
-        <DesignDialog design={open === "new" ? null : open} tab="events" eventId={eventId}
+        <DesignDialog design={open === "new" ? null : open} tab="events" event={event}
           onClose={() => setOpen(null)} onSaved={() => { setOpen(null); void refreshDesigns(); }} />
       )}
     </Section>
@@ -294,7 +293,7 @@ function AllDesigns() {
           </>
         )}
       {open && (
-        <DesignDialog design={open === "new" ? null : open} tab={chosen ?? "overview"} eventId={null}
+        <DesignDialog design={open === "new" ? null : open} tab={chosen ?? "overview"} event={null}
           onClose={() => setOpen(null)} onSaved={() => { setOpen(null); void refreshDesigns(); }} />
       )}
     </Section>
@@ -353,20 +352,19 @@ const DesignIcon = () => <span className="canva-design__placeholder" aria-hidden
 
 // Add design / Edit design: title, Canva link, tab, event and preview, in a
 // centered card. Edit also removes the design.
-function DesignDialog({ design, tab, eventId, onClose, onSaved }: {
+function DesignDialog({ design, tab, event: pageEvent, onClose, onSaved }: {
   design: CanvaDesign | null;
   tab: DesignTab;
-  eventId: string | null;
+  // The event whose page this is, which a new design is tagged with.
+  event: { id: string; title: string } | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const [title, setTitle] = useState(design?.title ?? "");
   const [url, setUrl] = useState(design?.url ?? "");
   const [designTab, setDesignTab] = useState<DesignTab>(design?.tab ?? tab);
-  const startEvent = design?.eventId ?? eventId;
-  const loaded = useResource(["events", "one", startEvent ?? "none"], () => eventsApi.get(startEvent!), { enabled: Boolean(startEvent) });
-  const [event, setEvent] = useState<FlowEvent | null | undefined>(undefined);
-  const chosenEvent = event === undefined ? (loaded.data ?? null) : event;
+  const startEvent = design?.eventId ? { id: design.eventId, title: design.eventTitle } : pageEvent;
+  const event = useFormEvent(startEvent);
   // Undefined until it is chosen or removed here: the design's own then shows, and
   // stays as it is on Save.
   const [preview, setPreview] = useState<string | null>();
@@ -382,7 +380,7 @@ function DesignDialog({ design, tab, eventId, onClose, onSaved }: {
     // An event and a picture that weren't touched are left out, which keeps them.
     const change = {
       title, url, tab: designTab,
-      ...(event !== undefined && { eventId: event?.id ?? null }),
+      ...(event.changed && { eventId: event.event?.id ?? null }),
       ...(preview !== undefined && { preview }),
     };
     const patch = canvaDesignPatchSchema.safeParse(change);
@@ -391,7 +389,7 @@ function DesignDialog({ design, tab, eventId, onClose, onSaved }: {
     setError("");
     try {
       if (design) await marketingApi.updateDesign(design.id, patch.data);
-      else await marketingApi.createDesign(canvaDesignInputSchema.parse({ eventId: startEvent, ...change }));
+      else await marketingApi.createDesign(canvaDesignInputSchema.parse({ eventId: startEvent?.id ?? null, ...change }));
       onSaved();
     } catch (cause) {
       setError(errorText(cause));
@@ -437,7 +435,7 @@ function DesignDialog({ design, tab, eventId, onClose, onSaved }: {
           <Dropdown aria-label="Tab" value={designTab} onValueChange={(value) => setDesignTab(value as DesignTab)}
             options={designTabs.map((key) => ({ value: key, label: designTabNames[key], text: designTabNames[key] }))} />
         </FormField>
-        {startEvent && loaded.loading ? <FormPlaceholder labels={[<T key="event" id="events.event-picker.event-optional">Event</T>]} /> : <EventPicker optional value={chosenEvent} onChange={setEvent} />}
+        {event.loading ? <FormPlaceholder labels={[<T key="event" id="events.event-picker.event-optional">Event</T>]} /> : <EventPicker optional value={event.event} onChange={event.pick} />}
         <FormField label={<T id="canva-designs.form.preview">Preview Picture</T>}
           hint={<T id="canva-designs.form.preview-hint">Optional. Without one, the tile shows the Canva icon.</T>}>
           <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Preview Picture"

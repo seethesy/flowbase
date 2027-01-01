@@ -5,5 +5,19 @@
     "area": "Marketing",
     "link": "/marketing/influencers",
     "keys": ["FLOW-1173"]
+  },
+  {
+    "kind": "Fixed",
+    "text": "A marketing order or Canva design keeps its event when you edit it, until you pick another event or No event.",
+    "area": "Marketing",
+    "link": "/marketing/orders",
+    "keys": ["FLOW-1174"]
+  },
+  {
+    "kind": "Improved",
+    "text": "A marketing order names its event to the people who can open that event.",
+    "area": "Marketing",
+    "link": "/marketing/orders",
+    "keys": ["FLOW-1174"]
   }
 ]
