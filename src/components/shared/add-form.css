@@ -97,10 +97,10 @@
 
 /* A FormField with its hint behind ⓘ (inside an add form): the label's
    text and the ⓘ share the first row, the control spans the row under it. A
-   long label wraps rather than push the ⓘ (16px) out of a narrow field. */
+   long label wraps rather than push the ⓘ (18px) out of a narrow field. */
 .form-field--tipped {
   display: grid;
-  grid-template-columns: auto minmax(16px, 1fr);
+  grid-template-columns: auto minmax(18px, 1fr);
   align-items: center;
   column-gap: 4px;
   row-gap: 4px;
