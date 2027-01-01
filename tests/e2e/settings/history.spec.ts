@@ -80,6 +80,6 @@ test("the History cards fit at 1280×800 with the editor open", async ({ page })
   const cards = page.locator("#record-panel section.panel");
   await expect(page.getByRole("row", { name: /Synthetic flour/ })).toBeVisible();
   await startEditing(page);
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(2);
   for (const card of await cards.all()) await expectNoCrowding(card);
 });

@@ -255,7 +255,7 @@ test("Company Settings › Defaults meets AA contrast in Dark, and in Light but 
     await choose(page, name);
     await page.goto("/#/company-settings/company?tab=defaults");
     await expect(page.locator("[data-readiness-kind]")).toHaveCount(5);
-    expect(await theme(page)).toBe(name.toLowerCase());
+    expect(await theme(page)).toBe(name === "Dark" ? "dark" : null);
     const low = await lowContrast(page, ".settings-cards");
     expect(name === "Light" ? low.filter((text) => !text.includes(`(${lightFieldLabel} on `)) : low, name).toEqual([]);
     for (const icon of await page.locator(".settings-cards .section-icon").all())

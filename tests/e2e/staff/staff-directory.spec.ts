@@ -16,7 +16,8 @@ const gala = "c4100000-0000-4000-8000-0000000000e1";
 const today = utcToBusinessTime(new Date()).date;
 const on = (time: string) => businessTimeToUtc(addLocalDays(today, 3), time);
 
-const adding = /^(Invite|Add|More|Create|New)/;
+// Whole words: the table has an Address column, and the time tracking notice a More button.
+const adding = /^(Invite|Add|More Ways|Create|New)\b/;
 
 test("nobody adds people from the directory, and its header keeps no room for it", async ({ page, browser }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -48,7 +49,7 @@ test("searching for Invite opens Company Settings › Staff, where an Admin adds
   await page.goto("/#/staff");
   await expect(page.getByPlaceholder("Search name or email…")).toBeVisible();
   await page.keyboard.press("Control+k");
-  await page.keyboard.type("Invite");
+  await page.getByRole("dialog", { name: "Search Your Workspace" }).getByPlaceholder("Search pages, clients, leads, events, venues, items, vendors, recipes…").fill("Invite");
   const found = page.getByRole("region", { name: "Pages" }).getByRole("button").first();
   await expect(found).toHaveText(/^Invite User · Company Settings › Staff$/);
   await page.keyboard.press("Enter");

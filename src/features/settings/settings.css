@@ -70,10 +70,11 @@
 .settings-cards--column { grid-template-columns: minmax(0, 1fr); }
 .settings-cards > .panel { margin: 0; }
 .settings-cards > .panel:has([data-readiness-kind]) { grid-column: 1 / -1; }
-/* On a phone an ⓘ's 44px reach over the gap above it. */
+/* On a phone a card is one column, and an ⓘ's 44px reach over the gap above it. */
 @media (max-width: 640px) {
   .settings-card-form,
   .settings-grid { row-gap: 22px; }
+  .settings-grid { grid-template-columns: minmax(0, 1fr); }
   .settings-checks > label { min-height: 44px; }
 }
 .settings-inline {

@@ -67,7 +67,7 @@ export function TimeTrackingNotice() {
   const crmName = useCrmName();
   const idleMinutes = useBusinessSettings().defaults.idleCutoffMinutes;
   return (
-    <Section title={<T id="time-tracking.time-tracking-settings.time-tracking">About Time Tracking</T>} collapsible>
+    <Section title={<T id="time-tracking.time-tracking-settings.time-tracking">About Time Tracking</T>}>
       <LayoutRow rowKey="time-tracking.status"><p>
         <strong><T id="time-tracking.time-tracking-settings.time-tracking-is-on">Time tracking is on.</T></strong> {trackingNoticeText(idleMinutes, crmName)}
       </p></LayoutRow>
