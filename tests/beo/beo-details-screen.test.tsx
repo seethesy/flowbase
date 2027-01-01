@@ -87,6 +87,18 @@ describe("a BEO's Details", () => {
     expect(screen.queryByRole("heading", { level: 2, name: "Event Summary" })).toBeNull();
   });
 
+  it("mark the link of the open card, whether a link or the next card's arrow opened it", async () => {
+    await open(<Details beo={input()} />);
+    const marked = () => within(screen.getByRole("navigation")).getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "location").map((link) => link.textContent);
+    expect(marked()).toEqual(["Summary"]);
+    goTo("Food");
+    expect(marked()).toEqual(["Food"]);
+    fireEvent.click(screen.getByRole("button", { name: "Next Card" }));
+    expect(marked()).toEqual(["Drinks"]);
+    goTo("Summary");
+    expect(marked()).toEqual(["Summary"]);
+  });
+
   it("call the client and open the way to the venue", async () => {
     await open(<Details beo={input()} />);
     expect(screen.getByRole("link", { name: "Call Olivia Sample" })).toHaveAttribute("href", "tel:2025550145");

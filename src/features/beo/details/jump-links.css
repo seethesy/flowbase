@@ -1,0 +1,54 @@
+/* The links to a BEO's sections (jump-links.tsx): a row of outlined links that stays
+   in view while the page scrolls, and scrolls sideways instead of wrapping. */
+.jump-links {
+  position: sticky;
+  top: var(--editor-top, var(--page-top, 0px));
+  z-index: var(--z-page-sticky);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) 0;
+  background: var(--header-glass);
+  backdrop-filter: blur(6px);
+}
+.jump-links ul {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.jump-links li { flex: none; }
+.jump-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.jump-links a:hover { border-color: var(--border-dark); }
+.jump-links a[aria-current="location"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-fill);
+}
+/* What a link or a swipe brings into view stops under the sticky row, and a section in
+   a carousel under its dots too. */
+.jump-links ~ .page-cards .card-carousel, .jump-target { scroll-margin-top: 64px; }
+.card-carousel:not([data-single]) .jump-target { scroll-margin-top: 118px; }
+.jump-target:focus { outline: none; }
+@media print {
+  .jump-links { display: none; }
+}
+/* The row that scrolls keeps the room above and below its links that a finger
+   needs, and takes no more of the page for it. */
+@media (max-width: 640px) {
+  .jump-links ul { margin-block: -5px; padding-block: 5px; }
+}

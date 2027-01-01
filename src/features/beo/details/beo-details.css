@@ -6,7 +6,7 @@
 .beo-view-bar .download-menu-items > :is(button, small),
 .beo-details__actions .btn,
 .beo-details,
-.beo-details :is(.btn, .jump-links a) { font-size: 16px; }
+.beo-details .btn { font-size: 16px; }
 .beo-view-bar .btn, .beo-details .btn, .beo-details__actions .btn { min-height: 44px; }
 /* The menu opens from the right edge of the screen. */
 .beo-view-bar .download-menu-items { right: 0; left: auto; }
@@ -14,8 +14,6 @@
 .beo-details__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
 
 .beo-details { line-height: 1.4; overflow-wrap: anywhere; }
-.beo-details .jump-links a { min-height: 44px; padding: 8px 16px; }
-.beo-details .jump-links a[aria-current="location"] { border-color: var(--primary); background: var(--primary); color: var(--on-fill); }
 .beo-details .panel { padding: var(--space-4); }
 .beo-details :is(h2, h3, p, dl, dd, ul, ol) { margin: 0; padding: 0; }
 .beo-details :is(ul, ol) { list-style: none; }
