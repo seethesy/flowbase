@@ -340,7 +340,7 @@ export const eventsImporter = defineImportModule<EventImportRow>({
         eventType: clientEventType(row.eventType),
         // Finished is set below, once the row's client is linked or made.
         status: status === "finished" ? "preparation" : status,
-      }), "import");
+      }));
     }
     await updateRecord(tx, actor, id, row);
     await ensureClient(tx, actor, id, row);

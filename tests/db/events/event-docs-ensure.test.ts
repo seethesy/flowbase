@@ -37,10 +37,10 @@ afterAll(async () => {
 async function event(values: Partial<typeof schema.events.$inferInsert> = {}) {
   const [row] = await db.insert(schema.events).values({
     title: "Docs gala", startsAt: new Date("2026-12-31T18:00:00Z"), status: "preparation",
-    contactName: "Alex Example", contactEmail: "alex@example.com", paymentMethod: "zelle", guestCount: 40, ...values,
+    paymentMethod: "zelle", guestCount: 40, ...values,
   }).returning();
   // The event of a lead: its proposal is the lead's.
-  await leadOfEvent(db, row.id);
+  await leadOfEvent(db, row.id, { name: "Alex Example", email: "alex@example.com" });
   return row;
 }
 

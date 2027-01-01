@@ -247,7 +247,6 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
       bookedAt: row.bookedAt?.toISOString() ?? null,
       planningStaleAt: row.planningStaleAt?.toISOString() ?? null,
       dateTbd: row.dateTbd,
-      channel: row.channel,
       // Its lead's details (the event's own creation time when it has no lead).
       source: lead?.source ?? "",
       receivedAt: (lead?.receivedAt ?? row.createdAt).toISOString(),
@@ -640,13 +639,10 @@ async function replaceAreas(tx: DbLike, eventId: string, names: string[]) {
 
 // Inserts the event, its areas, its first status history row, its audit row and the
 // event.created outbox row inside the caller's transaction; returns the new id.
-// Its origin is "app" (Added in app: New event, the Schedule's + Add event), or
-// "import" for an import; neither is ever flagged Needs review.
 export async function insertEvent(
   tx: DbLike,
   actor: Actor,
   input: EventInput,
-  channel: "app" | "import" = "app",
 ): Promise<string> {
   let internal: boolean;
   ({ input, internal } = typedInput(input));
@@ -657,7 +653,6 @@ export async function insertEvent(
     .insert(events)
     .values({
       ...eventValues(input, actor),
-      channel,
       status,
       internal,
       address: resolved.address,

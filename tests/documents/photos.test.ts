@@ -24,7 +24,6 @@ const photo = (overrides: Partial<Photo>): Photo =>
     eventId: "71000000-0000-4000-8000-0000000000e1",
     eventTitle: "Synthetic gala",
     tags: [],
-    approvedForMarketing: false,
     date: "2026-11-20",
     uploadedBy: "71000000-0000-4000-8000-0000000000a1",
     uploaderName: "Avery",
