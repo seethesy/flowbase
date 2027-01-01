@@ -191,6 +191,45 @@ describe("event tags and posts", () => {
     expect(removed).toEqual([]);
     expect(await marketer.send<InfluencerEvent[]>("GET", `/api/influencers/${influencer.id}/events`)).toEqual([]);
   });
+
+  describe("in the influencer's activity", () => {
+    const activityOf = (who: typeof admin, id: string) => who.send<InfluencerActivity[]>("GET", `/api/influencers/${id}/activity`);
+    const said = (entries: InfluencerActivity[]) => entries.map((entry) => entry.summary);
+
+    it("names the event to the people who may open it, and tells anyone else only that there was one", async () => {
+      const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
+      const night = await newEvent("Synthetic movie night");
+      await marketer.send("POST", `/api/events/${night}/influencers`, { influencerId: influencer.id }, 201);
+      await marketer.send("POST", "/api/email-templates/used", { influencerId: influencer.id, subject: "Brunch on Sunday" }, 201);
+      const named = await activityOf(admin, influencer.id);
+      expect(said(named)).toEqual(["Email drafted: Brunch on Sunday", "Tagged on Synthetic movie night"]);
+      expect(await activityOf(marketer, influencer.id)).toEqual(named);
+      // The same entries, with their time and maker.
+      for (const who of [seller, partTimer])
+        expect(await activityOf(who, influencer.id)).toEqual([named[0], { ...named[1], summary: "Tagged on an event" }]);
+      expect(named[1].actorName).toBe("Synthetic Marketer");
+    });
+
+    it("follows the event's name, and stays when the tag is removed and when the event is deleted", async () => {
+      const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
+      const night = await newEvent("Synthetic movie night");
+      const [link] = await marketer.send<EventInfluencer[]>("POST", `/api/events/${night}/influencers`, { influencerId: influencer.id }, 201);
+      await db.update(schema.events).set({ title: "Synthetic film night" }).where(sql`id = ${night}`);
+      const renamed = await activityOf(admin, influencer.id);
+      expect(said(renamed)).toEqual(["Tagged on Synthetic film night"]);
+      await marketer.send("DELETE", `/api/events/${night}/influencers/${link.id}`);
+      expect(await activityOf(admin, influencer.id)).toEqual(renamed);
+      await db.update(schema.events).set({ archivedAt: new Date() }).where(sql`id = ${night}`);
+      expect(await activityOf(admin, influencer.id)).toEqual(renamed);
+    });
+
+    it("passes on no stored text of an entry that has no event", async () => {
+      const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
+      await db.insert(schema.influencerActivity).values({ influencerId: influencer.id, kind: "event", summary: "Tagged on Synthetic secret night", createdBy: ids.marketer });
+      for (const who of [admin, marketer, seller, partTimer])
+        expect(said(await activityOf(who, influencer.id))).toEqual(["Tagged on an event"]);
+    });
+  });
 });
 
 // With no choice of its own, an event shows the Influencers card only

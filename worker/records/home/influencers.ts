@@ -35,7 +35,7 @@ import type { Db, DbLike } from "../../db/client";
 import { eventInfluencers, events, influencerActivity, influencerChannels, influencerPosts, influencers, invoices, leads, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { keyset, stopAt, type Limited, type Page, type PageRequest } from "../core/paging";
-import { findVisibleEvent, visibleEvents } from "../events/events";
+import { findVisibleEvent, opensForActor, visibleEvents } from "../events/events";
 import { ownLeads } from "../leads/leads";
 import { recordNotesText, writeFirstNoteText } from "../notes/record-notes";
 
@@ -270,18 +270,23 @@ export async function setInfluencerArchived(db: Db, actor: Actor, id: string, ar
 // ---- Activity -------------------------------------------------------
 
 // Writes one entry and answers it in the Activity list's shape, actor's name
-// included, so the Email card can show it straight away.
-export async function addInfluencerActivity(tx: DbLike, actor: Actor, influencerId: string, kind: "email" | "event" | "note", summary: string): Promise<InfluencerActivity> {
+// included, so the Email card can show it straight away. A tag's entry is written
+// with the tag (addEventInfluencer).
+export async function addInfluencerActivity(tx: DbLike, actor: Actor, influencerId: string, kind: "email" | "note", summary: string): Promise<InfluencerActivity> {
   const [row] = await tx.insert(influencerActivity)
     .values({ influencerId, kind, summary, createdBy: actor.userId, updatedBy: actor.userId })
     .returning();
   const [who] = await tx.select({ name: users.name }).from(users).where(eq(users.id, actor.userId)).limit(1);
   return activityEntry(row, who?.name ?? null);
 }
-const activityEntry = (entry: typeof influencerActivity.$inferSelect, actorName: string | null): InfluencerActivity => ({
+// What an entry about a tag says: the event's name for a person who may open it, and
+// for anyone else only that there was one.
+const taggedOn = (eventTitle: string | null) => `Tagged on ${eventTitle ?? "an event"}`;
+// An entry about a tag never passes on its stored text.
+const activityEntry = (entry: typeof influencerActivity.$inferSelect, actorName: string | null, eventTitle: string | null = null): InfluencerActivity => ({
   id: entry.id,
   kind: entry.kind,
-  summary: entry.summary,
+  summary: entry.kind === "event" ? taggedOn(eventTitle) : entry.summary,
   actorName,
   at: entry.createdAt.toISOString(),
 });
@@ -290,13 +295,14 @@ const MAX_ACTIVITY = 200;
 export async function listInfluencerActivity(db: DbLike, actor: Actor, id: string): Promise<Limited<InfluencerActivity>> {
   await getInfluencer(db, actor, id);
   const { rows, more } = stopAt(await db
-    .select({ entry: influencerActivity, actorName: users.name })
+    .select({ entry: influencerActivity, actorName: users.name, eventTitle: events.title })
     .from(influencerActivity)
     .leftJoin(users, eq(users.id, influencerActivity.createdBy))
+    .leftJoin(events, and(eq(events.id, influencerActivity.eventId), opensForActor(actor)))
     .where(and(eq(influencerActivity.influencerId, id), live(influencerActivity)))
     .orderBy(desc(influencerActivity.createdAt), desc(influencerActivity.id))
     .limit(MAX_ACTIVITY + 1), MAX_ACTIVITY);
-  return { rows: rows.map(({ entry, actorName }) => activityEntry(entry, actorName)), more };
+  return { rows: rows.map(({ entry, actorName, eventTitle }) => activityEntry(entry, actorName, eventTitle)), more };
 }
 
 // ---- Event links ------------------------------------------------------
@@ -361,7 +367,7 @@ async function findLink(tx: DbLike, eventId: string, linkId: string) {
 export async function addEventInfluencer(db: Db, actor: Actor, eventId: string, input: EventInfluencerInput): Promise<EventInfluencer[]> {
   writes(actor);
   await db.transaction(async (tx) => {
-    const event = await findVisibleEvent(tx, actor, eventId);
+    await findVisibleEvent(tx, actor, eventId);
     const influencer = await findInfluencer(tx, input.influencerId);
     const [taken] = await tx.select({ id: eventInfluencers.id }).from(eventInfluencers)
       .where(and(eq(eventInfluencers.eventId, eventId), eq(eventInfluencers.influencerId, input.influencerId), live(eventInfluencers)));
@@ -370,7 +376,8 @@ export async function addEventInfluencer(db: Db, actor: Actor, eventId: string, 
       .values({ eventId, influencerId: input.influencerId, roles: input.roles ?? [], note: input.note ?? "", createdBy: actor.userId, updatedBy: actor.userId })
       .returning();
     await writeAudit(tx, actor, { entityType: "event_influencer", entityId: row.id, action: "create", before: null, after: linkSnapshot(row) });
-    await addInfluencerActivity(tx, actor, input.influencerId, "event", `Tagged on ${event.title}`);
+    await tx.insert(influencerActivity)
+      .values({ influencerId: input.influencerId, kind: "event", eventId, summary: taggedOn(null), createdBy: actor.userId, updatedBy: actor.userId });
   });
   return listEventInfluencers(db, actor, eventId);
 }

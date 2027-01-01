@@ -262,7 +262,7 @@ export const clears: Record<string, (Link & { also?: string })[]> = {
   // A lead and its event point at each other; deleting one for good leaves
   // the other, with the link cleared.
   events: [{ table: "canva_designs", column: "event_id" }, { table: "marketing_orders", column: "event_id" },
-    { table: "leads", column: "event_id" }],
+    { table: "leads", column: "event_id" }, { table: "influencer_activity", column: "event_id" }],
   leads: [{ table: "events", column: "lead_id" }, { table: "leads", column: "merged_into_lead_id" }],
   tasks: [{ table: "communications", column: "follow_up_task_id" }],
   client_contacts: [{ table: "leads", column: "poc_contact_id" }],

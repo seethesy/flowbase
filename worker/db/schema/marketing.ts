@@ -101,10 +101,15 @@ export const influencerActivity = pgTable(
     ...baseColumns(),
     influencerId: uuid("influencer_id").notNull().references(() => influencers.id),
     kind: text("kind", { enum: influencerActivityKinds }).notNull(),
+    // The event of an entry about a tag; empty when it isn't known or was deleted for
+    // good. Its name is read from the event, for the people who may open it, and never
+    // stands in `summary`.
+    eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
     summary: text("summary").notNull(),
   },
   (table) => [
     index("influencer_activity_influencer_idx").on(table.influencerId, table.createdAt),
+    index("influencer_activity_event_idx").on(table.eventId),
     oneOf("influencer_activity_kind_check", table.kind, influencerActivityKinds),
   ],
 ).enableRLS();

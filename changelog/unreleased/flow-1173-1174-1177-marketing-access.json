@@ -19,5 +19,12 @@
     "area": "Marketing",
     "link": "/marketing/orders",
     "keys": ["FLOW-1174"]
+  },
+  {
+    "kind": "Improved",
+    "text": "An influencer's Activity names the event of a tag, by its present name, to the people who can open that event.",
+    "area": "Marketing",
+    "link": "/marketing/influencers",
+    "keys": ["FLOW-1177"]
   }
 ]
