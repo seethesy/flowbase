@@ -41,8 +41,8 @@ const roles: Record<Who, Role> = {
   server: "staff",
   gone: "kitchen_staff",
 };
-const as = (who: Who) => {
-  const actor: Actor = { userId: people[who], role: roles[who], employmentType: "full_time" };
+const as = (who: Who, role: Role = roles[who]) => {
+  const actor: Actor = { userId: people[who], role, employmentType: "full_time" };
   // The stored permissions matrix applies, so a test can change a role's levels.
   const app = createApp({ withDb, resolveActor: async () => actor, loadPolicy: true, isolateCaches: false });
   return async <T>(method: string, path: string, body?: unknown, status = 200) => {
@@ -56,6 +56,8 @@ const as = (who: Who) => {
   };
 };
 const admin = as("admin");
+// Changes what a role may do.
+const engineer = as("admin", "software_engineer");
 
 const tables = sql`truncate table marketing_orders, kitchen_menu_lines, kitchen_menus, recipes, audit_log, notes_docs, event_salespeople, events, users cascade`;
 beforeAll(async () => {
@@ -251,7 +253,7 @@ describe("Kitchen › Overview", () => {
     const { rib, tart, event } = await notedDishes();
     await db.insert(schema.beos).values({ eventId: event.id, document: beoDocument(rib.id, tart.id) });
     const matrix: Matrix = { ...defaultMatrix, kitchen_staff: { ...defaultMatrix.kitchen_staff, events: "read", beos: "none" } };
-    await admin("PUT", "/api/permissions", { matrix });
+    await engineer("PUT", "/api/permissions", { matrix });
     try {
       const cook = as("cook");
       await cook("GET", `/api/events/${event.id}/beo`, undefined, 403);
@@ -261,7 +263,7 @@ describe("Kitchen › Overview", () => {
       expect(page.kitchenNotes.map((note) => note.note)).toEqual(["Fire at 7", "Plate at 9"]);
       expect(JSON.stringify(page)).not.toContain("Synthetic doors open");
     } finally {
-      await admin("PUT", "/api/permissions", { matrix: defaultMatrix });
+      await engineer("PUT", "/api/permissions", { matrix: defaultMatrix });
     }
   });
 

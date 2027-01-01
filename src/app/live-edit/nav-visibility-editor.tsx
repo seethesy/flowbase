@@ -18,7 +18,7 @@ import { usePermissions } from "../permissions";
 import { useEditorFits } from "./editor-width";
 
 // Who sees each sidebar heading and tab: the reach rules that the
-// Settings grid and the live-edit "Who sees this" popover share. Admin
+// Navigation page and the live-edit "Who sees this" popover share. Admin
 // configuration chrome, so its wording isn't wrapped in <T> (like the live-edit
 // chrome in src/app).
 
@@ -57,8 +57,9 @@ const sameHidden = (a: NavHidden, b: NavHidden) =>
   JSON.stringify(normalizeNavHidden(a)) === JSON.stringify(normalizeNavHidden(b));
 
 // The live-edit "Who sees this" button and popover beside a sidebar heading or
-// a tab (req. 3). Changes stay pending until the live-edit Save. Developer has
-// none: only a Software Engineer sees it.
+// a tab. Changes stay pending until the live-edit Save. Only a Software Engineer
+// chooses who sees what (navigation.manage), and Developer has none: nobody else
+// sees it.
 export function NavWhoSees({ group, tab }: { group: NavGroup; tab?: NavTab }) {
   const live = useLiveEdit();
   const { can } = usePermissions();
@@ -74,7 +75,7 @@ export function NavWhoSees({ group, tab }: { group: NavGroup; tab?: NavTab }) {
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [open]);
-  if (group.fixed || !live.editing || live.previewRole || !can("users.manage")) return null;
+  if (group.fixed || !live.editing || live.previewRole || !can("navigation.manage")) return null;
   const name = tab ? `${group.name} › ${tab.name}` : group.name;
   return (
     <span className="nav-who-sees" ref={wrap}>

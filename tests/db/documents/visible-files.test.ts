@@ -168,7 +168,7 @@ describe("the files each role sees", () => {
       .toEqual([5, 3, 2]);
   });
 
-  // Who a page is shown to (Company settings › Navigation) closes Bar Inventory's
+  // Who a page is shown to (Developer › Navigation) closes Bar Inventory's
   // photos with it, in every list and one by one. Inventory's stay with the area.
   it.each<[string, string[], string | null]>([
     ["its tab", ["inventory.bar"], null],

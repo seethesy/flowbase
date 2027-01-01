@@ -24,18 +24,20 @@ vi.mock("../../src/components/shared", async (original) => ({
   PageHeader: ({ title, subtitle }: { title: ReactNode; subtitle: ReactNode }) => <header><h1>{title}</h1><p>{subtitle}</p></header>,
 }));
 const stub = (name: string) => () => <p>{name} page</p>;
-vi.mock("../../src/features/settings/tabs/company", () => ({ CompanyTab: stub("Company") }));
+vi.mock("../../src/features/settings/tabs/company", () => ({ CompanyProfileTab: stub("Company"), DefaultsTab: stub("Defaults"), TextMessagesTab: stub("Text Messages") }));
 vi.mock("../../src/features/settings/tabs/my-settings", () => ({ MySettingsPage: stub("My settings") }));
 vi.mock("../../src/features/settings/tabs/my-profile", () => ({ MyProfile: stub("My profile") }));
 vi.mock("../../src/features/settings/tabs/my-templates", () => ({ MyTemplates: stub("My templates") }));
-vi.mock("../../src/features/settings/tabs/staff", () => ({ StaffTab: stub("Staff") }));
+vi.mock("../../src/features/settings/tabs/staff", () => ({ StaffTab: stub("Staff"), useAddPeople: () => ({ buttons: null, form: null }) }));
 vi.mock("../../src/features/settings/tabs/records", () => ({
   EventsSettingsTab: stub("Events"), ImportsTab: stub("Imports"), InventorySettingsTab: stub("Inventory"), ListsTab: stub("Lists"),
 }));
+vi.mock("../../src/features/settings/tabs/compensation", () => ({ CompensationTab: stub("Compensation") }));
 vi.mock("../../src/features/settings/tabs/history", () => ({ HistoryTab: stub("History") }));
 vi.mock("../../src/features/settings/tabs/templates", () => ({ TemplatesTab: stub("Templates") }));
 vi.mock("../../src/features/settings/tabs/navigation", () => ({ NavigationTab: stub("Navigation") }));
 vi.mock("../../src/features/settings/tabs/connections", () => ({ ConnectionsTab: stub("Connections") }));
+vi.mock("../../src/features/settings/tabs/roles-access", () => ({ RolesAccessTab: stub("Roles and access") }));
 vi.mock("../../src/features/settings/tabs/app-analytics", () => ({ AppAnalyticsTab: stub("App Analytics") }));
 const { SettingsPage } = await import("../../src/features/settings/settings");
 const { CompanySettingsPage } = await import("../../src/features/settings/company-settings");
@@ -124,9 +126,12 @@ describe("Settings", () => {
 
 describe("Company settings", () => {
   it.each([
-    ["/settings?view=templates", "/company-settings/templates", "Templates page"],
-    ["/settings?view=events&tab=automatic-tasks", "/company-settings/events?tab=automatic-tasks", "Events page"],
-    ["/settings?view=records&card=locations", "/company-settings/inventory", "Inventory page"],
+    ["/settings?view=templates", "/company-settings/company?tab=templates", "Templates page"],
+    ["/company-settings/templates", "/company-settings/company?tab=templates", "Templates page"],
+    ["/settings?view=events&tab=automatic-tasks", "/company-settings/setup?tab=events&section=automatic-tasks", "Events page"],
+    ["/settings?view=records&card=locations", "/company-settings/setup?tab=inventory", "Inventory page"],
+    ["/company-settings/lists", "/company-settings/setup?tab=lists", "Lists page"],
+    ["/company-settings/compensation", "/company-settings/setup?tab=compensation", "Compensation page"],
   ])("the old address %s opens %s", (from, to, page) => {
     open(from, "admin");
     expect(address()).toBe(to);
@@ -136,10 +141,11 @@ describe("Company settings", () => {
   it("opens the first tab a person has when the address names none", () => {
     const { unmount } = open("/company-settings", "admin");
     expect(address()).toBe("/company-settings/company");
-    expect(screen.getByRole("heading", { name: "Business Settings" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Company" })).toBeTruthy();
     unmount();
     open("/company-settings/nothing-here", "sales_manager");
-    expect(address()).toBe("/company-settings/templates");
+    expect(address()).toBe("/company-settings/company");
+    expect(screen.getByText("Templates page")).toBeTruthy();
   });
 
   it.each([
@@ -154,7 +160,7 @@ describe("Company settings", () => {
   // A salesperson may change the influencers' company templates by default.
   it.each(["admin", "sales_manager", "salesperson", "marketing"] as const)("Templates stays for %s, who keeps company templates", (as) => {
     open("/company-settings/templates", as);
-    expect(address()).toBe("/company-settings/templates");
+    expect(address()).toBe("/company-settings/company?tab=templates");
     expect(screen.getByText("Templates page")).toBeTruthy();
   });
 
@@ -175,10 +181,54 @@ describe("Company settings", () => {
     expect(address()).toBe("/settings");
   });
 
-  it("shows no access on a tab the person doesn't have", () => {
-    open("/company-settings/staff", "sales_manager");
+  it.each(["staff", "history", "setup", "setup?tab=lists", "company?tab=defaults"])("shows a Sales Manager no access on %s", (path) => {
+    open(`/company-settings/${path}`, "sales_manager");
     expect(screen.getByText("You don't have access to this part of Company Settings.")).toBeTruthy();
-    expect(screen.queryByText("Staff page")).toBeNull();
+    expect(screen.queryByText(/ page$/)).toBeNull();
+  });
+
+  const subTabs = () => screen.queryAllByRole("tab").map((tab) => tab.textContent);
+  const openTab = () => screen.getByRole("tab", { selected: true }).textContent;
+
+  it("shows an Admin Company's and Setup's sub-tabs, each at its own address", () => {
+    const { unmount } = open("/company-settings/company", "admin");
+    expect(subTabs()).toEqual(["Company", "Defaults", "Text Messages", "Templates"]);
+    expect(openTab()).toBe("Company");
+    fireEvent.click(screen.getByRole("tab", { name: "Text Messages" }));
+    expect(address()).toBe("/company-settings/company?tab=sms");
+    expect(screen.getByText("Text Messages page")).toBeTruthy();
+    unmount();
+    const setup = open("/company-settings/setup", "admin");
+    expect(subTabs()).toEqual(["Lists", "Events", "Inventory", "Compensation"]);
+    expect(screen.getByRole("heading", { name: "Setup" })).toBeTruthy();
+    expect(screen.getByText("Lists page")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Events" }));
+    expect(address()).toBe("/company-settings/setup?tab=events");
+    setup.unmount();
+    for (const view of ["staff", "history"]) {
+      const page = open(`/company-settings/${view}`, "admin");
+      expect(subTabs(), view).toEqual([]);
+      page.unmount();
+    }
+  });
+
+  it("leaves another sub-tab's section and keeps the other parameters", () => {
+    open("/company-settings/setup?tab=events&section=automatic-tasks&from=help", "admin");
+    expect(openTab()).toBe("Events");
+    fireEvent.click(screen.getByRole("tab", { name: "Inventory" }));
+    expect(address()).toBe("/company-settings/setup?tab=inventory&from=help");
+  });
+
+  it("draws no row of sub-tabs for one page alone", () => {
+    const { unmount } = open("/company-settings/company", "sales_manager");
+    expect(screen.getByText("Templates page")).toBeTruthy();
+    expect(subTabs()).toEqual([]);
+    unmount();
+    // Staff Pay without the settings: Compensation is the only page of Setup.
+    setPolicyMatrix({ ...defaultMatrix, sales_manager: { ...defaultMatrix.sales_manager, staff_pay: "read" } });
+    open("/company-settings/setup", "sales_manager");
+    expect(screen.getByText("Compensation page")).toBeTruthy();
+    expect(subTabs()).toEqual([]);
   });
 });
 
@@ -189,6 +239,12 @@ describe("Developer", () => {
     ["/settings?view=connections&tab=usage", "/developer/connections?tab=usage", "Connections page"],
     ["/company-settings/analytics", "/developer/analytics", "App Analytics page"],
     ["/settings?view=analytics", "/developer/analytics", "App Analytics page"],
+    ["/company-settings/staff?tab=roles", "/developer/roles", "Roles and access page"],
+    ["/settings?view=staff&tab=roles", "/developer/roles", "Roles and access page"],
+    ["/company-settings/imports", "/developer/imports", "Imports page"],
+    ["/settings?view=records&card=imports", "/developer/imports", "Imports page"],
+    ["/company-settings/navigation", "/developer/navigation", "Navigation page"],
+    ["/company-settings/staff?tab=navigation", "/developer/navigation", "Navigation page"],
   ] as const;
 
   it.each(old)("the old address %s opens %s for a Software Engineer", (from, to, page) => {
@@ -197,16 +253,19 @@ describe("Developer", () => {
     expect(screen.getByText(page)).toBeTruthy();
   });
 
-  it.each(old)("the old address %s shows an Admin no access", (from, to, page) => {
-    open(from, "admin");
-    expect(address()).toBe(to);
-    expect(screen.getByText("You don't have access to Developer.")).toBeTruthy();
-    expect(screen.queryByText(page)).toBeNull();
+  it.each(old)("the old address %s shows an Admin and a Sales Manager no access", (from, to, page) => {
+    for (const as of ["admin", "sales_manager"] as const) {
+      const { unmount } = open(from, as);
+      expect(address()).toBe(to);
+      expect(screen.getByText("You don't have access to Developer.")).toBeTruthy();
+      expect(screen.queryByText(page)).toBeNull();
+      unmount();
+    }
   });
 
   it("opens its first tab when the address names none, and shows anyone else no access", () => {
     const { unmount } = open("/developer", "software_engineer");
-    expect(address()).toBe("/developer/analytics");
+    expect(address()).toBe("/developer/roles");
     unmount();
     open("/developer/nothing-here", "software_engineer").unmount();
     open("/developer", "technical");

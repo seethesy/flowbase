@@ -91,10 +91,12 @@ const expected: Record<Action, string> = {
   "order_lists.approve": "10000000",
   "order_lists.write": "10001000",
   "users.manage": "10000000",
-  "imports.run": "10000000",
+  "imports.run": "E0000000",
   "help.manage": "10000000",
   "usage.analytics": "E0000000",
   "developer.read": "E0000000",
+  "roles.manage": "E0000000",
+  "navigation.manage": "E0000000",
   "analytics.targets": "10000000",
   "inventory.sections": "10000000",
   "inventory.write": "11101000",
@@ -129,7 +131,7 @@ it("gives every Admin both live-edit permissions", () => {
   expect(can(actor("admin"), "copy.edit")).toBe(true);
   expect(can(actor("admin"), "layout.edit")).toBe(true);
 });
-it("lets a Software Engineer do everything an Admin can, and the two actions that are theirs alone", () => {
+it("lets a Software Engineer do everything an Admin can, and the actions that are theirs alone", () => {
   for (const action of actions.filter((each) => can(actor("admin"), each)))
     expect(can(actor("software_engineer"), action), action).toBe(true);
   const alone = actions.filter((action) => roles.filter((role) => can(actor(role), action)).join() === "software_engineer");

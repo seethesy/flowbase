@@ -186,7 +186,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     refreshNow();
   }, [view, refreshNow]);
 
-  const lockedHint = useCopy("structured-beo.locked.label", "Locked text · edited only in Company Settings › Templates");
+  const lockedHint = useCopy("structured-beo.locked.label", "Locked text · edited only in Company Settings › Company › Templates");
   const context = useMemo(() => data && { ...data.context, template: (document && templates[document.templateVersionId]) ?? data.context.template }, [data, document, templates]);
   const input = useMemo(() => (context && document ? renderInputOf(context, document, pictures) : null), [context, document, pictures]);
   const model = useMemo(() => (preview && input ? buildProposalModel(input) : null), [preview, input]);
@@ -841,7 +841,7 @@ function FoodReadyBy({ eventId, time, editable, onSaved, onError }: {
   );
 }
 
-// The locked header text (edited only in Company settings › Templates): a card with
+// The locked header text (edited only in Company settings › Company › Templates): a card with
 // the Locked text chip, the hint as its tooltip.
 function LockedHeader({ blocks, document, values, pictures, hint }: { blocks: TemplateBlock[]; document: StructuredDocument; values: Partial<Record<string, string>>; pictures: Record<string, string>; hint: string }) {
   const locked = blocks.filter((block) => block.kind === "locked");

@@ -70,7 +70,7 @@ test("drawers say nothing about simulated changes and the footer nothing about s
   await expect(page.locator("#main-content")).not.toContainText(/FLOW-\d/);
 });
 
-test("the notice is one line, Got it is remembered for the person, and Settings keeps the full text", async ({ page, browser }) => {
+test("the notice is one line, Got it is remembered for the person, and Time Tracking keeps the full text", async ({ page, browser }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/");
   // One line at 1280, with More for the full text.
@@ -115,8 +115,8 @@ test("the notice is one line, Got it is remembered for the person, and Settings 
   await expect(notice(other)).toHaveCount(0);
   await otherContext.close();
 
-  // Company settings › Staff still explains time tracking in full.
-  await page.goto("/#/company-settings/staff");
+  // The Time Tracking page still explains it in full, under its report.
+  await page.goto("/#/sales/time-tracking");
   await expect(page.locator("#main-content")).toContainText("Only time inside Flowbase counts: time stops when this tab is hidden");
   // So does the Help page, with what usage analytics counts.
   await page.goto("/#/help");

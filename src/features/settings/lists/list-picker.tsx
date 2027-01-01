@@ -10,7 +10,7 @@ import { listName, searchLists, sectionOf, type ListChoice, type ListSection } f
 const SectionName = ({ section }: { section: ListSection }) =>
   <T id={`settings.list-sections.${section.id}`}>{section.name}</T>;
 
-// Company settings › Lists' picker: the chosen list as a chip with its section
+// Company settings › Setup › Lists' picker: the chosen list as a chip with its section
 // beside it. Pressed, it opens a panel with a search box and every list as a
 // chip with its number of values, under its section. The search box keeps
 // focus: the arrow keys move between the chips, Enter chooses, Escape closes.

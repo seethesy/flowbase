@@ -149,7 +149,7 @@ function ApproveDialog({ payroll: { view, people, notReady }, onClose, onApprove
     {missing && <div className="pay-ready" data-testid="missing-rates">
       <strong><T id="compensation.payroll.missing-rates">Set these pay rates first</T></strong>
       <ul className="pay-list">{notReady.missingRates.map((name) => <li key={name}>{name}</li>)}</ul>
-      <Link to={companySettingsLink("compensation")}><T id="compensation.payroll.open-rates">Open Company Settings › Compensation</T></Link>
+      <Link to={companySettingsLink("compensation")}><T id="compensation.payroll.open-rates">Open Company Settings › Setup › Compensation</T></Link>
     </div>}
     {left.length > 0 && <div className="pay-ready">
       <strong><T id="compensation.payroll.left-out">These hours aren't ready</T></strong>

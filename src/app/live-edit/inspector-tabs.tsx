@@ -144,7 +144,7 @@ export function VisibleToChecks({
       })}
       {hiddenFrom.length > 0 && <p className="layout-inspector-hint">{`Hidden from ${hiddenFrom.map(roleLabel).join(", ")}.`}</p>}
       <p className="muted layout-inspector-hint layout-not-security">
-        Not a security setting: it only hides this from a role's screen. What a role may read and change is set in Roles and permissions.
+        Not a security setting: it only hides this from a role's screen. What a role may read and change is set in Roles & Access.
       </p>
     </fieldset>
   );

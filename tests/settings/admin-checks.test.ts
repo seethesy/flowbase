@@ -82,7 +82,7 @@ describe("every place that asks for an Admin", () => {
         pullList: managesPullList(actor), retries: mayRetryPreparationStep(actor), readiness: mayRespondToReadiness(actor, other),
         documentType: canChangeProtectedDocumentType(actor), signs: sendsForSignature(actor),
         note: mayEditNote(actor, []), noteAccess: mayChangeNoteAccess(actor),
-        navigation: adminAlwaysSees(role, "company-settings.navigation"),
+        navigation: adminAlwaysSees(role, "company-settings"),
         managesTasks: (taskManagerRoles as readonly string[]).includes(role),
         schedules: (SCHEDULE_EDITOR_ROLES as readonly string[]).includes(role),
       };

@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
-// Company settings › Lists' picker: the field naming the chosen list, and the
+// Company settings › Setup › Lists' picker: the field naming the chosen list, and the
 // panel it opens.
 export const listField = (page: Page) => page.getByRole("button", { name: /^List / });
 export const listPanel = (page: Page) => page.getByRole("dialog", { name: "Search Lists" });

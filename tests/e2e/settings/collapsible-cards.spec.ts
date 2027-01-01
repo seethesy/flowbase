@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../auth-fixture";
 import { cancelEditing, startEditing, phoneToggle } from "../live-edit";
+import { openAs } from "../notes-card";
 
 // Every Settings card with a title bar has a fold arrow at its top right.
 // Settings cards start open; a fold is remembered on this device.
@@ -7,26 +8,26 @@ import { cancelEditing, startEditing, phoneToggle } from "../live-edit";
 const card = (page: Page, title: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name: title, exact: true }) });
 
-test("every Settings card folds to its title bar and back, by mouse and keyboard", async ({ page }) => {
+test("every Settings card folds to its title bar and back, by mouse and keyboard", async ({ page, browser }) => {
   for (const [path, titles] of [
-    // Company and Staff cards are on sub-tabs.
     ["/company-settings/company", ["Company Profile"]],
     ["/settings", ["My Notifications"]],
-    ["/company-settings/company?tab=defaults", ["Defaults"]],
-    ["/company-settings/company?tab=sms", ["SMS Settings"]],
-    ["/company-settings/staff", ["Invite a User", "Staff Access", "Time Tracking"]],
-    ["/company-settings/staff?tab=roles", ["Roles", "Areas"]],
-    // Records' cards on their new tabs.
-    ["/company-settings/lists", ["Lists"]],
-    ["/company-settings/events", ["Fields"]],
-    ["/company-settings/inventory", ["Per-Guest Ratio Defaults", "Categories and Types", "Locations"]],
-    ["/company-settings/imports", ["Imports"]],
-    ["/company-settings/history", ["Deleted Records", "Archived Roles", "Recent Changes"]],
+    ["/company-settings/company?tab=defaults", ["Tasks", "Rentals", "Readiness Checks"]],
+    ["/company-settings/company?tab=sms", ["Urgent Notifications By Text"]],
+    ["/company-settings/setup?tab=lists", ["Lists"]],
+    ["/company-settings/setup?tab=events", ["Fields"]],
+    ["/company-settings/setup?tab=inventory", ["Per-Guest Ratio Defaults", "Categories and Types", "Locations"]],
+    ["/company-settings/history", ["Deleted Records", "Recent Changes"]],
   ] as const) {
     await page.goto(`/#${path}`);
     for (const title of titles)
       await expect(card(page, title).getByRole("button", { name: `Fold ${title}` })).toHaveAttribute("aria-expanded", "true");
   }
+  // The Developer pages' cards, which only a Software Engineer opens.
+  const engineer = await openAs(browser, "software_engineer");
+  await engineer.goto("/#/developer/imports");
+  await expect(card(engineer, "Imports").getByRole("button", { name: "Fold Imports" })).toHaveAttribute("aria-expanded", "true");
+  await engineer.context().close();
   await page.goto("/#/company-settings/company");
 
   const company = card(page, "Company Profile");
@@ -50,15 +51,15 @@ test("every Settings card folds to its title bar and back, by mouse and keyboard
 });
 
 test("a folded card keeps its live-edit chrome", async ({ page }) => {
-  await page.goto("/#/company-settings/staff");
-  await card(page, "Invite a User").getByRole("button", { name: "Fold Invite a User" }).click();
+  await page.goto("/#/company-settings/history");
+  await card(page, "Recent Changes").getByRole("button", { name: "Fold Recent Changes" }).click();
   await startEditing(page);
-  await expect(await phoneToggle(page, "Invite a User")).toBeVisible();
-  await page.getByRole("toolbar", { name: "Invite a User Tools" }).getByRole("button", { name: "Delete Invite a User", exact: true }).click();
-  await page.getByRole("dialog", { name: "Delete Invite a User?", exact: true }).getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(card(page, "Invite a User")).toHaveCount(0);
+  await expect(await phoneToggle(page, "Recent Changes")).toBeVisible();
+  await page.getByRole("toolbar", { name: "Recent Changes Tools" }).getByRole("button", { name: "Delete Recent Changes", exact: true }).click();
+  await page.getByRole("dialog", { name: "Delete Recent Changes?", exact: true }).getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(card(page, "Recent Changes")).toHaveCount(0);
   await cancelEditing(page);
-  await expect(card(page, "Invite a User")).toHaveCount(1);
+  await expect(card(page, "Recent Changes")).toHaveCount(1);
 });
 
 test("Collapse persists on Company settings and a manual fold updates the toggle", async ({ page }) => {

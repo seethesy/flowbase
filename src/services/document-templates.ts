@@ -9,7 +9,7 @@ import {
 } from "../../shared/document-template";
 import { at, request, requestOrNone } from "./core";
 
-// Company settings › Templates: the Admin's structured proposal and BEO
+// Company settings › Company › Templates: the Admin's structured proposal and BEO
 // templates; Settings › My Templates: a person's own proposal templates.
 export const documentTemplatesApi = {
   list: () => request(templateSummarySchema.array(), "/api/document-templates"),

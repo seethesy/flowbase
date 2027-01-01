@@ -63,7 +63,7 @@ function invoiceEvents(actor: Actor): SQL | undefined {
 
 // A photo uploaded straight to a gallery follows that gallery's area; any other
 // loose file is everyone's who reads files. Inventory and Bar Inventory share an
-// area, and what separates them is who the page is shown to (Company settings ›
+// area, and what separates them is who the page is shown to (Developer ›
 // Navigation), so Bar Inventory's photos are closed to a role its page is.
 const galleryPages: Partial<Record<PhotoArea, { heading: string; tab: string }>> = { bar: { heading: "inventory", tab: "bar" } };
 const closingRow = (actor: Actor, area: PhotoArea) => {

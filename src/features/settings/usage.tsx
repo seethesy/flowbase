@@ -73,7 +73,7 @@ export function UsagePage() {
           <Button shortcut="save" type="submit" disabled={save.busy}><T id="usage.usage-page.save-limits">Save Limits</T></Button>
         </div>
       </form>
-      <p className="settings-hint"><T id="usage.usage-page.sms-uses-the-monthly-cap">SMS uses the monthly cap in Company Settings → Company → SMS.</T></p>
+      <p className="settings-hint"><T id="usage.usage-page.sms-uses-the-monthly-cap">SMS uses the Monthly Text Limit on the SMS Outbox tab.</T></p>
     </Section></Block>}
   </PageGrid>;
 }

@@ -6,7 +6,7 @@ import { openCategoriesKey } from "../../src/features/settings/lists/open-catego
 import { queryClient } from "../../src/app/queryClient";
 import { skillsApi } from "../../src/services/skills";
 
-// Company settings › Lists › Skills. Invented names only.
+// Company settings › Setup › Lists › Skills. Invented names only.
 const viewer = vi.hoisted(() => ({ userId: "u1" }));
 vi.mock("../../src/app/permissions", () => ({ usePermissions: () => ({ actor: { userId: viewer.userId, role: "admin" }, can: () => true }) }));
 

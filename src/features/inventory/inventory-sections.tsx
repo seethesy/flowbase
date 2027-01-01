@@ -27,7 +27,7 @@ import "./inventory.css";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T, LabelT } from "../../app/copy";
 
-// Company settings › Records › Locations (a card):
+// Company settings › Setup › Inventory › Locations (a card):
 // where stock lives, and the kitchen's storage areas. Admin adds,
 // renames, reorders and archives them; a location that still holds stock can't
 // be archived.
@@ -84,8 +84,8 @@ export function LocationsCard() {
     } },
   ];
   return (
-    <Section title={<T id="inventory-sections.locations-page.locations">Locations</T>} collapsible>
-      <LayoutRow rowKey="locations.hint"><p className="settings-hint"><T id="inventory-sections.locations-page.where-stock-lives-vendor-holds">Where stock lives. Vendor holds sub-rented items; the kitchen keeps ingredients in its own storage.</T></p></LayoutRow>
+    <Section title={<T id="inventory-sections.locations-page.locations">Locations</T>} collapsible
+      hint={<T id="inventory-sections.locations-page.where-stock-lives-vendor-holds">Where stock lives. Vendor holds sub-rented items; the kitchen keeps ingredients in its own storage.</T>}>
       <ErrorText message={error} />
       {!archived && (
         <Allowed action="inventory.sections">

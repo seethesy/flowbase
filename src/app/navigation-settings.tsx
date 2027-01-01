@@ -29,28 +29,28 @@ import { FoldGroup } from "../components/shared/fold-group";
 import { usePhone } from "../components/shared/use-phone";
 import { Button } from "../components/ui/button";
 import { Dropdown } from "../components/ui/Dropdown";
-import { RoundCheck } from "../components/ui/round-check";
 import { request } from "../services/core";
 import { roleLabel } from "../services/users";
 import { COPY_QUERY_KEY, copyApi, useLiveEdit } from "./copy";
 import { saveNavLayout } from "./live-edit/nav-editor";
 import { headingBlocked, keyOf, saveNavHidden, tabBlocked, withCell } from "./live-edit/nav-visibility-editor";
+import { NavVisibleTo } from "./nav-visible-to";
 import { defaultGroupIcon, navIconList, navIcons } from "./nav-icons";
 import { developerGroup, navigationGroups, navKey, savedNavigationLayout, secondaryPages, setNavLayout, useNavigationVersion, type NavGroup, type NavTab } from "./navigation";
 import { usePermissions } from "./permissions";
 import { showSaved } from "./saved-value";
 
-// Company settings › Navigation, where an Admin arranges the sidebar (it
+// Developer › Navigation, where a Software Engineer arranges the sidebar (it
 // replaces the editor's Menu panel, now the sidebar is hidden while
 // editing). A tree of headings and their tabs: drag (or the arrow
 // buttons and "Heading") to reorder tabs and move them under another heading,
 // drag headings into order; rename (blank = the default name), hide or show,
-// choose who sees each (the roles of the Visibility tab) and its
+// choose who sees each, and each page without a tab, and its
 // icon (nav-icons.ts). A preview of the sidebar sits beside it. Save writes
 // the same documents the Menu panel did: the arrangement, the
-// built-in names' wording and who sees what. Settings, the Dashboard, Company
-// settings and its Navigation tab can't be hidden from Admin. Admin configuration chrome: its wording isn't wrapped
-// in <T> (like roles-permissions.tsx).
+// built-in names' wording and who sees what. Settings, the Dashboard and Company
+// settings can't be hidden from Admin, and Developer isn't listed. Configuration
+// chrome: its wording isn't wrapped in <T> (like roles-permissions.tsx).
 // Hidden means one thing, the role lists live edit's "Who sees
 // this" eye sets: Hide hides it from every role, Show shows it to every role,
 // and each row says who sees it. Rows refresh when either setting changes
@@ -131,10 +131,11 @@ export function seenByRoles(nav: NavGroup, navTab: NavTab | undefined, hidden: N
   return { key, roles, some };
 }
 
+const seenText = (off: boolean, roles: string[]) => (off ? "Hidden for everyone" : `Visible to ${roles.map(roleLabel).join(", ")}`);
+
 export function NavigationSettings() {
   useNavigationVersion();
   const live = useLiveEdit();
-  const { can } = usePermissions();
   const client = useQueryClient();
   const [draft, setDraft] = useState<Draft>(savedDraft);
   const [base, setBase] = useState<Draft>(savedDraft);
@@ -157,9 +158,7 @@ export function NavigationSettings() {
     setLoaded(savedStamp());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Only when what is saved changes.
   }, [latest]);
-  if (!live.canEditLayout) return <p className="muted">Only an Admin who can edit pages arranges the navigation.</p>;
   const groups = draft.groups;
-  const canChooseRoles = can("users.manage");
   const unlisted = groups.flatMap((group) => group.tabs.filter((tab) => !listed(tab)).map((tab) => ({ group, tab })));
 
   // ---- names --------------------------------------------------------------------
@@ -308,13 +307,16 @@ export function NavigationSettings() {
     tabs: group.tabs.map((tab) => codeTab(group.id, tab) ? { ...codeTab(group.id, tab)!, ...(tab.from ? { home: tab.from } : {}) } : { copyId: tab.id, name: tabName(group, tab), to: "" }),
     ...(group.custom ? { custom: true } : {}),
   });
-  // Whether Admin always sees it: the Dashboard with its tabs, the Company
-  // settings heading and its Navigation tab, wherever that tab sits.
+  // Whether Admin always sees it: the Dashboard with its tabs, and the Company
+  // Settings heading.
   const adminSees = (group: MergedGroup, tab?: MergedTab) =>
     required(group) || adminAlwaysSees("admin", tab ? homeKey(group.id, tab) : group.id);
+  // A tab's entry in its heading; a page without a tab has only its code entry.
+  const navTabOf = (nav: NavGroup, group: MergedGroup, tab: MergedTab | undefined): NavTab | undefined =>
+    tab && (nav.tabs[group.tabs.indexOf(tab)] ?? codeTab(group.id, tab));
   const seenBy = (group: MergedGroup, tab: MergedTab | undefined, hidden: NavHidden) => {
     const nav = navGroupOf(group);
-    return seenByRoles(nav, tab ? nav.tabs[group.tabs.indexOf(tab)] : undefined, hidden, adminSees(group, tab));
+    return seenByRoles(nav, navTabOf(nav, group, tab), hidden, adminSees(group, tab));
   };
   const hiddenForEveryone = (group: MergedGroup, tab?: MergedTab) =>
     Boolean(tab ? tab.removed : group.removed) || seenBy(group, tab, draft.hidden).roles.length === 0;
@@ -456,7 +458,35 @@ export function NavigationSettings() {
     }
   };
 
-  // ---- one heading or tab ---------------------------------------------------------------
+  // ---- one heading, tab or page -----------------------------------------------------------
+  const visibleTo = (group: MergedGroup, tab: MergedTab | undefined, label: string) => {
+    const nav = navGroupOf(group);
+    return <NavVisibleTo label={label} group={nav} tab={navTabOf(nav, group, tab)} adminSees={adminSees(group, tab)} hidden={draft.hidden}
+      onChange={(change) => update((current) => ({ ...current, hidden: change(current.hidden) }))} />;
+  };
+  // A page of a heading that has no tab: who sees its name in search and the
+  // breadcrumb.
+  const pageRow = (group: MergedGroup, page: { id: string; name: string }) => {
+    const tab = pageTab(page.id);
+    const label = `${groupName(group)} › ${page.name}`;
+    const id = `${group.id}|page:${page.id}`;
+    const seen = seenBy(group, tab, draft.hidden);
+    const off = hiddenForEveryone(group, tab);
+    return (
+      <li key={page.id} className={`nav-settings-row${off ? " is-hidden" : ""}`}>
+        <span className="nav-settings-page-name">{page.name}</span>
+        <small className="muted">No tab</small>
+        <Button variant="ghost" aria-label={`Visible to: ${label}`} aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
+          <Users size={14} aria-hidden="true" /> Visible to
+        </Button>
+        <Button variant="ghost" aria-label={`${off ? "Show" : "Hide"} ${label}`} title={off ? "Show it to every role" : "Hide it from every role"} onClick={() => setShown(group, tab, off)}>
+          {off ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />} {off ? "Show" : "Hide"}
+        </Button>
+        {(off || seen.some) && <small className="nav-settings-seen muted">{seenText(off, seen.roles)}</small>}
+        {open === id && visibleTo(group, tab, label)}
+      </li>
+    );
+  };
   const row = (group: MergedGroup, tab: MergedTab | undefined, index: number, count: number) => {
     const name = tab ? tabName(group, tab) : groupName(group);
     const label = tab ? `${groupName(group)} › ${name}` : name;
@@ -466,8 +496,6 @@ export function NavigationSettings() {
     const locked = required(group) ? !tab || index === 0 : adminSees(group, tab);
     const icon = (tab ? tab.icon : group.icon) as NavIconName | undefined;
     const Icon = icon ? navIcons[icon].icon : tab ? null : navIcons[defaultGroupIcon(group.id)].icon;
-    const nav = navGroupOf(group);
-    const navTab: NavTab | undefined = tab ? nav.tabs[group.tabs.indexOf(tab)] : undefined;
     const lastVisibleTab = Boolean(tab && group.custom && !group.tabs.some((each) => each !== tab && !hiddenForEveryone(group, each)));
     // A heading of the Admin's own keeps at least one tab.
     const lastTab = Boolean(tab && group.custom && !group.removed && !group.tabs.some((each) => each !== tab && !each.removed));
@@ -520,27 +548,23 @@ export function NavigationSettings() {
         <button type="button" className="nav-settings-step" aria-label={`Move ${label} Down`} disabled={index === count - 1} onClick={() => (tab ? stepTab(group.id, tabKey(tab), 1) : moveGroup(group.id, 1))}>
           <ArrowDown size={13} aria-hidden="true" />
         </button>
-        {canChooseRoles && (
-          <Button variant="ghost" aria-label={`Visible to: ${label}`} aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
-            <Users size={14} aria-hidden="true" /> Visible to
-          </Button>
-        )}
+        <Button variant="ghost" aria-label={`Visible to: ${label}`} aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
+          <Users size={14} aria-hidden="true" /> Visible to
+        </Button>
         <Button
           variant="ghost"
           aria-label={`${removed ? "Show" : "Hide"} ${label}`}
-          disabled={!canChooseRoles || (locked && !removed) || (lastVisibleTab && !removed)}
+          disabled={(locked && !removed) || (lastVisibleTab && !removed)}
           title={
-            !canChooseRoles
-              ? "Only an Admin who manages users chooses who sees it."
-              : locked
-                ? "Always shown to Admin."
-                : lastVisibleTab && !removed
-                  ? "A heading keeps at least one tab."
-                  : removed
-                    ? "Show it to every role"
-                    : builtinTab
-                      ? "Hide it from every role. Built-in tabs can be hidden, not deleted."
-                      : "Hide it from every role"
+            locked
+              ? "Always shown to Admin."
+              : lastVisibleTab && !removed
+                ? "A heading keeps at least one tab."
+                : removed
+                  ? "Show it to every role"
+                  : builtinTab
+                    ? "Hide it from every role. Built-in tabs can be hidden, not deleted."
+                    : "Hide it from every role"
           }
           onClick={() => setShown(group, tab, removed)}
         >
@@ -563,7 +587,7 @@ export function NavigationSettings() {
           </Button>
         )}
         {(removed || seen.some) && (
-          <small className="nav-settings-seen muted">{removed ? "Hidden for everyone" : `Visible to ${seen.roles.map(roleLabel).join(", ")}`}</small>
+          <small className="nav-settings-seen muted">{seenText(removed, seen.roles)}</small>
         )}
         {picker === id && (
           <IconPicker
@@ -573,41 +597,7 @@ export function NavigationSettings() {
             onClose={() => setPicker(null)}
           />
         )}
-        {open === id && canChooseRoles && (
-          <fieldset className="nav-settings-who" aria-label={`Visible to ${label}`}>
-            <legend>Visible to</legend>
-            <p className="muted">Hides it from the sidebar, tabs, breadcrumb and the editor's Page Menu. The role's permissions still apply.</p>
-            <ul>
-              {activeRoleKeys().map((role) => {
-                const key = keyOf(nav, navTab);
-                const list = draft.hidden[role] ?? [];
-                const headingOff = Boolean(tab) && list.includes(group.id);
-                const adminLocked = isAdminRole(role) && adminSees(group, tab);
-                const blocked = adminLocked
-                  ? `Always shown to ${roleLabel(role)}`
-                  : headingOff
-                    ? `${groupName(group)} is hidden`
-                    : navTab
-                      ? tabBlocked(nav, navTab, role)
-                      : headingBlocked(nav, role);
-                const shown = adminLocked || (!headingOff && !list.includes(key));
-                return (
-                  <li key={role}>
-                    <label title={blocked ?? undefined}>
-                      <RoundCheck
-                        checked={shown && (!blocked || adminLocked)}
-                        disabled={Boolean(blocked)}
-                        onChange={(event) => update((current) => ({ ...current, hidden: withCell(current.hidden, role, key, event.target.checked) }))}
-                      />
-                      {roleLabel(role)}
-                      {isAdminRole(role) && !adminLocked ? <small> normal view only</small> : blocked ? <small> {blocked}</small> : null}
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          </fieldset>
-        )}
+        {open === id && visibleTo(group, tab, label)}
       </div>
     );
   };
@@ -617,7 +607,7 @@ export function NavigationSettings() {
       <div className="nav-settings-main">
         <p className="muted">
           Drag headings and tabs into order, or use the arrows. Choose a tab's heading to move it under another one. A blank name goes back to the default.
-          Settings, the Dashboard and Company Settings are always shown to Admin. Built-in tabs can be hidden, not deleted. A page without a tab opens from search and from links; Add a Page gives it a tab.
+          Settings, the Dashboard and Company Settings are always shown to Admin. Hiding a page closes none of its data, except the photos of Bar Inventory. Built-in tabs can be hidden, not deleted. A page without a tab opens from search and from links; Add a Page gives it a tab.
         </p>
         <ol className="nav-settings-tree" aria-label="Sidebar Headings">
           {shownGroups.map((group, index) => {
@@ -634,6 +624,9 @@ export function NavigationSettings() {
                     </li>
                   ))}
                 </ol>
+                {pagesOf(group).length > 0 && (
+                  <ul className="nav-settings-tabs" aria-label={`Pages of ${name} Without a Tab`}>{pagesOf(group).map((page) => pageRow(group, page))}</ul>
+                )}
                 {adding === group.id ? (
                   <NewName
                     label={`New Tab Under ${name}`}

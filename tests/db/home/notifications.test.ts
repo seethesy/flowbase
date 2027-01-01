@@ -774,7 +774,7 @@ describe("SMS stub routing", () => {
     }
     expect(await db.select().from(schema.smsOutbox)).toHaveLength(1);
   });
-  it("forces email fallback at the cap and alerts Admin once", async () => {
+  it("forces email fallback at the cap, and alerts Admins and Software Engineers once", async () => {
     await db.insert(schema.settings).values({ key: "defaults",
       value: { urgentNotificationTypes: ["task_assigned"], monthlySmsCap: 1 } });
     await db.update(schema.users).set({ smsConsentAt: new Date() })
@@ -787,8 +787,12 @@ describe("SMS stub routing", () => {
     await send("second-urgent", "task_assigned", people.casey);
     await send("third-urgent", "task_assigned", people.casey);
     expect(await db.select().from(schema.smsOutbox)).toHaveLength(1);
-    const alerts = (await notificationsOf("admin")).filter((row) => row.title === "Monthly SMS cap reached");
-    expect(alerts).toHaveLength(1);
+    const alertsOf = async (who: keyof typeof people) => (await notificationsOf(who)).filter((row) => row.title === "Monthly text limit reached");
+    // The Software Engineer's alert opens the limit; an Admin's says who changes it.
+    expect(await alertsOf("eve")).toMatchObject([{ link: "/developer/connections?tab=sms" }]);
+    const alerts = await alertsOf("admin");
+    expect(alerts).toMatchObject([{ link: "/company-settings/company?tab=sms" }]);
+    expect(alerts[0].body).toContain("A Software Engineer can raise the monthly text limit.");
     await drain();
     expect(sent.filter((message) => message.to === "casey@notify.example")).toHaveLength(2);
   });

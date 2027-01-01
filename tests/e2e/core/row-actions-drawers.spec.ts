@@ -132,43 +132,48 @@ test("the profile's check boxes (positions) are square, not round", async ({ pag
 
 });
 
-test("Import BEOs has a drop zone, a dropped .docx starts the review, and the crumb leads back to Imports", async ({ page }) => {
-  await page.goto("/#/settings/imports/files/beos");
-  const zone = page.locator(".upload-drop-zone");
-  await expect(zone).toBeVisible();
-  // The browser's own file control draws nothing.
-  const input = page.getByLabel("BEO Files");
-  expect((await input.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
-  await editorOpenFits(page, zone);
+// Who runs imports.
+test.describe("for a Software Engineer", () => {
+  test.use({ signInAs: "software_engineer" });
 
-  const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
-  await expect(crumbs.getByRole("link", { name: "Imports" })).toHaveAttribute("href", "#/company-settings/imports");
-  await expect(crumbs).toContainText("Import BEOs");
+  test("Import BEOs has a drop zone, a dropped .docx starts the review, and the crumb leads back to Imports", async ({ page }) => {
+    await page.goto("/#/settings/imports/files/beos");
+    const zone = page.locator(".upload-drop-zone");
+    await expect(zone).toBeVisible();
+    // The browser's own file control draws nothing.
+    const input = page.getByLabel("BEO Files");
+    expect((await input.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
+    await editorOpenFits(page, zone);
 
-  const bytes = [...Buffer.from(syntheticBeoDocx())];
-  await zone.evaluate((element, data) => {
-    const transfer = new DataTransfer();
-    transfer.items.add(new File([new Uint8Array(data)], "harbor.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
-    element.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
-  }, bytes);
-  await expect(page.getByRole("table", { name: "BEO Files" }).getByRole("row", { name: "harbor.docx", exact: true })).toBeVisible();
+    const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
+    await expect(crumbs.getByRole("link", { name: "Imports" })).toHaveAttribute("href", "#/developer/imports");
+    await expect(crumbs).toContainText("Import BEOs");
 
-  await crumbs.getByRole("link", { name: "Imports" }).click();
-  await expect(page).toHaveURL(/#\/company-settings\/imports$/);
-});
+    const bytes = [...Buffer.from(syntheticBeoDocx())];
+    await zone.evaluate((element, data) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([new Uint8Array(data)], "harbor.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
+      element.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
+    }, bytes);
+    await expect(page.getByRole("table", { name: "BEO Files" }).getByRole("row", { name: "harbor.docx", exact: true })).toBeVisible();
 
-test("New proposal and Import proposals use the drop zone, not the raw file input", async ({ page }) => {
-  await page.goto("/#/proposals");
-  await page.getByRole("button", { name: "New Proposal" }).click();
-  const drawer = page.getByRole("dialog", { name: "New Proposal" });
-  const zone = drawer.locator(".upload-drop-zone");
-  await expect(zone).toBeVisible();
-  await expectNoCrowding(zone);
-  await drawer.getByLabel("Proposal Files").setInputFiles({ name: "Gala v1.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
-  await expect(zone).toContainText("Gala v1.pdf");
-  await drawer.getByRole("button", { name: "Cancel" }).click();
+    await crumbs.getByRole("link", { name: "Imports" }).click();
+    await expect(page).toHaveURL(/#\/developer\/imports$/);
+  });
 
-  await page.goto("/#/settings/imports/files/proposals");
-  await expect(page.locator(".upload-drop-zone")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Import Proposals");
+  test("New proposal and Import proposals use the drop zone, not the raw file input", async ({ page }) => {
+    await page.goto("/#/proposals");
+    await page.getByRole("button", { name: "New Proposal" }).click();
+    const drawer = page.getByRole("dialog", { name: "New Proposal" });
+    const zone = drawer.locator(".upload-drop-zone");
+    await expect(zone).toBeVisible();
+    await expectNoCrowding(zone);
+    await drawer.getByLabel("Proposal Files").setInputFiles({ name: "Gala v1.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+    await expect(zone).toContainText("Gala v1.pdf");
+    await drawer.getByRole("button", { name: "Cancel" }).click();
+
+    await page.goto("/#/settings/imports/files/proposals");
+    await expect(page.locator(".upload-drop-zone")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Import Proposals");
+  });
 });

@@ -8,7 +8,10 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Bindings } from "../../../worker/bindings";
 import { roles, type Actor, type Role } from "../../../shared/access";
-import { areas, defaultMatrix, setPolicyMatrix, type AreaKey, type Level, type Matrix } from "../../../shared/role-permissions";
+import { blockVisible } from "../../../shared/block-visibility";
+import { emptyLayout, type LayoutDoc } from "../../../shared/layout";
+import { newRow } from "../../../shared/page-grid";
+import { areas, DASHBOARD_PAGE_KEY, defaultMatrix, setPolicyMatrix, type AreaKey, type Level, type Matrix } from "../../../shared/role-permissions";
 import { invalidatePolicy, loadMatrix, POLICY_TTL_MS } from "../../../worker/records/settings/permissions";
 import { emptyNavHidden } from "../../../shared/nav-visibility";
 
@@ -39,6 +42,7 @@ const signedInAs = (role: Role) => {
 };
 const admin = signedInAs("admin");
 const staff = signedInAs("staff");
+const engineer = signedInAs("software_engineer");
 
 const edited = (matrix: Matrix, role: Role, area: AreaKey, level: Level): Matrix => ({
   ...matrix,
@@ -99,7 +103,7 @@ describe("the stored matrix", () => {
 describe("saving", () => {
   it("Staff Inventory Read → None gives Staff 403, applying on the next request", async () => {
     expect((await staff("GET", "/api/inventory/items")).status).toBe(200);
-    const saved = await admin("PUT", "/api/permissions", {
+    const saved = await engineer("PUT", "/api/permissions", {
       matrix: edited(defaultMatrix, "staff", "inventory_bar", "none"),
     });
     expect(saved.status).toBe(200);
@@ -111,12 +115,12 @@ describe("saving", () => {
     expect((await admin("GET", "/api/inventory/items")).status).toBe(200);
     expect((await signedInAs("kitchen_staff")("GET", "/api/inventory/items")).status).toBe(200);
     // Back to Read restores it.
-    await admin("PUT", "/api/permissions", { matrix: defaultMatrix });
+    await engineer("PUT", "/api/permissions", { matrix: defaultMatrix });
     expect((await staff("GET", "/api/inventory/items")).status).toBe(200);
   });
 
   it("the Admin column can't be changed (400), and nothing is saved", async () => {
-    const response = await admin("PUT", "/api/permissions", {
+    const response = await engineer("PUT", "/api/permissions", {
       matrix: edited(defaultMatrix, "admin", "inventory_bar", "read"),
     });
     expect(response.status).toBe(400);
@@ -126,19 +130,21 @@ describe("saving", () => {
     expect(await storedLevel("admin", "inventory_bar")).not.toBe("read");
     // A level the area doesn't offer, and a malformed body, are also 400.
     expect(
-      (await admin("PUT", "/api/permissions", { matrix: edited(defaultMatrix, "staff", "inventory_bar", "own") })).status,
+      (await engineer("PUT", "/api/permissions", { matrix: edited(defaultMatrix, "staff", "inventory_bar", "own") })).status,
     ).toBe(400);
-    expect((await admin("PUT", "/api/permissions", { matrix: { staff: {} } })).status).toBe(400);
+    expect((await engineer("PUT", "/api/permissions", { matrix: { staff: {} } })).status).toBe(400);
   });
 
-  it("only Admin saves", async () => {
+  it("only a Software Engineer saves: an Admin is refused, and a role with Settings and Users too", async () => {
+    expect((await admin("PUT", "/api/permissions", { matrix: defaultMatrix })).status).toBe(403);
+    await engineer("PUT", "/api/permissions", { matrix: edited(defaultMatrix, "sales_manager", "settings_users", "write") });
     const response = await staff("PUT", "/api/permissions", { matrix: defaultMatrix });
     expect(response.status).toBe(403);
     expect((await signedInAs("sales_manager")("PUT", "/api/permissions", { matrix: defaultMatrix })).status).toBe(403);
   });
 
   it("is audit-logged with before and after for each changed cell", async () => {
-    await admin("PUT", "/api/permissions", {
+    await engineer("PUT", "/api/permissions", {
       matrix: edited(edited(defaultMatrix, "staff", "inventory_bar", "none"), "sales_manager", "staff_pay", "read"),
     });
     const audit = await db
@@ -152,7 +158,7 @@ describe("saving", () => {
       "sales_manager.staff_pay": { before: "none", after: "read" },
     });
     // Saving the same matrix again changes nothing and logs nothing.
-    await admin("PUT", "/api/permissions", {
+    await engineer("PUT", "/api/permissions", {
       matrix: edited(edited(defaultMatrix, "staff", "inventory_bar", "none"), "sales_manager", "staff_pay", "read"),
     });
     expect(
@@ -174,7 +180,7 @@ describe("the in-memory copy", () => {
     // ...until its copy is older than the TTL.
     expect((await loadMatrix(db, now + POLICY_TTL_MS + 1)).staff.inventory_bar).toBe("none");
     // A save here replaces the copy immediately, without waiting for the TTL.
-    await admin("PUT", "/api/permissions", { matrix: defaultMatrix });
+    await engineer("PUT", "/api/permissions", { matrix: defaultMatrix });
     expect((await loadMatrix(db)).staff.inventory_bar).toBe("read");
     expect((await staff("GET", "/api/inventory/items")).status).toBe(200);
   });
@@ -191,8 +197,8 @@ describe("navigation by role", () => {
     expect(await response.json()).toEqual({ hidden: emptyNavHidden() });
   });
 
-  it("Admin hides Network (Venues) and Time Tracking for Part-time Staff; the API still answers by area", async () => {
-    const saved = await admin("PUT", "/api/permissions/navigation", { hidden });
+  it("a Software Engineer hides Network (Venues) and Time Tracking for Part-time Staff; the API still answers by area", async () => {
+    const saved = await engineer("PUT", "/api/permissions/navigation", { hidden });
     expect(saved.status).toBe(200);
     expect((await saved.json()).hidden.part_time_staff).toEqual(["sales.network", "sales.time-tracking"]);
     expect((await (await partTime("GET", "/api/permissions/navigation")).json()).hidden.part_time_staff).toEqual([
@@ -203,23 +209,54 @@ describe("navigation by role", () => {
     expect((await partTime("GET", "/api/venues")).status).toBe(200);
   });
 
-  it("keys must exist and only Admin saves; Admin's own list hides from Admin's normal view", async () => {
+  it("keys must exist and only a Software Engineer saves; Admin's own list hides from Admin's normal view", async () => {
     expect(
-      (await admin("PUT", "/api/permissions/navigation", { hidden: { ...emptyNavHidden(), staff: ["sales.nowhere"] } })).status,
+      (await engineer("PUT", "/api/permissions/navigation", { hidden: { ...emptyNavHidden(), staff: ["sales.nowhere"] } })).status,
     ).toBe(400);
-    expect((await admin("PUT", "/api/permissions/navigation", { hidden: { staff: [] } })).status).toBe(400);
-    expect((await staff("PUT", "/api/permissions/navigation", { hidden })).status).toBe(403);
+    expect((await engineer("PUT", "/api/permissions/navigation", { hidden: { staff: [] } })).status).toBe(400);
+    for (const save of [signedInAs("admin"), signedInAs("sales_manager"), staff]) {
+      expect((await save("PUT", "/api/permissions/navigation", { hidden })).status).toBe(403);
+      expect((await save("PUT", "/api/permissions/navigation-layout", { version: 1, groups: [] })).status).toBe(403);
+      expect((await save("DELETE", "/api/permissions/navigation-layout")).status).toBe(403);
+      expect((await save("POST", "/api/permissions/navigation-layout/tabs", {})).status).toBe(403);
+    }
     expect(await db.select().from(schema.roleNavHidden)).toEqual([]);
-    const own = await admin("PUT", "/api/permissions/navigation", { hidden: { ...emptyNavHidden(), admin: ["marketing.seo"] } });
+    const own = await engineer("PUT", "/api/permissions/navigation", { hidden: { ...emptyNavHidden(), admin: ["marketing.seo"] } });
     expect(own.status).toBe(200);
     expect((await own.json()).hidden.admin).toEqual(["marketing.seo"]);
   });
 
+  it("a page hidden from a role stays hidden until it is taken off that role's list", async () => {
+    await db.insert(schema.roleNavHidden).values({ role: "part_time_staff", hidden: ["sales.network"] });
+    expect((await (await partTime("GET", "/api/permissions/navigation")).json()).hidden.part_time_staff).toEqual(["sales.network"]);
+    expect((await engineer("PUT", "/api/permissions/navigation", { hidden: emptyNavHidden() })).status).toBe(200);
+    expect((await (await partTime("GET", "/api/permissions/navigation")).json()).hidden).toEqual(emptyNavHidden());
+  });
+
   it("is audit-logged with each changed role's list before and after", async () => {
-    await admin("PUT", "/api/permissions/navigation", { hidden });
-    await admin("PUT", "/api/permissions/navigation", { hidden });
+    await engineer("PUT", "/api/permissions/navigation", { hidden });
+    await engineer("PUT", "/api/permissions/navigation", { hidden });
     const audit = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityType, "role_nav_hidden"));
     expect(audit).toHaveLength(1);
     expect(audit[0].changes).toEqual({ part_time_staff: { before: [], after: ["sales.network", "sales.time-tracking"] } });
+  });
+});
+
+describe("the Dashboard's cards", () => {
+  it("one shown only to Admins stays so, also after the areas are saved", async () => {
+    const layout = {
+      ...emptyLayout(),
+      grid: { rows: [newRow([5000, 5000], 3000)] },
+      blocks: ["my-tasks", "working-staff"].map((id, x) =>
+        ({ kind: "builtin" as const, id, x, y: 0, w: 1, h: 1, ...(id === "working-staff" ? { visibleTo: ["admin", "software_engineer"] } : {}) })),
+    };
+    await db.delete(schema.uiLayout);
+    await db.insert(schema.uiLayout).values({ pageKey: DASHBOARD_PAGE_KEY, layout });
+    const before = (await (await admin("GET", "/api/permissions")).json()).matrix as Matrix;
+    expect((await engineer("PUT", "/api/permissions", { matrix: edited(before, "staff", "inventory_bar", "none") })).status).toBe(200);
+    const { layout: read } = (await (await staff("GET", `/api/layout/${DASHBOARD_PAGE_KEY}`)).json()) as { layout: LayoutDoc };
+    const shown = (role: Role) => read.blocks.filter((block) => blockVisible(DASHBOARD_PAGE_KEY, block, role)).map((block) => block.id);
+    expect(shown("staff")).toEqual(["my-tasks"]);
+    expect(shown("admin")).toEqual(["my-tasks", "working-staff"]);
   });
 });

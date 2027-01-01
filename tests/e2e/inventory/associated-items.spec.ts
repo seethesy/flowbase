@@ -67,9 +67,9 @@ test("saves a bar item's selected Subitem and uses the Settings buffer", async (
   const stemmed = master("Wine Glass – Stemmed", "Wine Glass", "Stemmed");
   const wine = consumable("Sample Wine", { subtype: "bar", category: "Wine", bar: { brand: "", subcategory: "Red", container: "bottle", housePick: false } });
   await seedInventory({ items: [stemless, stemmed, wine] });
-  await page.goto("/#/company-settings/inventory");
-  await page.getByRole("spinbutton", { name: "Default Buffer (%)" }).fill("20");
-  await page.locator("section", { has: page.getByRole("heading", { name: "Pull List Buffer" }) }).getByRole("button", { name: "Save Buffer" }).click();
+  await page.goto("/#/company-settings/setup?tab=inventory");
+  await page.getByRole("spinbutton", { name: "Default Buffer" }).fill("20");
+  await page.locator("section", { has: page.getByRole("heading", { name: "Pull List Buffer" }) }).getByRole("button", { name: "Save Pull List Buffer" }).click();
   await page.goto(`/#/inventory/${wine.id}`);
   await editRecord(page, "inventory.detail");
   await page.getByRole("button", { name: "Add Associated Item", exact: true }).click();

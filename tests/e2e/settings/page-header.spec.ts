@@ -5,13 +5,13 @@ import { seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 
 const pages = [
-  ["/settings", "Settings"], ["/company-settings/company", "Business Settings"],
-  ["/company-settings/staff", "Staff and Roles"],
-  ["/company-settings/lists", "Lists"], ["/company-settings/events", "Events"],
-  ["/company-settings/inventory", "Inventory"], ["/company-settings/imports", "Imports"],
-  ["/company-settings/templates", "Templates"],
-  ["/company-settings/history", "History"], ["/company-settings/navigation", "Navigation"],
-  ["/developer/analytics", "App Analytics"], ["/developer/connections", "Connections"],
+  ["/settings", "Settings"], ["/company-settings/company", "Company"],
+  ["/company-settings/staff", "Staff"],
+  ["/company-settings/setup?tab=lists", "Setup"], ["/company-settings/setup?tab=events", "Setup"],
+  ["/company-settings/setup?tab=inventory", "Setup"], ["/developer/imports", "Imports"],
+  ["/company-settings/company?tab=templates", "Company"],
+  ["/company-settings/history", "History"], ["/developer/navigation", "Navigation"],
+  ["/developer/roles", "Roles & Access"], ["/developer/analytics", "App Analytics"], ["/developer/connections", "Connections"],
   ["/inventory", "Master Inventory"], ["/inventory/bar", "Bar Inventory"],
   ["/inventory/order", "Order Lists"], ["/vendors", "Vendors"],
   ["/kitchen/overview", "Kitchen Overview"], ["/recipes", "Recipes and Menu Items"],

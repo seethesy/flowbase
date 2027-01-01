@@ -7,7 +7,7 @@ import { currentCrmName, setCrmName } from "../../src/app/crm-name";
 import { queryClient } from "../../src/app/queryClient";
 import { trackingNoticeText } from "../../src/components/TrackingNotice";
 import { settingsApi } from "../../src/services/settings";
-import { CompanyTab } from "../../src/features/settings/tabs/company";
+import { CompanyProfileTab } from "../../src/features/settings/tabs/company";
 import { comparePlaceholders, placeholderError, placeholderLabel, placeholdersMatch } from "../../shared/copy";
 import { emptyLayout, type LayoutDoc } from "../../shared/layout";
 import { defaultBoxGrid } from "../../shared/page-grid";
@@ -113,11 +113,11 @@ describe("the name in this tab", () => {
 });
 
 describe("the CRM Name field", () => {
-  const field = () => screen.findByRole("textbox", { name: "CRM Name *" });
+  const field = () => screen.findByRole("textbox", { name: "CRM Name" });
   const save = () => fireEvent.click(screen.getByRole("button", { name: "Save Company Profile" }));
 
   it("saves with the card, apart from the company's name, and renames the tab at once", async () => {
-    show(<CompanyTab />);
+    show(<CompanyProfileTab />);
     const input = await field();
     await waitFor(() => expect(input).toHaveValue("Harbor CRM"));
     fireEvent.change(input, { target: { value: " Lantern CRM " } });
@@ -132,7 +132,7 @@ describe("the CRM Name field", () => {
     { name: "empty", value: "  ", message: "Enter the CRM name." },
     { name: "over 40 characters", value: "x".repeat(41), message: "Use 40 characters or fewer for the CRM name." },
   ])("refuses an $name name with a message on the field", async ({ value, message }) => {
-    show(<CompanyTab />);
+    show(<CompanyProfileTab />);
     const input = await field();
     await waitFor(() => expect(input).toHaveValue("Harbor CRM"));
     fireEvent.change(input, { target: { value } });
@@ -149,21 +149,21 @@ describe("the CRM Name field", () => {
 
   it("shows once, under the grid, when the card's saved fields don't have it, in the editor too", async () => {
     layout = { ...emptyLayout(), fieldBoxes: { company: defaultBoxGrid(["company-name", "website"]) } };
-    show(<CompanyTab />);
+    show(<CompanyProfileTab />);
     await waitFor(() => expect(document.querySelector("[data-field-card='company']")).not.toBeNull());
     const card = () => document.querySelector<HTMLElement>("[data-field-card='company']")!;
-    expect(within(card()).getAllByRole("textbox", { name: "CRM Name *" })).toHaveLength(1);
+    expect(within(card()).getAllByRole("textbox", { name: "CRM Name" })).toHaveLength(1);
     // Other fields the Admin left out stay out.
     expect(within(card()).queryByRole("textbox", { name: "Phone" })).toBeNull();
     startEditing();
     await waitFor(() => expect(card()).toHaveClass("editing"));
-    expect(within(card()).getAllByLabelText("CRM Name *")).toHaveLength(1);
+    expect(within(card()).getAllByLabelText("CRM Name")).toHaveLength(1);
   });
 
   it("shows in the saved grid when it has a box for it", async () => {
     layout = { ...emptyLayout(), fieldBoxes: { company: defaultBoxGrid(["crm-name", "company-name"]) } };
-    show(<CompanyTab />);
+    show(<CompanyProfileTab />);
     await waitFor(() => expect(document.querySelector(".layout-boxes [aria-required='true']")).not.toBeNull());
-    expect(screen.getAllByRole("textbox", { name: "CRM Name *" })).toHaveLength(1);
+    expect(screen.getAllByRole("textbox", { name: "CRM Name" })).toHaveLength(1);
   });
 });

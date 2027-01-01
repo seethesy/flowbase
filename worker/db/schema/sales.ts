@@ -485,7 +485,7 @@ export const communications = pgTable(
     ),
   ],
 ).enableRLS();
-// Email templates: Company settings › Templates and Settings › My Templates. `body`
+// Email templates: Company settings › Company › Templates and Settings › My Templates. `body`
 // is rich text with {{field}} tokens; `shared` false keeps one to its owner.
 // Seeded templates carry a seed_key, so a deleted one is never seeded again.
 export const emailTemplates = pgTable(

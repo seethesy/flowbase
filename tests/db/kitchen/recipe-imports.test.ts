@@ -50,7 +50,9 @@ const signedInAs = (actor: Actor) => {
     return json as T;
   };
 };
-const admin = signedInAs({ userId: "c0990000-0000-4000-8000-000000000001", role: "admin" });
+// Who runs imports.
+const engineer = signedInAs({ userId: "c0990000-0000-4000-8000-000000000001", role: "software_engineer" });
+const admin = signedInAs({ userId: "c0990000-0000-4000-8000-000000000003", role: "admin" });
 const chef = signedInAs({ userId: "c0990000-0000-4000-8000-000000000002", role: "kitchen_lead" });
 
 // The rows as the Imports screen sends them: mapped, then the row rules.
@@ -58,7 +60,7 @@ const sheetRows = (): ImportRow[] => {
   const sheet = parseCsv(recipeBookCsv);
   return applyTransforms(mapRows(sheet, autoMap(sheet[headingIndex(sheet)], recipeImportFields)), [{ type: "recipe_rows" }]);
 };
-const dryRun = (rows: ImportRow[]) => admin<ImportRowPlan[]>("POST", "/api/imports/dry-run", { module: "recipes", rows });
+const dryRun = (rows: ImportRow[]) => engineer<ImportRowPlan[]>("POST", "/api/imports/dry-run", { module: "recipes", rows });
 // The review's decisions: each choice's value, overridden by `decide`; a choice
 // still open is answered "create new".
 const decided = (rows: ImportRow[], plans: ImportRowPlan[], decide: Record<string, string | null> = {}) =>
@@ -72,9 +74,9 @@ const decided = (rows: ImportRow[], plans: ImportRowPlan[], decide: Record<strin
     return { ...row, values };
   });
 async function runImport(rows: ImportRow[]) {
-  const log = await admin<ImportLog>("POST", "/api/imports", { module: "recipes", fileName: "Master_Recipe_book - Menu.csv", rowCount: rows.length }, 201);
-  const results = (await admin<ImportBatchResult>("POST", `/api/imports/${log.id}/rows`, { rows })).results;
-  return { log: await admin<ImportLog>("POST", `/api/imports/${log.id}/complete`), results };
+  const log = await engineer<ImportLog>("POST", "/api/imports", { module: "recipes", fileName: "Master_Recipe_book - Menu.csv", rowCount: rows.length }, 201);
+  const results = (await engineer<ImportBatchResult>("POST", `/api/imports/${log.id}/rows`, { rows })).results;
+  return { log: await engineer<ImportLog>("POST", `/api/imports/${log.id}/complete`), results };
 }
 const ingredient = (name: string): ItemInput => ({
   kind: "consumable", subtype: "ingredient", name, unit: "each", consumable: { purchaseUnit: "each" },
@@ -82,7 +84,7 @@ const ingredient = (name: string): ItemInput => ({
 const recipeNamed = async (name: string) => {
   const [row] = await db.select().from(recipes).where(eq(recipes.name, name));
   expect(row, name).toBeDefined();
-  return admin<Recipe>("GET", `/api/recipes/${row.id}`);
+  return engineer<Recipe>("GET", `/api/recipes/${row.id}`);
 };
 
 let catalog: Record<string, string>;
@@ -95,7 +97,7 @@ beforeEach(async () => {
   await resetCategories();
   catalog = {};
   for (const name of ["Baguette", "Goat Cheese", "Tomato", "Basil Leaves", "Mozzarella Cheese", "Egg Yolk"])
-    catalog[name] = (await admin<InventoryItem>("POST", "/api/inventory/items", ingredient(name), 201)).id;
+    catalog[name] = (await engineer<InventoryItem>("POST", "/api/inventory/items", ingredient(name), 201)).id;
 });
 // The categories an import added are removed again: other files expect the
 // seeded lists.
@@ -109,9 +111,9 @@ afterAll(async () => {
 });
 
 describe("Recipes importer", () => {
-  it("is listed for Admin and not for the kitchen", async () => {
-    expect((await admin<ImportModuleInfo[]>("GET", "/api/imports/modules")).map((module) => module.key)).toContain("recipes");
-    await chef("GET", "/api/imports/modules", undefined, 403);
+  it("is listed for a Software Engineer, and not for an Admin or the kitchen", async () => {
+    expect((await engineer<ImportModuleInfo[]>("GET", "/api/imports/modules")).map((module) => module.key)).toContain("recipes");
+    for (const other of [admin, chef]) await other("GET", "/api/imports/modules", undefined, 403);
   });
 
   it("a dry run lists every dish with no errors, asks about unmatched lines and reports unmapped allergens, writing nothing", async () => {
@@ -167,9 +169,9 @@ describe("Recipes importer", () => {
       allergenNote: "Gluten (if regular pasta)", description: "",
     });
     // A dish listed under several menu categories shows under each.
-    const sides = await admin<Recipe[]>("GET", "/api/recipes?category=Sides");
+    const sides = await engineer<Recipe[]>("GET", "/api/recipes?category=Sides");
     expect(sides.map((recipe) => recipe.name)).toContain("Sample Baked Ziti");
-    const pasta = await admin<Recipe[]>("GET", "/api/recipes?subcategory=Pasta");
+    const pasta = await engineer<Recipe[]>("GET", "/api/recipes?subcategory=Pasta");
     expect(pasta.map((recipe) => recipe.name)).toContain("Sample Baked Ziti");
     expect((await recipeNamed("Example Penne (Sides)")).allergens).toEqual(["Tree nuts", "Milk"]);
     expect((await recipeNamed("Invented Garden Salad")).allergens).toEqual([]);
@@ -194,7 +196,7 @@ describe("Recipes importer", () => {
     const first = decided(rows, await dryRun(rows), picks());
     await runImport(first);
     const salad = await recipeNamed("Invented Garden Salad");
-    await admin("PUT", `/api/recipes/${salad.id}`, {
+    await engineer("PUT", `/api/recipes/${salad.id}`, {
       name: salad.name, category: salad.category, subcategory: salad.subcategory, otherCategories: salad.otherCategories,
       description: salad.description, steps: salad.steps, finishingNote: salad.finishingNote,
       allergens: salad.allergens, allergenNote: salad.allergenNote, dietaryTags: ["Vegan"], yield: { servings: 40, portionSize: "1 cup" },

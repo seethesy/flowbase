@@ -104,7 +104,7 @@ export function positionNamed<P extends NamedPosition>(positions: readonly P[], 
     ?? positions.find((position) => position.formerNames.some((former) => sameName(former, name))) ?? null;
 }
 
-// Company Settings › Compensation: Position Pay Rates and Staff Pay Rates, with
+// Company Settings › Setup › Compensation: Position Pay Rates and Staff Pay Rates, with
 // the rates that count today.
 export const positionPaySchema = z.object({
   id,

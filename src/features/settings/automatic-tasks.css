@@ -1,4 +1,4 @@
-/* Company settings › Events › Automatic tasks: one bordered card per task template. */
+/* Company settings › Setup › Events › Automatic tasks: one bordered card per task template. */
 .auto-templates { display: grid; gap: 12px; }
 .auto-template {
   border: var(--hairline);
@@ -31,7 +31,6 @@
 .auto-template__item-text small { color: var(--muted); }
 .auto-template__assignee { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .auto-template__assignee .fb-select { min-width: 220px; max-width: 100%; }
-.auto-template__actions { display: flex; justify-content: flex-end; }
 
 /* A chosen event type: a soft pill with × to take it off. */
 .type-bubble {

@@ -3,7 +3,7 @@ import { proposalPath } from "../../../shared/proposals";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { CalendarDays, ChevronRight, CircleEllipsis, Clock, Download, Package, TrendingUp, type LucideIcon } from "lucide-react";
 import { DateFilter, paramFilters, TableActions } from "../../components/filter-row";
 import type { ColumnDef } from "../../components/shared/table-features";
@@ -55,25 +55,24 @@ import {
 import { useBusinessSettings } from "../../services/settings";
 import "./time-tracking.css";
 
-// Automatic activity time tracking: the notice that it's on, the
-// Settings entry and the reports.
+// Automatic activity time tracking: the notice that it's on, and the reports.
 
 import { trackingNoticeText } from "../../components/TrackingNotice";
 import { useCrmName } from "../../app/crm-name";
 import { T, LabelT, Plural, useCopy } from "../../app/copy";
 import { FilterItem, LayoutItem, LayoutRow } from "../../app/live-edit/layout-row";
 
-// The time tracking section of the Settings screen.
-export function TimeTrackingSettings() {
+// What is recorded, and who sees it: under the Time Tracking page's content.
+export function TimeTrackingNotice() {
   const crmName = useCrmName();
   const idleMinutes = useBusinessSettings().defaults.idleCutoffMinutes;
   return (
-    <Section title={<T id="time-tracking.time-tracking-settings.time-tracking">Time Tracking</T>} collapsible>
+    <Section title={<T id="time-tracking.time-tracking-settings.time-tracking">About Time Tracking</T>} collapsible>
       <LayoutRow rowKey="time-tracking.status"><p>
         <strong><T id="time-tracking.time-tracking-settings.time-tracking-is-on">Time tracking is on.</T></strong> {trackingNoticeText(idleMinutes, crmName)}
       </p></LayoutRow>
       <LayoutRow rowKey="time-tracking.hint"><p>
-        <T id="time-tracking.time-tracking-settings.time-is-credited-to-the">{"Time is credited to the lead, client, event, proposal or task on screen and to the kind of work the screen is for. Admin and Sales Managers see everyone's time in "}</T><Link to="/sales/time-tracking"><T id="time-tracking.time-tracking-settings.reports">Reports</T></Link><T id="time-tracking.time-tracking-settings.everyone-else-sees-only-their">; everyone else sees only their own.</T>
+        <T id="time-tracking.time-tracking-settings.time-is-credited-to-the">{"Time is credited to the lead, client, event, proposal or task on screen and to the kind of work the screen is for. Admin and Sales Managers see everyone's time in "}</T><T id="time-tracking.time-tracking-settings.reports">Reports</T><T id="time-tracking.time-tracking-settings.everyone-else-sees-only-their">; everyone else sees only their own.</T>
       </p></LayoutRow>
     </Section>
   );

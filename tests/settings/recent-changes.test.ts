@@ -61,7 +61,7 @@ it("writes a change with the field's name and its values in words", () => {
     defaultTaskManagers: { before: { mode: "all_admins", userIds: [] }, after: { mode: "people", userIds: ["Dana Reyes"] } },
     paymentReminderDays: { before: [7], after: [7, 1] },
     logo: { before: null, after: "image (400 characters)" },
-  })).toEqual(["Invoice Email Subject: Invoice → Your invoice", "Default Task Managers: All Admins → Dana Reyes", "Payment Reminder Days: 7 → 7, 1", "Logo changed"]);
+  })).toEqual(["Invoice Email Subject: Invoice → Your invoice", "Default Task Managers: All Admins → Dana Reyes", "Payment Reminder (Days): 7 → 7, 1", "Logo changed"]);
   // An older entry's field that no screen has any more still reads as words.
   expect(recentChangeFieldLabel("setting", "oldBufferPercent")).toBe("Old Buffer Percent");
 });

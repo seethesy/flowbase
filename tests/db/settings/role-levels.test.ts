@@ -41,8 +41,8 @@ const directory: [keyof typeof people, Role][] = [
   ["kit", "kitchen_staff"],
   ["dylan", "marketing"],
 ];
-const signedInAs = (who: keyof typeof people) => {
-  const actor: Actor = { userId: people[who], role: directory.find(([name]) => name === who)![1] };
+const signedInAs = (who: keyof typeof people, role = directory.find(([name]) => name === who)![1]) => {
+  const actor: Actor = { userId: people[who], role };
   const app = createApp({ withDb, resolveActor: async () => actor, loadPolicy: true, isolateCaches: false });
   const call = (method: string, path: string, body?: unknown) =>
     app.request(
@@ -69,7 +69,7 @@ const edited = (matrix: Matrix, role: string, area: AreaKey, level: Level): Matr
   ...matrix,
   [role]: { ...matrix[role], [area]: level },
 });
-const savePermissions = (matrix: Matrix) => admin.send("PUT", "/api/permissions", { matrix }, 200);
+const savePermissions = (matrix: Matrix) => signedInAs("admin", "software_engineer").send("PUT", "/api/permissions", { matrix }, 200);
 const storedLevel = async (role: string, area: string) =>
   (
     await db

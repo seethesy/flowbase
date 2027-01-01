@@ -11,7 +11,7 @@ import { SkillsList } from "./skills-list";
 import { UsedIn } from "./used-in";
 import "./lists.css";
 
-// Company settings › Lists: a list picked by section, the places its values are
+// Company settings › Setup › Lists: a list picked by section, the places its values are
 // used, and the values below. The chosen list is in the address (`?list=`, the
 // staff positions when absent), so a reload, or opening the live editor, keeps it.
 export function ListSettings() {

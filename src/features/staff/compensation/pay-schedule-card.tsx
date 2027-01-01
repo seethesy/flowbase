@@ -10,6 +10,7 @@ import { useResource } from "../../../app/useResource";
 import { Button, ErrorText, LoadingSkeleton, Section } from "../../../components/shared";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { paySettingsApi } from "../../../services/pay-settings";
+import { SettingsFoot } from "../../settings/settings-form";
 import "./compensation.css";
 
 // Pay Schedule: the first day of a two-week period, when its hours are due and
@@ -17,11 +18,14 @@ import "./compensation.css";
 // before it is saved. A change counts from the first period without hours.
 export function PayScheduleCard() {
   const schedule = useResource(["pay-settings", "schedule"], paySettingsApi.schedule);
+  // The form starts over with what was saved, so the card says that it was.
+  const [notice, setNotice] = useState("");
   const title = <T id="settings.compensation.pay-schedule">Pay Schedule</T>;
   if (schedule.error) return <Section title={title}><ErrorText message={schedule.error} /></Section>;
   if (!schedule.data) return <LoadingSkeleton />;
   return <Section title={title}>
-    <ScheduleForm key={JSON.stringify(schedule.data)} saved={schedule.data} onSaved={() => schedule.reload()} />
+    <ScheduleForm key={JSON.stringify(schedule.data)} saved={schedule.data} notice={notice}
+      onSaved={() => { setNotice("Pay schedule saved."); schedule.reload(); }} />
   </Section>;
 }
 
@@ -32,7 +36,7 @@ const START: Draft = { firstDay: "", dueDays: 2, paycheckDays: 5 };
 const daysAfter = (days: number) => (days === 0 ? "The Day It Ends" : `${days} ${days === 1 ? "Day" : "Days"} After It Ends`);
 const dayOptions = (max: number) => Array.from({ length: max + 1 }, (_, days) => ({ value: String(days), label: daysAfter(days) }));
 
-function ScheduleForm({ saved, onSaved }: { saved: PaySettingsSchedule; onSaved: () => void }) {
+function ScheduleForm({ saved, notice, onSaved }: { saved: PaySettingsSchedule; notice: string; onSaved: () => void }) {
   const edit = usePermissions().can("staff.pay.write");
   const [draft, setDraft] = useState<Draft>(saved.schedule ?? START);
   const [error, setError] = useState("");
@@ -54,7 +58,6 @@ function ScheduleForm({ saved, onSaved }: { saved: PaySettingsSchedule; onSaved:
     finally { setSaving(false); }
   };
   return <form className="pay-schedule" noValidate onSubmit={(event) => { event.preventDefault(); void save(); }}>
-    <ErrorText message={error} />
     <div className="pay-schedule__row">
       <span id="pay-first-day">{label.first}</span>
       <input type="date" aria-labelledby="pay-first-day" value={draft.firstDay} disabled={!edit} onChange={(event) => set({ firstDay: event.target.value })} />
@@ -76,9 +79,9 @@ function ScheduleForm({ saved, onSaved }: { saved: PaySettingsSchedule; onSaved:
       {paycheckError && <p className="pay-schedule__error" id="pay-paycheck-error" role="alert">{paycheckError}</p>}
     </div>
     <SchedulePreview saved={saved} schedule={checked.success ? checked.data : null} changed={changed} />
-    {edit && <div className="form-actions">
+    {edit && <SettingsFoot save={{ busy: saving, error, notice }} dirty={changed}>
       <Button type="submit" shortcut="save" disabled={!changed || !checked.success || saving}><T id="settings.compensation.save-schedule">Save Schedule</T></Button>
-    </div>}
+    </SettingsFoot>}
   </form>;
 }
 

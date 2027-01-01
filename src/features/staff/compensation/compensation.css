@@ -20,7 +20,7 @@
 .rate-chip--teal { --rate-bg: var(--rate-teal-bg); --rate-fg: var(--rate-teal-fg); }
 .pay-quiet { color: var(--muted); font-size: 13px; }
 
-/* Company Settings › Compensation. */
+/* Company Settings › Setup › Compensation. */
 .pay-schedule { display: grid; gap: 14px; }
 .pay-schedule__row {
   display: grid;

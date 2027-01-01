@@ -4,7 +4,7 @@ import { T } from "../../../app/copy";
 import { confirmDialog } from "../../../components/shared";
 import "./templates.css";
 
-// What Company settings › Templates and Settings › My Templates both show of a
+// What Company settings › Company › Templates and Settings › My Templates both show of a
 // proposal template, apart from the builder, which My Templates loads when one
 // opens.
 

@@ -219,27 +219,27 @@ async function seedProposal() {
   await browserDb((db) => db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: longTitle }));
 }
 
-test("Company settings › Templates reads Workspace / Company settings / Templates from a proposal's editor, as from the sidebar", async ({ page, isMobile }) => {
+test("Company settings › Setup reads Workspace / Company settings / Setup from a proposal's editor, as from the sidebar", async ({ page, isMobile }) => {
   test.skip(isMobile, "Phones show a back arrow and the page's name.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedProposal();
   await page.goto(`/#/proposals/${proposalId}/edit`);
   await expect(page.locator("#main-content h1").first()).toContainText(longTitle);
-  // From the editor (a link to Company settings › Staff), then its Templates tab.
+  // From the editor (a link to Company settings › Staff), then its Setup tab.
   await page.evaluate(() => (window.location.hash = "#/company-settings/staff"));
   await expect(page).toHaveURL(/#\/company-settings\/staff$/);
-  await tabs(page, "Company Settings").filter({ hasText: "Templates" }).click();
-  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
+  await tabs(page, "Company Settings").filter({ hasText: "Setup" }).click();
+  await expect(page).toHaveURL(/#\/company-settings\/setup$/);
   const crumbs = crumbsOf(page);
-  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Company Settings\s*\/\s*Templates\s*$/);
+  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Company Settings\s*\/\s*Setup\s*$/);
   await expect(crumbs).not.toContainText(longTitle.slice(0, 20));
   const fromEditor = await crumbText(crumbs);
   // From the sidebar: the same breadcrumb. (The breadcrumb's own Company
   // settings crumb is a link too.)
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company Settings", exact: true }).click();
-  await tabs(page, "Company Settings").filter({ hasText: "Templates" }).click();
-  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
-  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Company Settings\s*\/\s*Templates\s*$/);
+  await tabs(page, "Company Settings").filter({ hasText: "Setup" }).click();
+  await expect(page).toHaveURL(/#\/company-settings\/setup$/);
+  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Company Settings\s*\/\s*Setup\s*$/);
   expect(await crumbText(crumbs)).toBe(fromEditor);
   await expect(crumbs.getByRole("link")).toHaveText(["Workspace", "Company Settings"]);
 });

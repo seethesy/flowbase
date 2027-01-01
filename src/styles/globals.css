@@ -788,7 +788,7 @@ strong {
 .fixed-page-header .page-header-left,
 .fixed-page-header .page-header-right,
 .fixed-page-header .page-header-action { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.fixed-page-header .page-header-left:empty { display: none; }
+.fixed-page-header :is(.page-header-left, .page-header-right):empty { display: none; }
 .fixed-page-header .page-header-right { margin-left: auto; }
 .fixed-page-header.is-hidden { min-height: 0; padding: 4px 12px; }
 .record-heading.record-page-heading { display: block; margin-bottom: 0; }
@@ -968,9 +968,28 @@ button.kpi-card:hover {
   margin-left: auto;
   max-width: 100%;
 }
-.section-heading > h2 {
+.section-heading > h2,
+.section-title > h2 {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+/* A card's title with its icon before it, in the card's own tone, and its ⓘ
+   after it. */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-control);
+  min-width: 0;
+}
+.section-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--pill-fg);
+  background: var(--pill-bg);
 }
 .section-fold {
   display: inline-flex;
@@ -1720,6 +1739,11 @@ tbody tr.table-row-openable {
 .tabs.tabs--sub > button[aria-selected="true"] {
   background: color-mix(in srgb, var(--primary) 12%, transparent);
 }
+/* The switch between a sub-tab's sections, above the page. */
+.page-sections {
+  display: flex;
+  margin-bottom: 16px;
+}
 .detail-grid {
   display: grid;
   grid-template-columns: 1fr 1.25fr;
@@ -2168,6 +2192,7 @@ tbody tr.table-row-openable {
    caps, so labels read as labels; the value under it, 4 px down, reads as the
    value. Page defaults' Field labels "Plain" turns the caps off for a page. */
 .form-field > span,
+.settings-card-form .add-field__label > label,
 .layout-box > small,
 .layout-box-input > small,
 .panel-details dt,
@@ -3245,23 +3270,6 @@ input.round-check:disabled {
   flex-wrap: wrap;
   gap: 8px 20px;
   margin-top: 24px;
-}
-.user-invite-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 16px;
-}
-.user-invite-form label {
-  display: grid;
-  gap: 6px;
-  flex: 1 1 180px;
-}
-.user-invite-form input,
-.user-invite-form select {
-  min-width: 0;
-  width: 100%;
-  padding: 10px;
 }
 /* Admin live editing: the header's round pencil, "Edit page". */
 .live-edit-toggle {
@@ -7000,7 +7008,7 @@ button.layout-delete.layout-delete--words {
   display: inline-flex;
   width: 14px;
 }
-/* Company settings › Navigation. */
+/* Developer › Navigation. */
 .nav-settings {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 220px;
@@ -7040,7 +7048,7 @@ button.layout-delete.layout-delete--words {
   align-items: center;
   gap: var(--space-2);
 }
-.nav-settings-row.is-hidden .nav-settings-name { opacity: 0.55; text-decoration: line-through; }
+.nav-settings-row.is-hidden :is(.nav-settings-name, .nav-settings-page-name) { opacity: 0.55; text-decoration: line-through; }
 .nav-settings-grip { color: var(--muted); cursor: grab; }
 .nav-settings-icon,
 .nav-settings-step,
@@ -7061,6 +7069,7 @@ button.layout-delete.layout-delete--words {
 }
 .nav-settings-step:disabled { opacity: 0.4; cursor: default; }
 .nav-settings-name { flex: 1 1 160px; min-width: 120px; }
+.nav-settings-page-name { flex: 1 1 160px; min-width: 120px; }
 .nav-settings-adds { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .nav-settings-add { margin-left: var(--space-6); border-style: dashed; color: var(--muted); }
 .nav-settings-who { flex-basis: 100%; margin: var(--space-1) 0 0; }

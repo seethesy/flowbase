@@ -26,7 +26,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "admin-users": ["users", "staff"],
   "approval-queue": ["approvals", "proposals", "events"],
   attachments: ["documents"],
-  // Company Settings › Templates › Automated Emails: the switches and how
+  // Company Settings › Company › Templates › Automated Emails: the switches and how
   // sending is set up.
   "automated-emails": ["settings"],
   beo: eventPaperwork,
@@ -50,7 +50,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "event-drinks": eventPlanning,
   // The event's shown and hidden cards, and their Settings default.
   "event-cards": ["events", "settings"],
-  // Drink packages (Company settings › Records).
+  // Drink packages (Kitchen › Packages).
   "drink-packages": ["settings", "inventory", "events"],
   "food-packages": ["kitchen", "events"],
   // The event, its menu, staffing, timeline, payments and files in one history.
@@ -124,7 +124,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "order-lists": ["inventory", "vendors"],
   // Sales › Payment: scheduled and received payments by event and client name.
   payments: ["events", "clients"],
-  // Company Settings › Compensation: positions, people and their rates.
+  // Company Settings › Setup › Compensation: positions, people and their rates.
   "pay-settings": ["pay", "staff", "users"],
   // Compensation: worked hours, the events and people on them, and what they pay.
   hours: ["pay", "events", "staff", "users"],

@@ -10,7 +10,7 @@ import type { Bindings } from "../../../worker/bindings";
 import type { Actor, Role } from "../../../shared/access";
 import { FIELD_AVAILABILITY_AUDIT_ID } from "../../../worker/records/settings/field-availability";
 
-// Company settings › Fields through the real API and database.
+// Company settings › Setup › Events › Fields through the real API and database.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -41,7 +41,7 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("Company settings › Fields", () => {
+describe("Company settings › Setup › Events › Fields", () => {
   it("defaults to every field available, readable by everyone signed in", async () => {
     const response = await signedInAs("part_time_staff")("GET", "/api/settings/fields");
     expect(response.status).toBe(200);

@@ -4,7 +4,7 @@ import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { seedUsers } from "../../../worker/db/seed";
 
-// Company Settings › Compensation on the real Worker and database: what each
+// Company Settings › Setup › Compensation on the real Worker and database: what each
 // position pays, who is paid differently, and the pay schedule.
 
 const server = seedUsers.find((user) => user.role === "staff")!;
@@ -14,7 +14,7 @@ const saved = (page: Page, path: RegExp, method: string) =>
 
 test("an Admin sets a position's rate, color and Approves Hours, and a person's own rate", async ({ page }) => {
   await mockBrowserAuth(page);
-  await page.goto("/#/company-settings/compensation");
+  await page.goto("/#/company-settings/setup?tab=compensation");
   const positions = card(page, "Position Pay Rates");
   const rate = positions.getByRole("textbox", { name: "Server Pay Rate" });
   await expect(rate).toHaveAttribute("placeholder", "No Rate");
@@ -68,7 +68,7 @@ test("an Admin sets a position's rate, color and Approves Hours, and a person's 
 test("the pay schedule shows its paycheck dates before it is saved, and refuses a paycheck before the hours are due", async ({ page }) => {
   await mockBrowserAuth(page);
   await page.clock.setFixedTime(new Date("2026-11-10T15:00:00Z"));
-  await page.goto("/#/company-settings/compensation");
+  await page.goto("/#/company-settings/setup?tab=compensation");
   const schedule = card(page, "Pay Schedule");
   const dates = schedule.getByTestId("next-paychecks");
   await expect(dates).toHaveText("–");
@@ -89,7 +89,7 @@ test("the pay schedule shows its paycheck dates before it is saved, and refuses 
 test("fits 1280px with the editor open, and a phone", async ({ page }) => {
   await mockBrowserAuth(page);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/company-settings/compensation");
+  await page.goto("/#/company-settings/setup?tab=compensation");
   const cards = ["Pay Schedule", "Position Pay Rates", "Staff Pay Rates"].map((name) => card(page, name));
   await expect(cards[1].getByRole("textbox", { name: "Server Pay Rate" })).toBeVisible();
   await startEditing(page);
@@ -103,7 +103,7 @@ test("fits 1280px with the editor open, and a phone", async ({ page }) => {
 
 test("people without the Staff Pay area have no Compensation tab", async ({ page }) => {
   await mockBrowserAuth(page, { userId: seedUsers.find((user) => user.role === "sales_manager")!.id });
-  await page.goto("/#/company-settings/compensation");
+  await page.goto("/#/company-settings/setup?tab=compensation");
   await expect(page.getByRole("heading", { name: "Position Pay Rates" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Compensation", exact: true })).toHaveCount(0);
 });

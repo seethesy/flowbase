@@ -9,7 +9,7 @@ import { listValues } from "../../../worker/db/schema";
 import type { ListKey } from "../../../shared/settings";
 import { defaultSkills } from "../../../shared/skills";
 
-// Company settings › Lists: a list is picked by section, Used In names the
+// Company settings › Setup › Lists: a list is picked by section, Used In names the
 // places its values are offered or shown, and its values are below.
 const card = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Lists", exact: true }) });
 // The card and all in it fit. The hint's link is part of a sentence, so it
@@ -22,7 +22,7 @@ async function expectCardFits(page: Page) {
 const sections = ["Staffing", "Sales and Events", "Kitchen", "Inventory", "Marketing"];
 
 test("the List picker opens on five sections of lists with their number of values", async ({ page }) => {
-  await page.goto("/#/company-settings/lists");
+  await page.goto("/#/company-settings/setup?tab=lists");
   await expect(listField(page)).toHaveText(/Staff Positions · Staffing/);
   await listField(page).click();
   const panel = listPanel(page);
@@ -36,7 +36,7 @@ test("the List picker opens on five sections of lists with their number of value
 });
 
 test("choosing Skills closes the panel, names it with its section and shows the skills", async ({ page }) => {
-  await page.goto("/#/company-settings/lists");
+  await page.goto("/#/company-settings/setup?tab=lists");
   await chooseList(page, "Skills");
   await expect(listPanel(page)).toHaveCount(0);
   await expect(listField(page)).toHaveText(/Skills · Staffing/);
@@ -47,12 +47,12 @@ test("choosing Skills closes the panel, names it with its section and shows the 
 });
 
 test("Used In opens the places Event Types are used, and says Vehicles are used nowhere", async ({ page }) => {
-  await page.goto("/#/company-settings/lists");
+  await page.goto("/#/company-settings/setup?tab=lists");
   await chooseList(page, "Event Types");
   const usedIn = page.getByRole("list", { name: "Used in" });
   await expect(usedIn.getByRole("link")).toHaveText(["Lead Form", "Event Page", "Proposals", "Suggested Tasks", "Sales Reports"]);
   await usedIn.getByRole("link", { name: "Suggested Tasks" }).click();
-  await expect(page).toHaveURL(/#\/company-settings\/events\?tab=automatic-tasks$/);
+  await expect(page).toHaveURL(/#\/company-settings\/setup\?tab=events&section=automatic-tasks$/);
   await page.goBack();
   await expect(listField(page)).toHaveText(/Event Types/);
   await chooseList(page, "Vehicles");
@@ -61,7 +61,7 @@ test("Used In opens the places Event Types are used, and says Vehicles are used 
 });
 
 test("the picker is opened, searched and chosen from by keyboard alone", async ({ page }) => {
-  await page.goto("/#/company-settings/lists");
+  await page.goto("/#/company-settings/setup?tab=lists");
   await listField(page).focus();
   await page.keyboard.press("Enter");
   const search = listPanel(page).getByRole("combobox", { name: "Search Lists" });
@@ -87,7 +87,7 @@ test("the picker is opened, searched and chosen from by keyboard alone", async (
 
 test("Lists fits at 1280×800 with the editor open and with the picker open, and on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/company-settings/lists?list=event_type");
+  await page.goto("/#/company-settings/setup?tab=lists&list=event_type");
   // Nothing on the page acts while the editor is open, so the picker is opened first without it.
   await listField(page).click();
   await expectNoCrowding(listPanel(page));
@@ -100,7 +100,7 @@ test("Lists fits at 1280×800 with the editor open and with the picker open, and
   await cancelEditing(page);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#/company-settings/lists?list=allergen");
+  await page.goto("/#/company-settings/setup?tab=lists&list=allergen");
   await expect(listField(page)).toHaveText(/Allergens/);
   await expectCardFits(page);
   await listField(page).click();
@@ -119,7 +119,7 @@ const archivedValues = (listKey: ListKey, labels: string[]) => browserDb((db) =>
 
 test("a value is dragged to its place by its handle, and dropping it outside the list puts it back", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/company-settings/lists?list=vehicle");
+  await page.goto("/#/company-settings/setup?tab=lists&list=vehicle");
   await expect(rowsOf(page, "Vehicles")).toHaveText(["Truck 1", "Truck 2", "Truck 3"]);
   await expect(page.locator("#main-content").getByRole("button", { name: /^Move / })).toHaveCount(0);
 
@@ -142,7 +142,7 @@ test("a value is dragged to its place by its handle, and dropping it outside the
 });
 
 test("the arrow keys on a handle move a value one place and say where it is", async ({ page }) => {
-  await page.goto("/#/company-settings/lists?list=vehicle");
+  await page.goto("/#/company-settings/setup?tab=lists&list=vehicle");
   await dragHandle(page, "Truck 1").focus();
   await page.keyboard.press("ArrowDown");
   await expect(rowsOf(page, "Vehicles")).toHaveText(["Truck 2", "Truck 1", "Truck 3"]);
@@ -154,7 +154,7 @@ test("the arrow keys on a handle move a value one place and say where it is", as
 });
 
 test("Rename and Archive are icon buttons with names, and Rename edits in place", async ({ page }) => {
-  await page.goto("/#/company-settings/lists?list=vehicle");
+  await page.goto("/#/company-settings/setup?tab=lists&list=vehicle");
   const row = rowsOf(page, "Vehicles").first();
   await expect(row.getByRole("button", { name: "Archive Truck 1", exact: true })).toHaveAttribute("title", "Archive Truck 1");
   // Only archived values can be deleted.
@@ -169,7 +169,7 @@ test("Rename and Archive are icon buttons with names, and Rename edits in place"
 test("an archived value is deleted for good only once confirmed, and an event keeps its text", async ({ page }) => {
   await archivedValues("event_type", ["Brunch"]);
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), eventType: "Brunch" }] });
-  await page.goto("/#/company-settings/lists?list=event_type");
+  await page.goto("/#/company-settings/setup?tab=lists&list=event_type");
   await page.getByRole("button", { name: /^Archived/ }).click();
   await page.getByRole("button", { name: "Delete Brunch", exact: true }).click();
   const asked = page.getByRole("alertdialog");
@@ -191,7 +191,7 @@ test("an archived value is deleted for good only once confirmed, and an event ke
 
 test("Delete All takes every archived value of the list after one confirmation", async ({ page }) => {
   await archivedValues("vehicle", ["Old Van", "Trailer", "Truck 9"]);
-  await page.goto("/#/company-settings/lists?list=vehicle");
+  await page.goto("/#/company-settings/setup?tab=lists&list=vehicle");
   await expect(page.getByRole("button", { name: /^Archived/ })).toHaveText(/3 hidden from new records/);
   await page.getByRole("button", { name: "Delete All", exact: true }).click();
   const asked = page.getByRole("alertdialog");
@@ -206,14 +206,14 @@ test("Delete All takes every archived value of the list after one confirmation",
 test("the rows fit with Archived open at 1280×800 with the editor open, and on a phone, where a touch drags", async ({ page }) => {
   await archivedValues("vehicle", ["Old Van", "Trailer"]);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/company-settings/lists?list=vehicle");
+  await page.goto("/#/company-settings/setup?tab=lists&list=vehicle");
   await startEditing(page);
   await expect(page.getByRole("button", { name: "Delete Trailer", exact: true })).toBeVisible();
   await expectCardFits(page);
   await cancelEditing(page);
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#/company-settings/lists?list=vehicle");
+  await page.goto("/#/company-settings/setup?tab=lists&list=vehicle");
   await page.getByRole("button", { name: /^Archived/ }).click();
   await expect(page.getByRole("button", { name: "Delete Trailer", exact: true })).toBeVisible();
   await expectCardFits(page);
@@ -232,7 +232,7 @@ test("the rows fit with Archived open at 1280×800 with the editor open, and on 
 });
 
 test("a Staff Position's row has no skills to pick", async ({ page }) => {
-  await page.goto("/#/company-settings/lists");
+  await page.goto("/#/company-settings/setup?tab=lists");
   const row = rowsOf(page, "Staff Positions").filter({ hasText: "Bartender" });
   await expect(row.getByRole("button")).toHaveCount(3);
   await expect(row.getByRole("combobox")).toHaveCount(0);
@@ -242,7 +242,7 @@ const category = (page: Page, name: string) => page.getByRole("region", { name, 
 const categoryToggle = (page: Page, name: string) => category(page, name).getByRole("button", { name: new RegExp(`^${name} · \\d+ skills?$`) });
 
 test("Skills opens and closes by category, and keeps it after a reload", async ({ page }) => {
-  await page.goto("/#/company-settings/lists?list=skills");
+  await page.goto("/#/company-settings/setup?tab=lists&list=skills");
   // The summary counts what is below.
   const skills = defaultSkills.flatMap((group) => group.skills);
   await expect(page.getByText(`${defaultSkills.length} categories, ${skills.length} skills`)).toBeVisible();
@@ -269,7 +269,7 @@ test("Skills opens and closes by category, and keeps it after a reload", async (
 
 test("a skill is added in its category and dragged into place there, and categories are dragged too", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
-  await page.goto("/#/company-settings/lists?list=skills");
+  await page.goto("/#/company-settings/setup?tab=lists&list=skills");
   const bar = category(page, "Bar");
   await bar.getByRole("textbox", { name: "New Skill in Bar" }).fill("Coffee");
   await bar.getByRole("button", { name: "Add to Bar", exact: true }).click();
@@ -296,13 +296,13 @@ test("a skill is added in its category and dragged into place there, and categor
 
 test("Skills fits at 1280×800 with the editor open, and on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/company-settings/lists?list=skills");
+  await page.goto("/#/company-settings/setup?tab=lists&list=skills");
   await startEditing(page);
   await expect(category(page, "Kitchen").getByText("Grill")).toBeVisible();
   await expectCardFits(page);
   await cancelEditing(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#/company-settings/lists?list=skills");
+  await page.goto("/#/company-settings/setup?tab=lists&list=skills");
   await expect(categoryToggle(page, "Bar")).toBeVisible();
   await expectCardFits(page);
 });

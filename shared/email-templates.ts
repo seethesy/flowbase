@@ -281,7 +281,7 @@ export const seededEmailTemplates: { key: string; name: string; audience: EmailA
     ),
   },
   // Sent by the app itself when a new inquiry arrives (Company Settings ›
-  // Templates › Automated Emails).
+  // Company › Templates › Automated Emails).
   {
     key: "inquiry-received",
     name: "We got your inquiry",

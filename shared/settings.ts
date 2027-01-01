@@ -261,7 +261,7 @@ export const businessDefaultsSchema = z.object({
   // The cleanup checklist every new BEO starts from.
   cleanupTemplate: z.array(cleanupSectionSchema).max(20).default(defaultCleanupTemplate),
   // Event cards an event hides until someone shows them there
-  // (Company settings › Records › Event cards).
+  // (Company settings › Setup › Events › Event cards).
   hiddenEventCards: keyList.default([...defaultHiddenEventCards]),
 });
 export type BusinessDefaults = z.infer<typeof businessDefaultsSchema>;

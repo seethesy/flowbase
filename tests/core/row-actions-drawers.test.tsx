@@ -121,9 +121,9 @@ describe("the shared upload drop zone", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("gives the import pages a crumb back to Company settings › Imports", () => {
+  it("gives the import pages a crumb back to Developer › Imports", () => {
     const labels = (path: string) => breadcrumbTrail(path, null).map((crumb) => crumb.label);
-    expect(labels("/settings/imports/files/beos")).toEqual(["Workspace", "Company Settings", "Imports", "Import BEOs"]);
-    expect(breadcrumbTrail("/settings/imports/files/proposals", null)[2].to).toBe("/company-settings/imports");
+    expect(labels("/settings/imports/files/beos")).toEqual(["Workspace", "Developer", "Imports", "Import BEOs"]);
+    expect(breadcrumbTrail("/settings/imports/files/proposals", null)[2].to).toBe("/developer/imports");
   });
 });

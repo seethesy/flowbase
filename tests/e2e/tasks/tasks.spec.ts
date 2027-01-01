@@ -148,11 +148,11 @@ test("New task starts with you as manager, no assignee, due today, and the saved
 
   const admins = seedUsers.filter((user) => user.role === "admin");
   await page.goto("/#/company-settings/company?tab=defaults");
-  await choose(page.getByLabel("Default Task Managers"), { label: "Specific People" });
+  await choose(page.getByRole("combobox", { name: "Default Task Managers" }), { label: "Specific People" });
   const named = admins.slice(0, 2);
   await choose(page.getByLabel("Specific Task Managers"), named.map((user) => user.id));
-  await page.getByRole("button", { name: "Save Defaults" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Defaults saved." })).toBeVisible();
+  await page.getByRole("button", { name: "Save Tasks" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Task defaults saved." })).toBeVisible();
 
   const context = await browser.newContext();
   const other = await context.newPage();

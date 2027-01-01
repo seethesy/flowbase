@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fallbackSettings, type ListValue } from "../../shared/settings";
 import { ListValues } from "../../src/features/settings/lists/list-values";
 
-// A list's rows on Company settings › Lists. Invented names only.
+// A list's rows on Company settings › Setup › Lists. Invented names only.
 const api = vi.hoisted(() => ({
   order: vi.fn(), renameValue: vi.fn(), setArchived: vi.fn(), addValue: vi.fn(), deleteValue: vi.fn(), deleteArchived: vi.fn(),
 }));

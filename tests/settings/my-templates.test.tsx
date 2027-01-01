@@ -10,8 +10,7 @@ import { myTemplateLink, myTemplatesLink } from "../../shared/settings-tabs";
 
 // Settings › My Templates: a person's own proposal and email templates, each
 // card with the company's under them to copy, and the builder one opens in.
-// Company settings › Templates keeps the company's and, for the Admin,
-// everyone else's.
+// Company settings › Company › Templates keeps the company's alone.
 const me = "10800000-0000-4000-8000-000000000001";
 const other = "10800000-0000-4000-8000-000000000002";
 let role: Role = "salesperson";
@@ -91,7 +90,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function open(path = myTemplatesLink, element = <MyTemplates />) {
-  const router = createMemoryRouter([{ path: "/settings", element }, { path: "/company-settings/templates", element }], { initialEntries: [path] });
+  const router = createMemoryRouter([{ path: "/settings", element }, { path: "/company-settings/company", element }], { initialEntries: [path] });
   render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
   return { address: () => router.state.location.pathname + router.state.location.search };
 }
@@ -204,30 +203,28 @@ it("a role that can't write proposals has only My Email Templates", async () => 
   expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input).startsWith("/api/document-templates"))).toBe(false);
 });
 
-describe("Company settings › Templates", () => {
-  it("shows the Admin the company's and other people's templates, none of their own", async () => {
+describe("Company settings › Company › Templates", () => {
+  it("shows the Admin the company's templates, and no one's own", async () => {
     role = "admin";
     proposals = [...proposals, own(ids.theirs, "Kim's picnics", { owner: { id: other, name: "Kim Seller" } })];
     emails = [...emails, email(ids.theirs, "Kim's note", { ownerId: other, ownerName: "Kim Seller", group: "others", canEdit: false })];
-    open("/company-settings/templates", <TemplatesTab />);
+    open("/company-settings/company?tab=templates", <TemplatesTab />);
     const list = await screen.findByRole("region", { name: "Templates" });
     await waitFor(() => expect(list.textContent).toContain("Base default proposal"));
     const section = screen.getByRole("region", { name: "Email Templates" });
-    expect(await within(section).findByText("Kim's note")).toBeTruthy();
-    expect(within(section).getByText("Proposal sent")).toBeTruthy();
-    expect(within(section).queryByText("Checking in")).toBeNull();
+    expect(await within(section).findByText("Proposal sent")).toBeTruthy();
+    for (const personal of ["Kim's note", "Checking in"]) expect(within(section).queryByText(personal)).toBeNull();
     expect(within(section).getByRole("link", { name: "Your own templates are in Settings › My Templates" }).getAttribute("href")).toBe(myTemplatesLink);
     // The list, whichever way it is drawn at this width.
     const picker = within(list).queryByRole("combobox", { name: "Template" });
     if (picker) fireEvent.click(picker);
-    await waitFor(() => expect(document.body.textContent).toContain("Kim's picnics"));
-    expect(document.body.textContent).not.toContain("Garden parties");
+    for (const personal of ["Kim's picnics", "Garden parties"]) expect(document.body.textContent).not.toContain(personal);
   });
 
   it("shows someone who keeps email templates the company's, without the document templates", async () => {
     role = "sales_manager";
     emails = emails.map((one) => (one.shared ? { ...one, canEdit: true } : one));
-    open("/company-settings/templates", <TemplatesTab />);
+    open("/company-settings/company?tab=templates", <TemplatesTab />);
     const section = screen.getByRole("region", { name: "Email Templates" });
     expect(await within(section).findByRole("button", { name: "Edit Proposal sent" })).toBeTruthy();
     expect(within(section).queryByText("Checking in")).toBeNull();

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Plus } from "lucide-react";
 import { activeRoleKeys, isAdminRole, mayGiveRole, setRoles, type RoleInfo } from "../../shared/access";
 import { copyRoleCardVisibility, roleKeyFromLabel } from "../../shared/role-manager";
 import { Button, DetailDrawer, ErrorText, LoadingSkeleton, Section } from "../components/shared";
@@ -75,7 +76,7 @@ export function RoleManager({ onChanged }: { onChanged: () => void }) {
 
   return <Section title={<T id="roles.manager.title">Roles</T>} collapsible>
     <LayoutRow rowKey="roles.hint"><p className="muted"><T id="roles.manager.description">Add roles based on a built-in role, then adjust their permissions below.</T></p></LayoutRow>
-    <LayoutRow rowKey="roles.actions"><Button onClick={() => open("add")}><T id="roles.manager.add">Add Role</T></Button></LayoutRow>
+    <LayoutRow rowKey="roles.actions"><Button onClick={() => open("add")}><Plus size={14} aria-hidden="true" /> <T id="roles.manager.add">Add Role</T></Button></LayoutRow>
     <ErrorText message={roles.error || holders.error} />
     {!roles.data || !holders.data ? <LoadingSkeleton /> : <div className="table-scroll"><table className="perm-grid" aria-label="Roles">
       <thead><tr>
@@ -138,5 +139,37 @@ export function RoleManager({ onChanged }: { onChanged: () => void }) {
         </Button>
       </div>
     </DetailDrawer>}
+  </Section>;
+}
+
+// Roles no longer in use; Restore puts one back with the access it had.
+export function ArchivedRoles({ onChanged }: { onChanged: () => void }) {
+  const roles = useResource(["roles"], rolesApi.list);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const archived = (roles.data ?? []).filter((role) => role.archived);
+  const restore = async (key: string) => {
+    setBusy(key);
+    setError("");
+    try {
+      await rolesApi.restore(key);
+      const next = await roles.refresh();
+      if (next) setRoles(next);
+      onChanged();
+      window.dispatchEvent(new Event("flowbase:policy-changed"));
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setBusy("");
+    }
+  };
+  return <Section title={<T id="archived.roles.title">Archived Roles</T>} collapsible>
+    <ErrorText message={error || roles.error} />
+    {archived.length === 0
+      ? <p className="muted"><T id="archived.roles.empty">No archived roles.</T></p>
+      : <ul className="settings-list">{archived.map((role) => <li key={role.key}>
+        <span>{role.label} <small className="muted"><T id="archived.roles.based-on" values={{ role: roleLabel(role.basedOn) }}>{"Based on {role}"}</T></small></span>
+        <Button variant="outline" disabled={busy === role.key} onClick={() => void restore(role.key)}><T id="archived.roles.restore">Restore Role</T></Button>
+      </li>)}</ul>}
   </Section>;
 }

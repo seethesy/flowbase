@@ -68,6 +68,7 @@ const people = {
   casey: "c1500000-0000-4000-8000-000000000005",
   kit: "c1500000-0000-4000-8000-000000000006",
   nora: "c1500000-0000-4000-8000-000000000007",
+  engineer: "c1500000-0000-4000-8000-000000000008",
 };
 const directory: [keyof typeof people, Role, EmploymentType][] = [
   ["admin", "admin", "full_time"],
@@ -77,6 +78,7 @@ const directory: [keyof typeof people, Role, EmploymentType][] = [
   ["casey", "staff", "full_time"],
   ["kit", "kitchen_staff", "part_time"],
   ["nora", "staff", "part_time"],
+  ["engineer", "software_engineer", "full_time"],
 ];
 const signedInAs = (who: keyof typeof people, run: RunWithDb = withDb) => {
   const [, role, employmentType] = directory.find(([name]) => name === who)!;
@@ -110,6 +112,7 @@ const jamie = signedInAs("jamie");
 const casey = signedInAs("casey");
 const kit = signedInAs("kit");
 const nora = signedInAs("nora");
+const engineer = signedInAs("engineer");
 
 const tables = sql`truncate table marketing_orders, deletions, pull_list_lines, pull_list_groups, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, sms_outbox, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, notifications, notification_preferences, approval_requests, settings, event_staff_slots, event_shifts, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, ingest_receipts, jobs, users cascade`;
 beforeAll(async () => {
@@ -1093,7 +1096,7 @@ describe("creating the record a file is for", () => {
 
   it("links a new lead to the client whose contact has the file's email, and needs a title and date", async () => {
     const existing = await client("Testwell Household", "morgan@example.test");
-    const result = await admin.send<Imported>("POST", "/api/imports/leads", {
+    const result = await engineer.send<Imported>("POST", "/api/imports/leads", {
       title: "Sample Winter Holiday Party", date: later, startTime: "19:00", endTime: "23:00", guestCount: 45,
       address: "250 Sample Boulevard", eventType: "Holiday Party", status: "closed",
       client: { name: "Morgan Testwell", phone: "555-010-0147", email: "MORGAN@example.test" },
@@ -1106,12 +1109,13 @@ describe("creating the record a file is for", () => {
     expect(event).toMatchObject({ title: "Sample Winter Holiday Party", status: "preparation", guestCount: 45, startTime: "19:00" });
     expect(event.client?.id).toBe(existing.id);
     expect(await db.select().from(schema.clients)).toHaveLength(1);
-    expect((await admin.call("POST", "/api/imports/leads", { title: "Sample", status: "closed" })).status).toBe(400);
-    expect((await sam.call("POST", "/api/imports/leads", { title: "Sample", date: later, status: "closed" })).status).toBe(403);
+    expect((await engineer.call("POST", "/api/imports/leads", { title: "Sample", status: "closed" })).status).toBe(400);
+    for (const other of [admin, manager, sam])
+      expect((await other.call("POST", "/api/imports/leads", { title: "Sample", date: later, status: "closed" })).status).toBe(403);
   });
 
   it("makes the client when nothing matches, and no event for a lead imported before Closing", async () => {
-    const result = await admin.send<Imported>("POST", "/api/imports/leads", {
+    const result = await engineer.send<Imported>("POST", "/api/imports/leads", {
       title: "Sample Spring Shower", date: later, status: "p_creation", client: { name: "Riley Example", phone: "555-010-0199" },
     }, 201);
     expect(result.linked).toBe(false);

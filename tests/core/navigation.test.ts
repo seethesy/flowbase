@@ -6,7 +6,7 @@ import {
   breadcrumbTrail,
   crumbName,
   developerGroup,
-  linkableGroups,
+  linkablePages,
   matchNavigation,
   navigationGroups,
   navKey,
@@ -62,7 +62,7 @@ describe("navigation groups", () => {
     expect(tabs(admin, "Analytics")).toEqual(["Overview", "Sales", "Profitability", "Clients & Venues", "Operations"]);
     // How the business works, last.
     expect(tabs(admin, "Company Settings")).toEqual([
-      "Company", "Staff", "Compensation", "Lists", "Events", "Inventory", "Imports", "Templates", "History", "Navigation",
+      "Company", "Staff", "Setup", "History",
     ]);
   });
 
@@ -70,7 +70,7 @@ describe("navigation groups", () => {
     const engineer = actor("software_engineer");
     const same = [...headings(admin), "Developer"];
     expect(headings(engineer)).toEqual(same);
-    expect(tabs(engineer, "Developer")).toEqual(["App Analytics", "Connections"]);
+    expect(tabs(engineer, "Developer")).toEqual(["Roles & Access", "App Analytics", "Connections", "Imports", "Navigation"]);
     expect(tabs(engineer, "Company Settings")).toEqual(tabs(admin, "Company Settings"));
     for (const role of roles.filter((each) => each !== "software_engineer")) expect(headings(actor(role)), role).not.toContain("Developer");
     try {
@@ -82,16 +82,31 @@ describe("navigation groups", () => {
     }
     // The arrangement and the "Who sees this" lists don't know its keys.
     expect(navigationGroups.map((group) => group.copyId)).not.toContain(developerGroup.copyId);
-    expect(manifest.nav.filter((key) => key.startsWith("developer") || /connections|app-analytics/.test(key))).toEqual([]);
+    expect(manifest.nav.filter((key) => key.startsWith("developer") || /connections|app-analytics|roles-access|imports|navigation/.test(key))).toEqual([]);
     // Only someone who opens it picks its pages for a button or a guide.
-    expect(linkableGroups(true).at(-1)?.name).toBe("Developer");
-    expect(linkableGroups(false).at(-1)?.name).toBe("Company Settings");
+    expect(linkablePages(true).at(-1)).toEqual({ to: "/developer/navigation", label: "Developer › Navigation" });
+    expect(linkablePages(false).at(-1)).toEqual({ to: "/company-settings/history", label: "Company Settings › History" });
   });
 
   it("shows each role the Company settings tabs its access opens, and no heading without one", () => {
-    // Templates holds the company's email templates, which they may change some of.
-    for (const role of ["sales_manager", "salesperson"] as const) expect(tabs(actor(role), "Company Settings"), role).toEqual(["Templates"]);
+    // Company holds the company's email templates, which they may change some of.
+    for (const role of ["sales_manager", "salesperson"] as const) expect(tabs(actor(role), "Company Settings"), role).toEqual(["Company"]);
     for (const role of ["staff", "part_time_staff", "kitchen_staff"] as const) expect(headings(actor(role)), role).not.toContain("Company Settings");
+  });
+
+  it("lets a button or a guide point at each page of a Company settings tab that holds several", () => {
+    expect(linkablePages(false).filter((page) => page.to.startsWith("/company-settings/"))).toEqual([
+      { to: "/company-settings/company", label: "Company Settings › Company" },
+      { to: "/company-settings/company?tab=defaults", label: "Company Settings › Company › Defaults" },
+      { to: "/company-settings/company?tab=sms", label: "Company Settings › Company › Text Messages" },
+      { to: "/company-settings/company?tab=templates", label: "Company Settings › Company › Templates" },
+      { to: "/company-settings/staff", label: "Company Settings › Staff" },
+      { to: "/company-settings/setup?tab=lists", label: "Company Settings › Setup › Lists" },
+      { to: "/company-settings/setup?tab=events", label: "Company Settings › Setup › Events" },
+      { to: "/company-settings/setup?tab=inventory", label: "Company Settings › Setup › Inventory" },
+      { to: "/company-settings/setup?tab=compensation", label: "Company Settings › Setup › Compensation" },
+      { to: "/company-settings/history", label: "Company Settings › History" },
+    ]);
   });
 
   it("hides tabs a role can't open, and headings left with none", () => {
@@ -197,10 +212,11 @@ describe("navigation groups", () => {
     expect(at("/documents")).toBe("Documents › Documents");
     expect(at("/settings")).toBeNull();
     expect(at("/company-settings/company")).toBe("Company Settings › Company");
+    expect(at("/developer/roles")).toBe("Developer › Roles & Access");
     expect(at("/developer/analytics")).toBe("Developer › App Analytics");
     expect(at("/developer/connections")).toBe("Developer › Connections");
     // The import pages keep their own addresses.
-    expect(at("/settings/imports/kitchen_inventory")).toBe("Company Settings › Imports");
+    expect(at("/settings/imports/kitchen_inventory")).toBe("Developer › Imports");
   });
 
   // The record pages under an `also` prefix keep their tab, but
@@ -286,13 +302,13 @@ describe("breadcrumb trail", () => {
     expect(trail("/inventory/counts/c-1")).toEqual(["Workspace>/", "Inventory>/inventory", "Stock Count"]);
     expect(trail("/sops/new").at(-1)).toBe("New SOP");
     expect(trail("/settings/operations")).toEqual(["Workspace>/", "Settings>/settings", "Operations"]);
-    // An importer, opened from Company settings › Imports, links back there.
-    expect(trail("/settings/imports/kitchen_inventory")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Imports>/company-settings/imports", "Import"]);
+    // An importer, opened from Developer › Imports, links back there.
+    expect(trail("/settings/imports/kitchen_inventory", actor("software_engineer"))).toEqual(["Workspace>/", "Developer>/developer/roles", "Imports>/developer/imports", "Import"]);
     // One import's page.
-    expect(trail("/settings/imports/log/0d0c3a4e-1111-4222-8333-944455556666")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Imports>/company-settings/imports", "Import Record"]);
-    // The bulk file imports name themselves under Company settings › Imports.
-    expect(trail("/settings/imports/files/proposals")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Imports>/company-settings/imports", "Import Proposals"]);
-    expect(trail("/settings/imports/files/beos")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Imports>/company-settings/imports", "Import BEOs"]);
+    expect(trail("/settings/imports/log/0d0c3a4e-1111-4222-8333-944455556666", actor("software_engineer"))).toEqual(["Workspace>/", "Developer>/developer/roles", "Imports>/developer/imports", "Import Record"]);
+    // The bulk file imports name themselves under Developer › Imports.
+    expect(trail("/settings/imports/files/proposals", actor("software_engineer"))).toEqual(["Workspace>/", "Developer>/developer/roles", "Imports>/developer/imports", "Import Proposals"]);
+    expect(trail("/settings/imports/files/beos", actor("software_engineer"))).toEqual(["Workspace>/", "Developer>/developer/roles", "Imports>/developer/imports", "Import BEOs"]);
     expect(breadcrumbTrail("/inventory/bar", admin).some((crumb) => crumb.record)).toBe(false);
   });
 
@@ -407,8 +423,8 @@ describe("breadcrumbs name where a page lives", () => {
   });
 
   it("names Company settings' tab, and Settings alone", () => {
-    expect(trail("/company-settings/templates")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Templates"]);
-    expect(trail("/company-settings/staff?tab=roles")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Staff"]);
+    expect(trail("/company-settings/setup?tab=inventory")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Setup"]);
+    expect(trail("/company-settings/staff")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Staff"]);
     expect(trail("/settings")).toEqual(["Workspace>/", "Settings"]);
   });
 

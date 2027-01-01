@@ -5,6 +5,7 @@ import {
   type StaffUpdate,
 } from "../../shared/staff";
 import { completedTasksSchema } from "../../shared/completed-tasks";
+import { queryClient } from "../app/queryClient";
 import { request } from "./core";
 
 // Staff directory.
@@ -24,3 +25,9 @@ export const staffApi = {
   requestProposalBio: (id: string, input: ProposalRequestInput) =>
     request(staffMemberSchema, `${path(id)}/proposal-request`, "POST", input),
 };
+
+// Every list of people loads again, in place: a person was added.
+export const refreshPeople = () => void Promise.all([
+  queryClient.invalidateQueries({ queryKey: ["admin-users"] }),
+  queryClient.invalidateQueries({ queryKey: ["staff"] }),
+]);

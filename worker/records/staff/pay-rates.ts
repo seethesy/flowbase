@@ -25,7 +25,7 @@ import { listValues, positionPay, positionRates, staffRates, users } from "../..
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 
-// Pay rates (Company Settings › Compensation): the company's rate, color and
+// Pay rates (Company Settings › Setup › Compensation): the company's rate, color and
 // Approves Hours of each position, and people's own rates. Only people with the
 // Staff Pay area reach the functions that take an actor; each checks again, so
 // no caller can leak pay. payBook is for the server's own sums and is never sent.

@@ -928,6 +928,9 @@
     "approval-queue.reject.title": [
       "summary"
     ],
+    "archived.roles.based-on": [
+      "role"
+    ],
     "archived.roles.empty": [],
     "archived.roles.restore": [],
     "archived.roles.title": [],
@@ -2070,19 +2073,14 @@
     "email-templates.delete.title": [],
     "email-templates.edit": [],
     "email-templates.group.company": [],
-    "email-templates.group.others": [],
     "email-templates.hint": [
       "client_first_name"
     ],
     "email-templates.insert-field": [],
-    "email-templates.make-company": [],
     "email-templates.new": [],
     "email-templates.no-subject": [],
     "email-templates.none": [],
     "email-templates.own-link": [],
-    "email-templates.personal": [
-      "owner"
-    ],
     "email-templates.title": [],
     "event-activity.failed-preparation-steps.failed": [
       "step"
@@ -3511,7 +3509,6 @@
     "imports.dry-run-report.with-errors": [
       "plural"
     ],
-    "imports.files.admin-only": [],
     "imports.files.all-imports": [],
     "imports.files.beos-subtitle-3": [],
     "imports.files.beos-title": [],
@@ -3538,6 +3535,7 @@
     "imports.files.matched-by-text": [],
     "imports.files.mode-add": [],
     "imports.files.mode-new": [],
+    "imports.files.no-access": [],
     "imports.files.no-match": [],
     "imports.files.proposals-subtitle-2": [],
     "imports.files.proposals-title": [],
@@ -3602,7 +3600,6 @@
       "name",
       "plural"
     ],
-    "imports.import-list.admin-only": [],
     "imports.import-list.bar-inventory-description": [],
     "imports.import-list.beo-files": [],
     "imports.import-list.beo-files-description": [],
@@ -3616,6 +3613,7 @@
     ],
     "imports.import-list.master-inventory-description": [],
     "imports.import-list.never-run": [],
+    "imports.import-list.no-access": [],
     "imports.import-list.no-importers-are-available-to": [],
     "imports.import-list.not-available-yet": [],
     "imports.import-list.proposal-files": [],
@@ -5152,7 +5150,6 @@
     "nav.lead": [],
     "nav.lead-dashboard": [],
     "nav.leads": [],
-    "nav.lists": [],
     "nav.manage-guides": [],
     "nav.marketing": [],
     "nav.menus": [],
@@ -5185,10 +5182,12 @@
     "nav.proposals": [],
     "nav.recipe": [],
     "nav.recipes": [],
+    "nav.roles-access": [],
     "nav.sales": [],
     "nav.schedule": [],
     "nav.seo": [],
     "nav.settings": [],
+    "nav.setup": [],
     "nav.socials": [],
     "nav.sop": [],
     "nav.sops": [],
@@ -5209,12 +5208,6 @@
     "nav.website": [],
     "nav.whats-new": [],
     "nav.workspace": [],
-    "navigation-by-role.pages.one": [
-      "count"
-    ],
-    "navigation-by-role.pages.other": [
-      "count"
-    ],
     "new-proposal.proposal-added": [],
     "not-found.page.back": [],
     "not-found.page.message": [
@@ -6388,10 +6381,6 @@
     "rich-text-editor.rich-text-editor.use-an-http-https-mailto": [],
     "roles-permissions.areas.areas": [],
     "roles-permissions.areas.hint": [],
-    "roles-permissions.cards.dashboard-and-custom-cards": [],
-    "roles-permissions.cards.hint": [],
-    "roles-permissions.navigation.hint": [],
-    "roles-permissions.navigation.navigation": [],
     "roles.manager.add": [],
     "roles.manager.add-title": [],
     "roles.manager.based-on": [],
@@ -6627,11 +6616,8 @@
     "settings-fields.page.discard": [],
     "settings-fields.page.no-access": [],
     "settings-fields.page.save": [],
-    "settings-fields.page.saved": [],
     "settings-fields.page.subtitle": [],
     "settings-fields.page.title": [],
-    "settings-fields.table.column.available": [],
-    "settings-fields.table.column.field": [],
     "settings-fields.table.required": [],
     "settings.analytics.automation.caption": [],
     "settings.analytics.automation.empty": [],
@@ -6788,12 +6774,17 @@
       "value"
     ],
     "settings.automatic-tasks.suggested-title": [],
+    "settings.card.save": [],
+    "settings.card.save-named": [
+      "card"
+    ],
     "settings.company-settings.address": [],
     "settings.company-settings.company-email": [],
     "settings.company-settings.company-name": [],
     "settings.company-settings.company-phone": [],
     "settings.company-settings.company-profile": [],
     "settings.company-settings.crm-name": [],
+    "settings.company-settings.crm-name-hint": [],
     "settings.company-settings.e-g-sales-sales-phone": [],
     "settings.company-settings.invoice-due-days": [],
     "settings.company-settings.invoice-due-days-hint": [],
@@ -6807,11 +6798,14 @@
     "settings.company-settings.invoices": [],
     "settings.company-settings.logo": [],
     "settings.company-settings.no-access": [],
+    "settings.company-settings.payment-instructions": [],
+    "settings.company-settings.payment-instructions-hint": [],
     "settings.company-settings.png-jpeg-or-webp-resized": [],
     "settings.company-settings.remove-logo": [],
     "settings.company-settings.sales-contact": [],
     "settings.company-settings.save-company-profile": [],
     "settings.company-settings.shown-at-the-top-of": [],
+    "settings.company-settings.upload-logo": [],
     "settings.company-settings.website": [],
     "settings.compensation.add-rate": [],
     "settings.compensation.all-positions": [],
@@ -6878,7 +6872,6 @@
     ],
     "settings.compensation.save-schedule": [],
     "settings.compensation.staff-rates": [],
-    "settings.compensation.title": [],
     "settings.compensation.two-weeks": [],
     "settings.compensation.typed-position": [
       "label"
@@ -6953,7 +6946,6 @@
     "settings.connections.zoominfo.step-1": [],
     "settings.connections.zoominfo.step-2": [],
     "settings.connections.zoominfo.step-3": [],
-    "settings.cost-categories.title": [],
     "settings.default-settings.a-new-inventory-item-in": [],
     "settings.default-settings.add-ratio-default": [],
     "settings.default-settings.addendum-reminder-days": [],
@@ -6969,13 +6961,10 @@
     "settings.default-settings.default-payment-terms-hint": [],
     "settings.default-settings.default-task-managers": [],
     "settings.default-settings.default-task-managers-hint": [],
-    "settings.default-settings.defaults": [],
     "settings.default-settings.hide-completed-tasks": [],
     "settings.default-settings.hide-completed-tasks-hint": [],
     "settings.default-settings.idle-cutoff": [],
     "settings.default-settings.idle-cutoff-hint": [],
-    "settings.default-settings.monthly-sms-cap": [],
-    "settings.default-settings.monthly-sms-cap-hint": [],
     "settings.default-settings.one-section-per-line-items": [],
     "settings.default-settings.payment-reminder-days": [],
     "settings.default-settings.payment-reminder-days-hint": [],
@@ -6985,17 +6974,27 @@
     "settings.default-settings.readiness-checks-start-days-before": [],
     "settings.default-settings.readiness-hint": [],
     "settings.default-settings.recorded-in-the-sms-outbox": [],
-    "settings.default-settings.remove": [],
+    "settings.default-settings.remove-ratio": [
+      "number"
+    ],
     "settings.default-settings.rental-buffer-days-after": [],
     "settings.default-settings.rental-buffer-days-after-hint": [],
     "settings.default-settings.rental-buffer-days-before": [],
     "settings.default-settings.rental-buffer-days-before-hint": [],
-    "settings.default-settings.save-defaults": [],
     "settings.default-settings.specific-people": [],
     "settings.default-settings.specific-task-managers": [],
     "settings.default-settings.time-interval": [],
     "settings.default-settings.time-interval-hint": [],
+    "settings.default-settings.unit-days": [],
+    "settings.default-settings.unit-hours": [],
+    "settings.default-settings.unit-minutes": [],
     "settings.default-settings.urgent-notification-types-sms": [],
+    "settings.defaults.beo": [],
+    "settings.defaults.payment-terms": [],
+    "settings.defaults.reminders": [],
+    "settings.defaults.rentals": [],
+    "settings.defaults.tasks": [],
+    "settings.defaults.time-tracking": [],
     "settings.deleted-records.clear": [],
     "settings.deleted-records.clear-body": [],
     "settings.deleted-records.clear-confirm": [],
@@ -7052,7 +7051,9 @@
     "settings.event-cards.rule.poster": [],
     "settings.event-cards.save": [],
     "settings.event-cards.title": [],
-    "settings.events.title": [],
+    "settings.events.sections": [],
+    "settings.events.tab.fields-and-cards": [],
+    "settings.events.tab.suggested-tasks": [],
     "settings.fields-grid.reset": [],
     "settings.general.animations-hint": [],
     "settings.general.appearance-hint": [
@@ -7091,7 +7092,6 @@
     "settings.google-calendar.title": [],
     "settings.history.title": [],
     "settings.imports.title": [],
-    "settings.inventory.title": [],
     "settings.list-picker.none": [],
     "settings.list-picker.search": [],
     "settings.list-rows.archive": [
@@ -7135,7 +7135,6 @@
     "settings.list-used-in.title": [],
     "settings.list-values.delete-all-body": [],
     "settings.list-values.delete-body": [],
-    "settings.lists.title": [],
     "settings.my-profile.sign-out": [],
     "settings.my-profile.subtitle": [
       "crmName"
@@ -7148,7 +7147,9 @@
     "settings.ratio-defaults.save": [],
     "settings.records.pull-list-buffer": [],
     "settings.records.pull-list-buffer-percent": [],
+    "settings.records.pull-list-buffer-unit": [],
     "settings.records.save-pull-list-buffer": [],
+    "settings.roles.title": [],
     "settings.settings-history.label": [],
     "settings.settings-history.label-one": [],
     "settings.settings-history.no-changes-yet": [],
@@ -7162,6 +7163,7 @@
       "crmName"
     ],
     "settings.settings-page.settings": [],
+    "settings.setup.title": [],
     "settings.shortcuts.browser": [
       "keys"
     ],
@@ -7214,6 +7216,8 @@
     ],
     "settings.sms-settings.save": [],
     "settings.sms-settings.sms-settings": [],
+    "settings.staff.create-staff": [],
+    "settings.staff.invite-user": [],
     "settings.staff.title": [],
     "settings.system.attempts": [
       "attempts",
@@ -7288,7 +7292,13 @@
       "version"
     ],
     "settings.system.web": [],
-    "settings.templates.title": [],
+    "settings.templates.sections": [],
+    "settings.templates.tab.automated-emails": [],
+    "settings.templates.tab.templates": [],
+    "settings.text-limit.hint": [],
+    "settings.text-limit.texts": [],
+    "settings.text-limit.title": [],
+    "settings.text-limit.unit": [],
     "shared.add-form.all-filled": [],
     "shared.add-form.banner-count.one": [
       "count"
@@ -7751,10 +7761,9 @@
     "staff.skills.title": [],
     "staff.staff-detail.all-staff": [],
     "staff.staff-directory.add-skill": [],
-    "staff.staff-directory.add-without-account": [],
     "staff.staff-directory.change-role": [],
-    "staff.staff-directory.invite-staff": [],
-    "staff.staff-directory.more": [],
+    "staff.staff-directory.empty.add": [],
+    "staff.staff-directory.empty.title": [],
     "staff.staff-directory.remove-skill": [],
     "staff.staff-directory.search-name-or-email.placeholder": [],
     "staff.staff-directory.show-inactive": [],
@@ -8715,7 +8724,6 @@
     "templates.list.live": [
       "number"
     ],
-    "templates.list.personal": [],
     "templates.list.title": [],
     "templates.list.unpublished": [],
     "templates.new.cancel": [],
@@ -8883,16 +8891,25 @@
     "users.invite-drawer.mobile-missing": [],
     "users.invite-drawer.sign-in-link-sent": [],
     "users.invite-drawer.title": [],
+    "users.staff-access.count.one": [
+      "count"
+    ],
+    "users.staff-access.count.other": [
+      "count"
+    ],
+    "users.staff-access.no-account": [],
+    "users.staff-access.no-match": [],
+    "users.staff-access.people": [],
+    "users.staff-access.person": [],
+    "users.staff-access.search.placeholder": [],
     "users.user-list.cancel-email": [],
     "users.user-list.change-email": [],
     "users.user-list.email": [],
-    "users.user-list.invite-a-user": [],
     "users.user-list.mobile-number": [],
     "users.user-list.no-users-yet": [],
     "users.user-list.role": [],
     "users.user-list.save-email": [],
     "users.user-list.send-invite": [],
-    "users.user-list.staff-access": [],
     "users.user-list.unable-to-load-users": [],
     "vendors.handles.add": [],
     "vendors.handles.placeholder": [],
@@ -9141,16 +9158,14 @@
     "settings.connections.",
     "settings.default-settings.readiness-kind.",
     "settings.deleted-records.",
-    "settings.events.",
     "settings.import-log.",
     "settings.list-places.",
     "settings.list-sections.",
     "settings.locations.",
     "settings.my-settings.",
     "settings.settings-history.",
+    "settings.setup.",
     "settings.staff-access.",
-    "settings.staff.",
-    "settings.templates.",
     "shortcuts.action.",
     "shortcuts.group.",
     "sops.library.",
@@ -9813,7 +9828,8 @@
     "sales.time-tracking": {
       "blocks": [
         "operations",
-        "time"
+        "time",
+        "time-tracking-notice"
       ],
       "fieldCards": []
     },
@@ -9890,7 +9906,6 @@
     },
     "settings.events": {
       "blocks": [
-        "cost-categories",
         "event-cards",
         "fields"
       ],
@@ -9899,8 +9914,7 @@
     "settings.history": {
       "blocks": [
         "deleted-records",
-        "history",
-        "roles"
+        "history"
       ],
       "fieldCards": []
     },
@@ -9961,8 +9975,8 @@
     },
     "settings.roles": {
       "blocks": [
+        "archived-roles",
         "areas",
-        "cards",
         "roles"
       ],
       "fieldCards": []
@@ -9975,21 +9989,14 @@
     },
     "settings.sms-outbox": {
       "blocks": [
-        "sms"
+        "sms",
+        "text-limit"
       ],
       "fieldCards": []
     },
     "settings.staff": {
       "blocks": [
-        "invite",
-        "staff-access",
-        "time-tracking"
-      ],
-      "fieldCards": []
-    },
-    "settings.staff-navigation": {
-      "blocks": [
-        "navigation"
+        "staff-access"
       ],
       "fieldCards": []
     },
@@ -10200,15 +10207,9 @@
     "analytics.sales",
     "company-settings",
     "company-settings.company",
-    "company-settings.compensation",
-    "company-settings.events",
     "company-settings.history",
-    "company-settings.imports",
-    "company-settings.inventory",
-    "company-settings.lists",
-    "company-settings.navigation",
+    "company-settings.setup",
     "company-settings.staff",
-    "company-settings.templates",
     "compensation",
     "compensation.earnings",
     "compensation.hours",

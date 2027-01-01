@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyLayout, layoutProblems, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
 import { CONTENT_ORGANIZER_SOURCE } from "../../shared/organizers";
-import { codeColumnIds, codeColumnsGrid, newRow, withCodeBlocks } from "../../shared/page-grid";
+import { codeColumnIds, codeColumnsGrid, defaultBoxGrid, newRow, withCodeBlocks } from "../../shared/page-grid";
 import { eventPage, kitchenBeoPage, menuItemPage, operationsPage, recipePage, staffPage } from "../../shared/page-layout-defaults";
 import { layoutAsRead } from "../../worker/records/settings/layout-read";
 
@@ -111,11 +111,28 @@ describe("a saved BEO or proposal page layout with the cards the page had before
     const saved: LayoutDoc = {
       ...emptyLayout(),
       ...codeColumnsGrid(blocksOf(["defaults"]), { above: ["defaults"], columns: [], weights: [1] }),
-      fieldBoxes: { defaults: { grid: { rows: [newRow(), newRow(), newRow()] }, boxes: [box("b1", "beo-approval-warning", 0), box("b2", "balance-warning", 1), box("b3", "beo-key-fields", 2)] } },
+      fieldBoxes: {
+        // One grid over every subject: each subject is a card of its own.
+        defaults: { grid: { rows: [newRow()] }, boxes: [box("b0", "balance-warning", 0)] },
+        reminders: { grid: { rows: [newRow(), newRow(), newRow()] }, boxes: [box("b1", "beo-approval-warning", 0), box("b2", "balance-warning", 1), box("b3", "beo-key-fields", 2)] },
+      },
     };
     const read = layoutAsRead("settings.defaults", saved);
-    expect(read.fieldBoxes?.defaults.boxes.map((each) => each.id)).toEqual(["b2"]);
+    expect(Object.keys(read.fieldBoxes)).toEqual(["reminders"]);
+    expect(read.fieldBoxes.reminders.boxes.map((each) => each.id)).toEqual(["b2"]);
     expect(layoutProblems("settings.defaults", read)).toEqual([]);
+  });
+
+  it("opens Company settings › Company with the invoice settings off the profile's saved fields: they are the Invoices card's", () => {
+    const box = (id: string, field: string, y: number) => ({ id, kind: "field" as const, field, x: 0, y, w: 1, h: 1 });
+    const saved: LayoutDoc = {
+      ...emptyLayout(),
+      ...codeColumnsGrid(blocksOf(["company"]), { above: ["company"], columns: [], weights: [1] }),
+      fieldBoxes: { company: { grid: { rows: [newRow(), newRow(), newRow()] }, boxes: [box("b1", "invoice-payment-text", 0), box("b2", "website", 1), box("b3", "invoice-email", 2)] } },
+    };
+    const read = layoutAsRead("settings.company", saved);
+    expect(read.fieldBoxes.company.boxes.map((each) => each.id)).toEqual(["b2"]);
+    expect(layoutProblems("settings.company", read)).toEqual([]);
   });
 
   it("keeps a card the Admin added, beside cards that are gone and in a row of its own", () => {
@@ -318,4 +335,20 @@ describe("a saved recipe or menu item page layout with cards the page doesn't ha
     const now: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(Object.keys(recipePage.heights)), { columns: [["notes", "at-a-glance"], ["ingredients", "method", "associated-items"]] }), glance: ["category", "yield"] };
     expect(layoutAsRead("recipes.detail", now)).toEqual(now);
   });
+});
+
+// The page is one table: the cards around it, and the form boxes saved for one of
+// them, leave no gap and keep the layout from being refused when it is saved again.
+it("reads a Company Settings › Staff layout that still has the invitation and time tracking cards", () => {
+  const row = (height: number) => ({ height, cols: [10000], merges: [], stacks: [] });
+  const at = (id: string, y: number): LayoutBlock => ({ kind: "builtin", id, x: 0, y, w: 1, h: 1 });
+  const saved: LayoutDoc = {
+    ...emptyLayout(), grid: { rows: [row(200), row(600), row(200)] }, blocks: [at("invite", 0), at("staff-access", 1), at("time-tracking", 2)],
+    fieldBoxes: { invite: defaultBoxGrid(["invite-email", "invite-role"]) },
+  };
+  const read = layoutAsRead("settings.staff", saved);
+  expect(read.blocks).toEqual([at("staff-access", 0)]);
+  expect(read.grid.rows).toEqual([row(600)]);
+  expect(read.fieldBoxes).toEqual({});
+  expect(layoutProblems("settings.staff", read)).toEqual([]);
 });

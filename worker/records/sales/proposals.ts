@@ -530,8 +530,8 @@ export async function startProposalAtPCreation(tx: DbLike, actor: Actor | null, 
   });
 }
 
-// Whether a default structured proposal template exists (Company settings ›
-// Templates), which the proposal editor starts from.
+// Whether a default structured proposal template exists (Company Settings ›
+// Company › Templates), which the proposal editor starts from.
 export async function proposalTemplateStatus(db: Db) {
   return { structured: await hasDefaultTemplate(db, "proposal") };
 }

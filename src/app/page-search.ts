@@ -2,14 +2,16 @@ import type { Actor } from "../../shared/access";
 import { can } from "../../shared/policy";
 import { copySlug, type CopyOverrides } from "../../shared/copy";
 import { SEARCH_MIN_LENGTH } from "../../shared/search";
-import { myProfileLink, myTemplatesLink } from "../../shared/settings-tabs";
+import { companySettingsLink, myProfileLink, myTemplatesLink } from "../../shared/settings-tabs";
 import { keepsOwnTemplates } from "../../shared/visibility";
-import { arrangedGroups, navKey, otherPages, visiblePlaces } from "./navigation";
+import { arrangedGroups, navKey, otherPages, settingsViewOf, visiblePlaces } from "./navigation";
+import { settingsPages, settingsPagesOf } from "./settings-pages";
 
 // The app's pages, as search offers them: every tab the person sees, every page
 // they may open that has no tab, Clients and Venues (views of Network), the
-// pages at the foot of the sidebar, and Settings' other tabs. Names are the
-// ones on screen, an Admin's changes included.
+// pages at the foot of the sidebar, Settings' other tabs, Company Settings'
+// sub-tabs, and its Staff page by its two buttons. Names are the ones on screen,
+// an Admin's changes included.
 
 export type SearchPage = {
   to: string;
@@ -20,6 +22,9 @@ export type SearchPage = {
   opensPlace?: boolean;
 };
 
+// The buttons that add a person, by their wording keys.
+const addPeople = [["settings.staff.invite-user", "Invite User"], ["settings.staff.create-staff", "Create Staff"]] as const;
+
 export function searchablePages(actor: Actor | null, names: CopyOverrides): SearchPage[] {
   if (!actor) return [];
   const named = (copyId: string, fallback: string) => names[navKey(copyId)] ?? fallback;
@@ -29,12 +34,15 @@ export function searchablePages(actor: Actor | null, names: CopyOverrides): Sear
   for (const group of arrangedGroups()) {
     const place = group.custom ? group.name : named(group.copyId, group.name);
     for (const tab of visiblePlaces(group, actor)) {
-      pages.push({
-        to: tab.to,
-        name: tab.custom ? tab.name : named(tab.copyId, tab.name),
-        place,
-        ...(tab.copyId === "overview" ? { opensPlace: true } : {}),
-      });
+      const name = tab.custom ? tab.name : named(tab.copyId, tab.name);
+      pages.push({ to: tab.to, name, place, ...(tab.copyId === "overview" ? { opensPlace: true } : {}) });
+      const inside = `${place} › ${name}`;
+      // Company settings' tabs that hold several pages: each page but the one
+      // that has the tab's own name.
+      const view = settingsViewOf(group, tab);
+      for (const page of view ? settingsPagesOf(view, actor) : [])
+        if (page !== view) pages.push({ to: companySettingsLink(page), name: viewName(`settings.${view}`, settingsPages[page].name) ?? settingsPages[page].name, place: inside });
+      if (view === "staff") for (const [copyId, button] of addPeople) pages.push({ to: tab.to, name: names[copyId] ?? button, place: inside });
       if (tab.to !== "/sales/network") continue;
       if (can(actor, "clients.read")) pages.push({ to: "/sales/network?view=clients", name: viewName("sales.network", "Clients") ?? "Clients", place });
       if (can(actor, "venues.read")) pages.push({ to: "/sales/network?view=venues", name: viewName("sales.network", "Venues") ?? "Venues", place });
