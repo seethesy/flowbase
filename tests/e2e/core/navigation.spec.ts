@@ -143,7 +143,7 @@ databaseTest("part-time staff only see the tabs they can open", async ({ page, i
   // The section tab bar is omitted when Time Tracking is this role's only Sales tab.
   await expect(tabs(page, "Sales")).toHaveCount(0);
   await page.goto("/#/inventory");
-  await expect(tabs(page, "Inventory")).toHaveText(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
+  await expect(tabs(page, "Inventory")).toHaveText(["Inventory", "Bar Inventory", "Order", "Vendors"]);
   await page.goto("/#/beos");
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("BEOs");
   expect(await headings(page, isMobile)).toEqual(allHeadings);

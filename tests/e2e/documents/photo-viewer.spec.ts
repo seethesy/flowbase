@@ -102,13 +102,14 @@ test("the photo zooms by button, key and wheel, and a zoomed photo is dragged", 
   await expect(zoomLevel(page)).toHaveText("100%");
   await expect.poll(() => boxOf(photo)).toEqual(whole);
 
-  // The wheel zooms toward the pointer: what is under it stays there.
-  const spot = await at(photo, 0.25, 0.25);
+  // The wheel zooms toward the pointer: what is under it stays there. Halfway
+  // across, as a photo still narrower than the window stays in its middle.
+  const spot = await at(photo, 0.5, 0.25);
   await page.mouse.move(spot.x, spot.y);
   await page.mouse.wheel(0, -400);
   await expect(zoomLevel(page)).not.toHaveText("100%");
   await expect.poll(async () => {
-    const under = await at(photo, 0.25, 0.25);
+    const under = await at(photo, 0.5, 0.25);
     return Math.hypot(under.x - spot.x, under.y - spot.y);
   }).toBeLessThan(2);
   await page.mouse.wheel(0, 2000);

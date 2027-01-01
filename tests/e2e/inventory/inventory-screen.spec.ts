@@ -10,11 +10,10 @@ import { expectNoCrowding } from "../no-crowding";
 const spirit = (options: Parameters<typeof consumable>[1] = {}) => consumable("Synthetic spirit", { subtype: "bar", category: "Liquor",
   bar: { brand: "Synthetic", subcategory: "Vodka", container: "bottle", housePick: false }, ...options });
 
-test("the tabs read Inventory | Bar Inventory | Order | Vendors | Photos, each under the Inventory heading", async ({ page }) => {
+test("the tabs read Inventory | Bar Inventory | Order | Vendors, each under the Inventory heading", async ({ page }) => {
   await page.goto("/#/inventory");
   await expect(page.getByRole("navigation", { name: "Inventory Pages" }).getByRole("link"))
-    .toHaveText(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
-  // Photos has its own "Inventory photos" heading, so it is not in the loop below.
+    .toHaveText(["Inventory", "Bar Inventory", "Order", "Vendors"]);
   for (const path of ["/inventory", "/inventory/bar", "/inventory/order", "/vendors"]) {
     await page.goto(`/#${path}`);
     await expect(page.getByRole("heading", { name: /^(Master Inventory|Bar Inventory|Order Lists|Vendors)$/, level: 1 })).toBeVisible();
