@@ -63,7 +63,9 @@ import { useWiderThan } from "../../sales/structured-editor/editor-chrome";
 import { AutomatedEmailsPage } from "./automated-emails";
 import { SaveMessages, useSaveState } from "./common";
 import { EmailTemplatesSection } from "./email-templates";
+import { StartingLines } from "./starting-lines";
 import { SubTabs } from "./sub-tabs";
+import { TemplateEventTypes } from "./template-event-types";
 import { sureToDeleteTemplate, TemplateTags } from "./template-parts";
 import "../../sales/structured-editor/structured-editor.css";
 import "./templates.css";
@@ -432,6 +434,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted, asksToLe
           </div>
         </div>
         <SaveMessages error={save.error} notice={save.notice} />
+        {template.documentType === "beo" && can("settings.manage") && <TemplateEventTypes template={template} onChanged={onChanged} />}
         {problems.length > 0 && <ul role="alert" className="error-message">{[...new Set(problems)].map((problem) => <li key={problem}>{problem}</li>)}</ul>}
         {/* The Blocks and Style panels are inside the page's sub-tab panel,
             which has the id these tabs name (sub-panel). */}
@@ -487,7 +490,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted, asksToLe
                 </Dropdown>}
               </section>
               <section className="template-settings" aria-label="Block Settings">
-                {block ? <fieldset className="template-settings-fields" disabled={!mine}><BlockSettings block={block} documentType={template.documentType} style={content.style} pictureUrls={pictureUrls} onChange={updateBlock} /></fieldset> : <p className="muted"><T id="templates.settings.pick">Pick a block to see its settings.</T></p>}
+                {block ? <fieldset className="template-settings-fields" disabled={!mine}><BlockSettings block={block} documentType={template.documentType} style={content.style} pictureUrls={pictureUrls} editable={mine} onChange={updateBlock} /></fieldset> : <p className="muted"><T id="templates.settings.pick">Pick a block to see its settings.</T></p>}
                 <Versions template={template} />
               </section>
             </div>
@@ -534,7 +537,7 @@ function withPart(block: TemplateBlock, part: PricedSection | EventPart): Templa
     : { id: block.id, kind: "event", part, heading };
 }
 
-function BlockSettings({ block, documentType, style, pictureUrls, onChange }: { block: TemplateBlock; documentType: DocumentType; style: TemplateStyle; pictureUrls: Record<string, string>; onChange: (block: TemplateBlock) => void }) {
+function BlockSettings({ block, documentType, style, pictureUrls, editable, onChange }: { block: TemplateBlock; documentType: DocumentType; style: TemplateStyle; pictureUrls: Record<string, string>; editable: boolean; onChange: (block: TemplateBlock) => void }) {
   const inColor = Boolean(style.colors);
   const heading = (value: string) => (
     <Labelled label={<T id="templates.settings.heading">Heading</T>}>
@@ -609,6 +612,7 @@ function BlockSettings({ block, documentType, style, pictureUrls, onChange }: { 
         </>
       )}
       {block.kind === "event" && <p className="muted template-header-note"><T id="templates.settings.beo-empty-note">On BEOs a section with nothing in it isn't printed</T></p>}
+      {block.kind === "event" && block.part === "run_of_show" && <StartingLines rows={block.rows ?? []} editable={editable} onChange={(rows) => onChange({ ...block, rows })} />}
       {block.kind === "priced" && (
         <>
           {/* A BEO never prints an empty section, so there is nothing to choose. */}

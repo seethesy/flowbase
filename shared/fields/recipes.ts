@@ -16,6 +16,8 @@ export const recipesFields: SourceDef = {
     { key: "updatedAt", label: "Last Updated", type: "datetime", sortable: true, filterable: true },
     // At a glance facts the recipe page works out (no stored column).
     { key: "yield", label: "Yield", type: "text" },
+    { key: "portionSize", label: "Portion Size", type: "text" },
+    { key: "piecesPerGuest", label: "Pieces Per Guest", type: "number" },
     { key: "costPerServing", label: "Cost Per Serving", type: "money" },
   ],
 };

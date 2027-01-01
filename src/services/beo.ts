@@ -1,15 +1,14 @@
 import {
   beoSceneSchema,
   beoViewSchema,
-  type BeoView,
   type BeoAreaInput,
   type BeoAreaUpdate,
   type CleanupInput,
   type LayoutCopyInput,
-  type RunOfShowInput,
 } from "../../shared/beo";
 import { beoListRowSchema, type BeoListQuery } from "../../shared/beo-list";
 import { beoImportResultSchema, type BeoImportInput } from "../../shared/beo-import";
+import { beoTemplateChoicesSchema, beoTemplateSchema, type BeoCreateInput } from "../../shared/document-template";
 import { cachedBeo, isNetworkError } from "../offline/db";
 import { structuredBeoSchema, type StructuredBeoSave } from "../../shared/structured-beo";
 import type { StructuredDocument } from "../../shared/structured-document";
@@ -30,7 +29,6 @@ const saved = <T>(beoId: (result: T) => string | null) => (result: T) => {
   if (id) usageStep("beo.saved", { kind: "beo", id });
   return result;
 };
-const savedView = saved<BeoView>((result) => result.id);
 
 export const beoApi = {
   // The BEOs tab: the BEOs the viewer may open, 500 at most.
@@ -47,7 +45,11 @@ export const beoApi = {
       return { ...cached.beo, canEdit: false, canCheckOff: false };
     }
   },
-  generate: (eventId: string) => view(beo(eventId), "POST"),
+  // `templateId`: another template than the one the event's type has.
+  generate: (eventId: string, input: BeoCreateInput = {}) => view(beo(eventId), "POST", input),
+  // The templates it can have, and one of them as published.
+  templates: (eventId: string) => request(beoTemplateChoicesSchema, beo(eventId, "/templates")),
+  template: (eventId: string, templateId: string) => request(beoTemplateSchema, beo(eventId, `/templates/${templateId}`)),
   // The BEO's document for its page and editor, Review changes (a newer
   // proposal version; nothing written), and Save.
   structured: async (eventId: string) => {
@@ -69,8 +71,6 @@ export const beoApi = {
   releaseEditLock: (eventId: string) => request(proposalEditLockSchema, beo(eventId, "/structured/edit-lock"), "DELETE"),
   // Import BEO: the reviewed values of a Word or PDF BEO.
   importFile: (input: BeoImportInput) => request(beoImportResultSchema, "/api/beos/import", "POST", input),
-  // Run of show.
-  saveRunOfShow: (eventId: string, input: RunOfShowInput) => view(beo(eventId, "/run-of-show"), "PUT", input).then(savedView),
   // Setup and layout areas (147).
   createArea: (eventId: string, input: BeoAreaInput) => view(beo(eventId, "/areas"), "POST", input),
   updateArea: (eventId: string, areaId: string, input: BeoAreaUpdate) =>

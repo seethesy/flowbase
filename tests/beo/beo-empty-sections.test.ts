@@ -57,7 +57,7 @@ describe("what counts as content", () => {
 describe("a BEO with no staff, timeline or equipment", () => {
   it("prints none of those headings, and the rest in order", () => {
     const document = documentOf(beoView({ content: { staff: noStaff, timeline: [], pullLists: [], pullTables: [], setupCleanup: { ...beoView().content.setupCleanup, setupDetails: "", areas: [] } } }));
-    expect(headings(drawn(document))).toEqual(["EVENT SUMMARY", "MENU FOR 64 GUESTS", "DRINKS", "RUN OF SHOW", "LAYOUT", "CLEANUP CHECKLIST", "ADDITIONAL NOTES"]);
+    expect(headings(drawn(document))).toEqual(["EVENT SUMMARY", "MENU FOR 64 GUESTS", "DRINKS", "RUN OF THE SHOW", "LAYOUT", "CLEANUP CHECKLIST", "ADDITIONAL NOTES"]);
   });
 
   it("does the same built from a proposal", () => {
@@ -129,7 +129,7 @@ describe("placeholder text", () => {
       foodSetup: { ...empty.foodSetup, courses: [{ course: "Mains", lines: [{ id: BEO_IDS.counters, recipeId: null, name: word, quantity: null, tbd: true, allergens: [], dietaryTags: [], notes: word }] },
         { course: "Bar", lines: [{ id: BEO_IDS.counters, recipeId: null, name: word, quantity: null, tbd: true, allergens: [], dietaryTags: [], notes: "" }] }] },
       staff: { ...noStaff, productionLead: word },
-      runOfShow: { mode: "on", enabled: true, threshold: 100, rows: [] },
+      runOfShow: { enabled: true, rows: [] },
       layout: { areas: [{ id: BEO_IDS.patio, name: "Lawn", notes: word, hasScene: false }], loadInNotes: word, parkingNotes: word },
       setupCleanup: { transportationNotes: word, setupDetails: word, areas: [], cleanup: [{ section: "Kitchen", items: [{ id: BEO_IDS.counters, label: word, checkedAt: null, checkedBy: null }] }] },
       notes: { additionalNotes: word },
@@ -267,7 +267,8 @@ describe("in the editor", () => {
     const marks = (view: BeoView) => Object.fromEntries(beoEditorSections(base, documentOf(view)).map((section) => [section.key, section.prints]));
     const all = ["summary", "menu", "drinks", "staff", "setup", "cleanup", "timeline", "run_of_show", "layout", "pull_lists", "photos", "custom", "notes"];
     const empty = marks(emptyBeoView());
-    expect(Object.keys(empty)).toEqual(all);
+    // Run of the Show is there once a BEO has it.
+    expect(Object.keys(empty)).toEqual(all.filter((key) => key !== "run_of_show"));
     expect(Object.values(empty).some(Boolean)).toBe(false);
     const full = marks(beoView());
     expect(Object.keys(full)).toEqual(all);

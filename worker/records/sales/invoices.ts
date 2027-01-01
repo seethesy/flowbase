@@ -16,7 +16,7 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { listHistoryPage, writeAudit } from "../../audit/log";
 import { keyset, type Page, type PageRequest } from "../core/paging";
 import { enqueueJob } from "../../jobs/queue";
-import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
+import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/live-templates";
 import { getSettings } from "../settings/settings";
 import { eventDocumentValuesFor } from "./proposal-drafts";
 import { findVisibleEvent, visibleEvents } from "../events/events";

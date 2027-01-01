@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { linePiecesSchema, typedPiecesSchema } from "./pieces";
 import { recipeKindSchema } from "./recipes";
 import { id, text, timestamp } from "./schema-primitives";
 import { taskStatusSchema } from "./tasks";
@@ -36,6 +37,9 @@ export const kitchenLineUpdateSchema = z
     course: text(100).min(1, "Enter a course."),
     plannedQuantity: z.number().finite().min(0).max(1_000_000).nullable(),
     notes: text(1000),
+    // Typed over the recommended pieces; null goes back to them. Like Display,
+    // not a planning change.
+    pieces: typedPiecesSchema.nullable(),
     // How the dish is served; not a planning change.
     display: kitchenDisplaySchema,
   })
@@ -57,8 +61,11 @@ export const kitchenLineSchema = z.object({
   kind: recipeKindSchema.default("recipe"),
   name: z.string(),
   course: z.string(),
+  // Servings, which ingredient needs are worked out from.
   plannedQuantity: z.number().nullable(),
   tbd: z.boolean(),
+  // Only on an item with pieces per guest.
+  pieces: linePiecesSchema.nullish(),
   notes: z.string(),
   display: kitchenDisplaySchema.default(""),
   allergens: z.array(z.string()),

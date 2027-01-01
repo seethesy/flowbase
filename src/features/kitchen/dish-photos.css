@@ -1,0 +1,46 @@
+/* A dish's photos: the first one large, the others small in rows of four, and
+   the dashed Add beside them. */
+.dish-photos { display: grid; align-content: start; gap: var(--space-2); min-width: 0; }
+.dish-photos__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.dish-photo { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border: var(--hairline); border-radius: 7px; background: var(--soft); }
+.dish-photo--large { aspect-ratio: 3 / 2; border-radius: var(--radius); }
+.dish-photo > a { display: block; width: 100%; height: 100%; }
+.dish-photo > a:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.dish-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* The remove button reads on any picture. */
+.dish-photo__remove.btn-icon { width: 28px; min-width: 0; height: 28px; min-height: 28px; padding: 0; }
+.dish-photo > .dish-photo__remove { position: absolute; top: 4px; right: 4px; border-radius: 6px; background: var(--surface); }
+/* The last small photo while there are more than fit: how many, over it. */
+.dish-photo-more { padding: 0; cursor: pointer; color: var(--on-fill); font-size: 14px; font-weight: 600; }
+.dish-photo-more > span:not(.sr-only) { position: absolute; inset: 0; display: grid; place-items: center; background: var(--media-overlay); }
+.dish-photo-more:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.dish-photo-add {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 1px dashed var(--border-dark);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.dish-photo-add:hover { background: var(--soft); }
+.dish-photo-add:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.dish-photo-add--first { gap: var(--space-2); aspect-ratio: 3 / 2; border-radius: var(--radius); color: var(--muted); }
+/* What is attached that isn't a picture, by name. */
+.dish-files { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: 12px; }
+.dish-files li { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.dish-files a { display: flex; align-items: center; gap: var(--gap-control); flex: 1; min-width: 0; }
+.dish-files a > svg { flex: none; }
+.dish-files a > span { min-width: 0; overflow-wrap: anywhere; }
+/* Two in a row on a phone, so a finger can open a photo beside its remove button. */
+@media (max-width: 640px) {
+  .dish-photos__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dish-photos__row > * { aspect-ratio: 16 / 9; }
+  .dish-photo__remove.btn-icon { width: 36px; height: 36px; min-height: 36px; }
+}

@@ -2,10 +2,12 @@ import Dexie, { type EntityTable } from "dexie";
 import type { Attachment } from "../../shared/attachments";
 import type { User } from "../../shared/users";
 import { CopyError, removeEndedCopies, type CopyStore, type SavedBeo, type SavedFile } from "./copies";
+import { withCheck, type CheckStore, type PullCheck } from "./pull-checks";
 
-// The BEOs kept on this device (ADR-18), in IndexedDB, read-only. They hold only
-// what the signed-in person's role may see (the API already projects it), are
-// brought up to date each time Flowbase opens online, and are removed on sign-out.
+// The BEOs kept on this device (ADR-18), in IndexedDB, read-only but for the checks
+// on their pull lists. They hold only what the signed-in person's role may see (the
+// API already projects it), are brought up to date each time Flowbase opens online,
+// and are removed on sign-out.
 
 // A file is kept as its bytes: Safari can't keep a Blob in a private window. Older
 // copies hold one.
@@ -22,6 +24,8 @@ type OfflineDb = Dexie & {
   images: EntityTable<StoredFile, "key">;
   meta: EntityTable<{ key: string; value: string }, "key">;
   profile: EntityTable<{ key: string; user: User }, "key">;
+  // The checks to send once there is a signal, the last one of each line.
+  checks: EntityTable<PullCheck, "lineId">;
 };
 
 let instance: OfflineDb | undefined;
@@ -35,6 +39,7 @@ function offlineDb(): OfflineDb {
       meta: "key",
       profile: "key",
     });
+    db.version(2).stores({ checks: "lineId" });
     instance = db;
   }
   return instance;
@@ -87,8 +92,8 @@ async function prune(db: OfflineDb) {
 }
 
 const clearAll = (db: OfflineDb) =>
-  db.transaction("rw", [db.beos, db.attachmentLists, db.images, db.meta, db.profile], () =>
-    Promise.all([db.beos.clear(), db.attachmentLists.clear(), db.images.clear(), db.meta.clear(), db.profile.clear()]));
+  db.transaction("rw", [db.beos, db.checks, db.attachmentLists, db.images, db.meta, db.profile], () =>
+    Promise.all([db.beos.clear(), db.checks.clear(), db.attachmentLists.clear(), db.images.clear(), db.meta.clear(), db.profile.clear()]));
 
 export const copyStore: CopyStore = {
   claim: (userId) => stored(async () => {
@@ -111,12 +116,14 @@ export const copyStore: CopyStore = {
     const db = offlineDb();
     // Read before the transaction, which would end while it waits for them.
     const kept = await Promise.all(files.map(storedFile));
-    await db.transaction("rw", [db.beos, db.attachmentLists, db.images, db.meta], async () => {
+    await db.transaction("rw", [db.beos, db.checks, db.attachmentLists, db.images, db.meta], async () => {
       // Signed out, or someone else signed in, while it was being made.
       if ((await db.meta.get("user"))?.value !== userId) throw new CopyError("gone");
       if (update && !(await db.beos.get(copy.eventId))) return;
       await db.images.bulkPut(kept);
-      await db.beos.put(copy);
+      // A check that still waits to be sent stays on it.
+      const waiting = await db.checks.filter((check) => check.eventId === copy.eventId).toArray();
+      await db.beos.put(waiting.reduce(withCheck, copy));
       await prune(db);
     });
   }),
@@ -128,6 +135,29 @@ export const copyStore: CopyStore = {
     });
   }),
 };
+
+export const checkStore: CheckStore = {
+  waiting: () => stored(() => offlineDb().checks.toArray()),
+  drop: (check) => stored(async () => {
+    const db = offlineDb();
+    await db.transaction("rw", [db.checks], async () => {
+      if ((await db.checks.get(check.lineId))?.at === check.at) await db.checks.delete(check.lineId);
+    });
+  }),
+};
+// A check made with no signal, on the copy and for the server. False when the
+// event's BEO isn't kept here.
+export const keepCheck = (check: PullCheck) => safely(async () => {
+  const db = offlineDb();
+  return db.transaction("rw", [db.beos, db.checks], async () => {
+    const copy = await db.beos.get(check.eventId);
+    if (!copy) return false;
+    await db.beos.put(withCheck(copy, check));
+    await db.checks.put(check);
+    return true;
+  });
+}, false);
+export const anyWaitingCheck = () => safely(async () => (await offlineDb().checks.count()) > 0, false);
 
 export const cachedBeo = (eventId: string) => safely(() => offlineDb().beos.get(eventId), undefined);
 // The person has opened the copy: its guest restrictions are no longer news.

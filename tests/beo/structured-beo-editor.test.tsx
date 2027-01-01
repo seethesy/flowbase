@@ -5,7 +5,7 @@ import { createMemoryRouter, Link, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BeoView } from "../../shared/beo";
 import type { FlowEvent } from "../../shared/core-records";
-import { baseBeoContent } from "../../shared/document-template";
+import { baseBeoContent, weddingBeoContent } from "../../shared/document-template";
 import type { StructuredBeo, StructuredBeoSave } from "../../shared/structured-beo";
 import { queryClient } from "../../src/app/queryClient";
 import { PHONE_QUERY } from "../../src/components/shared/use-phone";
@@ -96,7 +96,8 @@ it("holds every section, line and note of an older BEO, with no version, status 
   await holds("Cleanup Checklist", "Kitchen", "Wipe counters");
   const timeline = await holds("Schedule", "until 6:00 PM", "at Patio", "Bar");
   for (const value of ["Cocktail hour", "Ice first"]) expect(timeline.getByDisplayValue(value)).toBeInTheDocument();
-  await holds("Run of Show", "Toast", "Host", "Mic ready");
+  const show = await holds("Run of the Show");
+  for (const value of ["Toast", "Host", "Mic ready"]) expect(show.getByDisplayValue(value)).toBeInTheDocument();
   await holds("Layout", "Patio", "Tables in rows", "Back door", "Lot B");
   await holds("Pull List", "Rentals", "Chafing dish", "4", "Kitchen");
   expect((await holds("Additional Notes")).getByRole("textbox", { name: "Additional Notes" })).toHaveValue("Bring extra ice");
@@ -135,6 +136,93 @@ it("saves the BEO's own text to the BEO, over the one that was opened", async ()
   expect(await screen.findByText("No unsaved changes")).toBeInTheDocument();
 });
 
+const choose = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+  await user.click(screen.getByRole("combobox", { name: "Add Section" }));
+  await user.click(await screen.findByRole("option", { name }));
+};
+it("adds the Rental Division List, fills it from the event's rentals once and saves it", async () => {
+  const { user } = mount(emptyBeoView(), { structured: olderBeo(beoView({ content: { runOfShow: { enabled: false, rows: [] } } })) });
+  await waitFor(() => expect(screen.getByRole("combobox", { name: "Add Section" })).toBeEnabled());
+  expect(screen.queryByRole("region", { name: "Rental Division List" })).not.toBeInTheDocument();
+  await choose(user, "Rental Division List");
+  const card = within(await section("Rental Division List"));
+  expect(card.getByText("Not Printing")).toBeInTheDocument();
+  await user.click(card.getByRole("button", { name: "Add From Pull List" }));
+  expect(card.getByRole("textbox", { name: "Item 1" })).toHaveValue("Chafing dish");
+  expect(card.getByRole("textbox", { name: "Quantity of Chafing dish" })).toHaveValue("4");
+  expect(card.getByRole("checkbox", { name: "Company Provides Chafing dish" })).toBeChecked();
+  // Every rental is on it now.
+  expect(card.getByRole("button", { name: "Add From Pull List" })).toBeDisabled();
+  await user.click(card.getByRole("button", { name: "Add Item" }));
+  await user.type(card.getByRole("textbox", { name: "Item 2" }), "Guest book");
+  expect(card.getByText("Not Decided")).toBeInTheDocument();
+  await user.click(card.getByRole("checkbox", { name: "Client Provides Guest book" }));
+  expect(card.queryByText("Not Decided")).not.toBeInTheDocument();
+  expect(card.queryByText("Not Printing")).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(writes()).toHaveLength(1));
+  const { document } = writes()[0].body as unknown as StructuredBeoSave;
+  expect(document.beo?.content?.rentalDivision).toMatchObject({ enabled: true, rows: [
+    { item: "Chafing dish", quantity: "4", company: true, client: false, pullLineId: BEO_IDS.dish }, { item: "Guest book", company: false, client: true, venue: false, pullLineId: null },
+  ] });
+});
+
+it("takes Run of the Show off the BEO, offers it again, and brings it back with its lines", async () => {
+  const { user } = mount(beoView());
+  const card = within(await section("Run of the Show"));
+  await waitFor(() => expect(card.getByRole("textbox", { name: "Cue 1" })).toBeEnabled());
+  await user.click(screen.getByRole("combobox", { name: "Add Section" }));
+  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Rental Division List", "Custom Section"]);
+  await user.keyboard("{Escape}");
+  await user.type(card.getByRole("textbox", { name: "Cue 1" }), " to the hosts");
+  await user.click(card.getByRole("button", { name: "Remove Run of the Show" }));
+  expect(screen.queryByRole("region", { name: "Run of the Show" })).not.toBeInTheDocument();
+  await choose(user, "Run of the Show");
+  expect(within(await section("Run of the Show")).getByRole("textbox", { name: "Cue 1" })).toHaveValue("Toast to the hosts");
+});
+
+describe("the Template choice", () => {
+  const wedding = { id: "70000000-0000-4000-8000-000000000001", templateId: "70000000-0000-4000-8000-000000000002", name: "Wedding BEO", documentType: "beo", number: 1, content: weddingBeoContent() } as const;
+  const mountWith = (canEdit: boolean) => {
+    const view = beoView();
+    const older = olderBeo(view);
+    const { template } = older.context;
+    const mounted = mount(view, { structured: { ...older, canEdit } });
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const path = String(input);
+      if (path.endsWith("/beo/templates")) return Response.json({ templates: [{ id: template.templateId, name: template.name }, { id: wedding.templateId, name: wedding.name }], startsFrom: template.templateId });
+      if (path.endsWith(`/beo/templates/${wedding.templateId}`)) return Response.json({ template: wedding, pictures: {} });
+      return answer(input, init);
+    });
+    return { ...mounted, template };
+  };
+
+  it("says what another template changes, applies it once it is accepted, and is saved with the BEO", async () => {
+    const { user, template } = mountWith(true);
+    const choice = await screen.findByRole("combobox", { name: "Template" });
+    expect(choice).toHaveTextContent(template.name);
+    await user.click(choice);
+    await user.click(await screen.findByRole("option", { name: "Wedding BEO" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change to Wedding BEO?" });
+    expect(within(dialog).getByRole("list", { name: "What Changes" })).toHaveTextContent("Rental Division List");
+    expect(choice).toHaveTextContent(template.name);
+    await user.click(within(dialog).getByRole("button", { name: "Use This Template" }));
+    expect(await screen.findByRole("combobox", { name: "Template" })).toHaveTextContent("Wedding BEO");
+    expect(writes()).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0].body!.document).toMatchObject({ templateId: wedding.templateId, templateVersionId: wedding.id, templateVersion: 1 });
+  });
+
+  it("isn't there for someone who can't change the BEO", async () => {
+    mountWith(false);
+    await section("BEO Document");
+    expect(screen.queryByRole("combobox", { name: "Template" })).toBeNull();
+    expect(calls.some((call) => call.path.endsWith("/beo/templates"))).toBe(false);
+  });
+});
+
 it("changes the event's guest count from an older BEO", async () => {
   const { user } = mount(beoView());
   const guests = await screen.findByLabelText("# of Guests");
@@ -151,13 +239,15 @@ it("says who is editing, and lets a second person take over", async () => {
   const { user } = mount(beoView(), { holder: { id: "c0000000-0000-4000-8000-0000000000b2", name: "Robin Sample" } });
   expect(await screen.findByText(/Robin Sample is editing this BEO/)).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Additional Notes" })).toBeDisabled();
+  expect(screen.queryByRole("combobox", { name: "Add Section" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Take Over" }));
   await user.click(within(await screen.findByRole("dialog", { name: "Take over editing?" })).getByRole("button", { name: "Take Over" }));
   await waitFor(() => expect(screen.getByRole("textbox", { name: "Additional Notes" })).toBeEnabled());
+  expect(screen.getByRole("combobox", { name: "Add Section" })).toBeEnabled();
 });
 
 const everySection = [
-  "Event Summary", "Food", "Drinks", "Staff", "Setup and Decor List", "Cleanup Checklist", "Schedule", "Run of Show", "Layout", "Pull List", "Photos of the Space", "Custom Sections", "Additional Notes",
+  "Event Summary", "Food", "Drinks", "Staff", "Setup and Decor List", "Cleanup Checklist", "Schedule", "Layout", "Pull List", "Photos of the Space", "Custom Sections", "Additional Notes",
 ];
 it("shows every section of a BEO with almost nothing in it, each marked as not printing", async () => {
   mount(emptyBeoView());

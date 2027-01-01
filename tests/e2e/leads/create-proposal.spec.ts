@@ -8,7 +8,7 @@ import { choose } from "../dropdown";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
 import * as s from "../../../worker/db/schema";
-import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
+import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/live-templates";
 import { PDF_TYPE } from "../../../shared/proposals";
 import { structuredDocumentSchema, structuredPricing } from "../../../shared/structured-document";
 

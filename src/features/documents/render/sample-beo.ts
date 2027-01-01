@@ -1,6 +1,6 @@
 import type { BeoContent } from "../../../../shared/beo";
 import { beoContentSchema } from "../../../../shared/beo";
-import { beoDocument } from "../../../../shared/beo-document";
+import { beoDocument, startingOptional, type BeoOptional } from "../../../../shared/beo-document";
 import type { DocImage } from "../../../../shared/doc-model";
 import type { PublishedTemplate } from "../../../../shared/document-template";
 import type { EventTimeline } from "../../../../shared/event-timeline";
@@ -73,7 +73,7 @@ export const sampleBeoContent = (): BeoContent => {
       }],
     },
     timeline: [], equipment: { groups: [], tbdCount: 0 },
-    runOfShow: { mode: "auto", enabled: false, threshold: 150, rows: [] },
+    runOfShow: { enabled: false, rows: [] },
     layout: { areas: [area(1, "Main Floor", "12 rounds of 10, numbers facing the dance floor", "Stations along the east wall, main bar by the entrance", "Kitchen through the west service door")], loadInNotes: "", parkingNotes: "" },
     setupCleanup: {
       transportationNotes: "", setupDetails: "",
@@ -113,7 +113,20 @@ const timeline = (): EventTimeline["days"] => [{
   })),
 }] as unknown as EventTimeline["days"];
 
-export function sampleBeo(template: Pick<PublishedTemplate, "id" | "templateId" | "number" | "content">, content = sampleBeoContent()): RenderInput {
+// The sections a BEO can have, as one made from this template has them, with lines to show.
+const showRows: [time: string, cue: string, owner: string, notes?: string][] = [["17:30", "Guests Seated", "Captain"], ["18:00", "Welcome From the Host", "Host", "Microphone ready"], ["19:15", "Toast", "Servers", "Glasses filled"]];
+const rentalRows: [item: string, quantity: string, by: { company?: boolean; client?: boolean; venue?: boolean }, notes?: string][] = [
+  ["Chiavari Chair, Gold", "120", { company: true }], ["Round Table, 60 in", "12", { venue: true }], ["Guest Book", "1", { client: true }, "With the card box"], ["Heaters", "4", {}],
+];
+const sampleOptional = (template: Pick<PublishedTemplate, "content">): BeoOptional => {
+  const { runOfShow, rentalDivision } = startingOptional(template.content.blocks);
+  return {
+    runOfShow: { ...runOfShow, rows: !runOfShow.enabled || runOfShow.rows.length ? runOfShow.rows : showRows.map(([time, cue, owner, notes = ""], index) => ({ id: uuid("5409", index), time, cue, owner, notes })) },
+    rentalDivision: { ...rentalDivision, rows: !rentalDivision.enabled ? [] : rentalRows.map(([item, quantity, by, notes = ""], index) => ({ id: uuid("4e47", index), kind: "line", item, quantity, company: false, client: false, venue: false, ...by, notes, pullLineId: null })) },
+  };
+};
+
+export function sampleBeo(template: Pick<PublishedTemplate, "id" | "templateId" | "number" | "content">, content: BeoContent = { ...sampleBeoContent(), ...sampleOptional(template) }): RenderInput {
   const areas = [...content.layout.areas, ...content.setupCleanup.areas];
   const document = beoDocument({
     template, stored: null, content, values: SAMPLE_BEO_VALUES, timeline: timeline(),

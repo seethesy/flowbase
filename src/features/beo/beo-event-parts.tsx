@@ -5,6 +5,7 @@ import {
 import { beoContacts } from "../../../shared/beo-model";
 import { dishKey, otherDrinkKey, packageKey } from "../../../shared/beo-servings";
 import { formatPhone } from "../../../shared/phone";
+import { piecesText } from "../../../shared/pieces";
 import { formatBusinessDate, formatBusinessTime } from "../../../shared/time";
 import { T } from "../../app/copy";
 import { ServingsBox, ServingsHead, ServingsRate, type Servings } from "./beo-servings";
@@ -47,7 +48,7 @@ function Courses({ courses, servings }: { courses: BeoContent["foodSetup"]["cour
         {course.lines.map((line, index) => (
           <li key={`${line.name}${index}`} className={servings ? "has-servings" : undefined}>
             <span className="beo-list-text">
-              <span>{line.name}{!servings && <> × {line.tbd || line.quantity === null ? <Tbd /> : line.quantity}</>}</span>
+              <span>{line.name}{!servings && <> × {line.pieces ? piecesText(line.pieces) : line.tbd || line.quantity === null ? <Tbd /> : line.quantity}</>}</span>
               <small>
                 {[line.notes, ...line.dietaryTags.map((tag) => `*${tag}`), ...line.allergens.map((allergen) => `**${allergen} allergy`)].filter(Boolean).join(", ")}
               </small>

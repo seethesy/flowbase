@@ -1,12 +1,13 @@
 import { beoDrinkCourses, isDrinkCourse, type BeoContent } from "./beo";
 import { servingsText, type PackageServings } from "./drinks";
 import { beoLineKey, type BeoSectionChange } from "./structured-beo";
+import { piecesText, type LinePieces } from "./pieces";
 import type { StructuredDocument } from "./structured-document";
 
 // How much of each dish and drink a BEO says to make or pour. A dish has the menu's
-// planned quantity, a drink package what its number of servings comes to for the
-// event; what someone typed over one of them (beo.servings) prints in its place
-// until it is cleared.
+// planned quantity, or its pieces when it is counted in pieces; a drink package has
+// what its number of servings comes to for the event. What someone typed over one of
+// them (beo.servings) prints in its place until it is cleared.
 
 export type ServingLine = {
   key: string;
@@ -27,7 +28,8 @@ export const TBD = "TBD";
 
 // The event's records behind a BEO, whether it shows them as its own or not.
 export const recordsOf = (document: StructuredDocument): BeoContent | null => document.beo?.content ?? document.beo?.facts ?? null;
-const planned = (line: { quantity: number | null; tbd: boolean } | undefined) => (!line || line.tbd || line.quantity === null ? TBD : line.quantity.toLocaleString("en-US"));
+const planned = (line: { quantity: number | null; tbd: boolean; pieces?: LinePieces | null } | undefined) =>
+  line?.pieces ? piecesText(line.pieces) : !line || line.tbd || line.quantity === null ? TBD : line.quantity.toLocaleString("en-US");
 
 // The lines that have servings, in the order they print.
 export function beoServingLines(document: StructuredDocument): ServingLine[] {

@@ -24,7 +24,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { recipeInputSchema } from "../../../shared/recipes";
 import { createRecipe } from "../../../worker/records/kitchen/recipes";
-import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
+import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/live-templates";
 
 // The phone layout batch, at 390×844 unless a step says
 // otherwise: At a glance as a label/value list, lists as cards, a back arrow
@@ -98,7 +98,7 @@ async function seedGlancePages() {
 }
 const glancePages = [
   { name: "event", path: `/#/events/${fallGala().id}` },
-  { name: "BEO", path: `/#/events/${fallGala().id}/beo/${beoId}` },
+  { name: "BEO", path: `/#/events/${fallGala().id}/beo/${beoId}`, view: "Document" },
   { name: "proposal", path: `/#/proposals/${proposalId}` },
   { name: "client", path: `/#/clients/${juniper().id}` },
   { name: "invoice", path: `/#/sales/invoices/${invoiceId}` },
@@ -106,10 +106,11 @@ const glancePages = [
 
 test("At a glance is a label/value list on a phone, with no sideways scroll, and a strip on desktop", async ({ page }) => {
   await seedGlancePages();
-  for (const { name, path } of glancePages) {
+  for (const { name, path, view } of glancePages) {
     await test.step(`${name} page at 390px`, async () => {
       await page.setViewportSize(phone);
       await page.goto(path);
+      if (view) await page.getByRole("radio", { name: view, exact: true }).click();
       await expectGlanceList(page);
       await expectScreenWide(page);
     });
@@ -582,7 +583,7 @@ test.describe("names, times and notes in lists on a phone", () => {
     await expect.poll(async () => Math.abs((await box(roles.first().locator(".sheet-view-person"))).y - (await box(roles.first().locator(".sheet-view-time"))).y)).toBeLessThan(12);
   });
 
-  test("a recipe's ingredients: the name, then its quantity, note and cost under it", async ({ page }) => {
+  test("a recipe's ingredients: the name, then its note, quantity and cost under it", async ({ page }) => {
     const items = ["Free-Range Chicken Breast Fillets with the Skin Left On", "Extra Virgin Olive Oil"].map((name) => consumable(name, { unit: "lb" }));
     await seedInventory({ items });
     const recipe = await browserDb((db) => createRecipe(db, { userId: signedInUser.id, role: "admin" }, recipeInputSchema.parse({
@@ -591,22 +592,25 @@ test.describe("names, times and notes in lists on a phone", () => {
     })));
     await page.setViewportSize(phone);
     await page.goto(`/#/recipes/${recipe.id}`);
-    const card = page.locator("#recipe-ingredients");
-    await expectReadableNames(card.locator('td[data-line="name"]'), 2);
-    const [chicken, oil] = [card.getByRole("row", { name: /Free-Range/ }), card.getByRole("row", { name: /Olive Oil/ })];
-    await expectUnder(chicken.getByText("2 lb", { exact: true }), chicken.locator('td[data-line="name"]'));
-    await expect(chicken.getByText(note)).toBeVisible();
-    // A line has no place for a note that isn't there.
-    await expect(oil.locator('td[data-line="none"]')).toBeHidden();
+    const card = page.locator('[data-block-id="ingredients"]');
+    await expectReadableNames(card.locator('td[data-line="name"] .record-bubble'), 2);
+    const chicken = card.getByRole("row").filter({ hasText: "Free-Range" });
+    const [name, quantity] = [chicken.locator('td[data-line="name"]'), chicken.getByText("2 lb", { exact: true })];
+    await expectUnder(quantity, name);
+    await expect(name.getByText(note)).toBeVisible();
+    await expectUnder(chicken.getByText("No Cost", { exact: true }), name);
     await expectInsideCard(card);
     await expectScreenWide(page);
     await page.setViewportSize({ width: 320, height: 700 });
     await expectInsideCard(card);
     await expectScreenWide(page);
+    // A computer has the quantity before the name.
     await page.setViewportSize(desktop);
-    await expect(card.getByRole("columnheader", { name: "Quantity" })).toBeVisible();
-    await expect(oil.locator('td[data-line="none"]')).toHaveText("—");
-    await expect(oil.locator('td[data-line="none"]')).toBeVisible();
+    await expect(async () => {
+      const [amount, item] = [await box(quantity), await box(name)];
+      expect(amount.x + amount.width).toBeLessThanOrEqual(item.x);
+      expect(Math.abs(amount.y - item.y)).toBeLessThanOrEqual(1);
+    }).toPass({ timeout: 5_000 });
   });
 
   for (const [title, id, names] of [
@@ -692,7 +696,7 @@ test.describe("the longest pages on a phone", () => {
   for (const { name, path, seed, reach = nothing, shown } of [
     { name: "the Tasks page", path: "/#/tasks", seed: seedBusyWeek, shown: (page: Page) => allTasks(page).getByRole("button", { name: "Overdue 4" }) },
     { name: "the Dashboard", path: "/#/", seed: seedBusyWeek, reach: (page: Page) => openCard(page, "all-tasks"), shown: (page: Page) => page.locator(".dashboard-card--all-tasks").getByRole("link", { name: "View All 12" }) },
-    { name: "the BEO editor", path: beoEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "Run of Show") },
+    { name: "the BEO editor", path: beoEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "Run of the Show") },
     { name: "the proposal editor", path: proposalEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "CATERING QUOTE") },
     { name: "the Navigation settings", path: "/#/company-settings/navigation", seed: nothing, shown: (page: Page) => page.getByRole("list", { name: "Sidebar Headings" }).getByRole("button", { name: /\d+ pages?$/ }).first() },
   ]) {
@@ -723,10 +727,10 @@ test.describe("the longest pages on a phone", () => {
     await expect(allTasks(page).locator(".table-phone-card").filter({ hasText: "Fold napkins" })).toBeVisible();
 
     await page.goto(beoEditor);
-    await openSection(page, "Run of Show");
+    await openSection(page, "Run of the Show");
     await expect(page.getByText("Harbor cue 1", { exact: true })).toBeVisible();
     await page.reload();
-    await expect(editorSection(page, "Run of Show")).toHaveAttribute("aria-expanded", "true");
+    await expect(editorSection(page, "Run of the Show")).toHaveAttribute("aria-expanded", "true");
     await expect(editorSection(page, "Event Summary")).toHaveAttribute("aria-expanded", "false");
 
     await page.goto("/#/company-settings/navigation");
@@ -738,7 +742,7 @@ test.describe("the longest pages on a phone", () => {
   });
 
   for (const { name, path, chip, own, other, saves } of [
-    { name: "the BEO editor", path: beoEditor, chip: "Summary", own: "Event Summary", other: "Run of Show", saves: `**/api/events/${fallGala().id}` },
+    { name: "the BEO editor", path: beoEditor, chip: "Summary", own: "Event Summary", other: "Run of the Show", saves: `**/api/events/${fallGala().id}` },
     { name: "the proposal editor", path: proposalEditor, chip: "Details", own: "Event details", other: "CATERING QUOTE", saves: `**/api/leads/${leadIdOf(fallGala().id)}` },
   ]) {
     test(`${name}: a save error opens the folded section it comes from, beside the one that was opened`, async ({ page }) => {
@@ -938,7 +942,7 @@ test.describe("what a finger presses on a phone", () => {
     { name: "Tasks", path: () => "/tasks", swipes: true, shown: (page: Page) => cardInCarousel(page, "needs-approval").getByLabel("Approve Count the forks") },
     { name: "Inventory", path: () => "/inventory", swipes: false, shown: (page: Page) => page.locator(".table-phone-card").first() },
     { name: "an event", path: ({ event }: { event: string }) => `/events/${event}`, swipes: true, shown: glance },
-    { name: "a recipe", path: ({ recipe }: { recipe: string }) => `/recipes/${recipe}`, swipes: true, shown: (page: Page) => page.locator("#recipe-ingredients").getByRole("row", { name: /Olive Oil/ }) },
+    { name: "a recipe", path: ({ recipe }: { recipe: string }) => `/recipes/${recipe}`, swipes: true, shown: (page: Page) => page.locator('[data-block-id="ingredients"]').getByRole("row", { name: /Olive Oil/ }) },
   ]) {
     test(`${name}: everything to press is a finger's size`, async ({ page }) => {
       test.setTimeout(90_000);

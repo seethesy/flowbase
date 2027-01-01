@@ -12,7 +12,7 @@
     .tap-target, .btn, .link-button, .fb-select, .record-bubble, .section-fold, .fold-all, .info-tip-button,
     .email-text__copy, .table-link, .table-edit-trigger, .time-input__period > button, .time-input__clear, .hint-tip__button, input.round-check, .rich-text input[type="checkbox"],
     .segmented-control button, .tabs > button, .section-tabs > a, th button, td > :is(a, button), .phone-card-title > a,
-    .section-heading > a, .section-heading-actions > a, .dashboard-card header a, .jump-links a, .mobile-menu, .drawer-mobile-close,
+    .section-heading > a, .section-heading-actions > a, .dashboard-card header a, .mobile-menu, .drawer-mobile-close,
     .global-search-trigger, .header-avatar
   ) {
     position: relative;

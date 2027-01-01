@@ -182,6 +182,42 @@ test("an offline copy has the guest restrictions, and is marked Updated once the
   await expect(mark).toHaveCount(0);
 });
 
+test("on a phone the copy opens in Details, and a line checked there reaches the event once the signal is back", async ({ page, context }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page);
+  await browserDb(async (db) => {
+    const [pull] = await db.insert(s.pullLists).values({ eventId: fallGala().id }).returning();
+    await db.insert(s.pullListLines).values({ pullListId: pull.id, list: "rental", name: "Synthetic Chair", quantity: 120 });
+  });
+  const status = () => browserDb(async (db) => (await db.select().from(s.pullListLines))[0].status);
+  await page.goto(beoUrl(fallGala().id, ids.gala));
+  await makeOffline(page).click();
+  await expect(available(page)).toBeVisible({ timeout: 30_000 });
+
+  await context.setOffline(true);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Fall gala" }).click();
+  const details = page.locator(".beo-details");
+  await expect(details.getByRole("heading", { name: "Event Summary", level: 2 })).toBeVisible();
+  const chair = details.getByRole("checkbox", { name: "Pulled: Synthetic Chair" });
+  const toPullList = () => details.getByRole("navigation").getByRole("link", { name: "Pull List" }).click();
+  await toPullList();
+  await expect(chair).not.toBeChecked();
+  await chair.click();
+  await expect(chair).toBeChecked();
+  // It stays on the copy when that is opened again.
+  await page.reload();
+  await toPullList();
+  await expect(chair).toBeChecked();
+  expect(await status()).toBe("to_pull");
+
+  // Nobody opens Flowbase again: the page sends it by itself.
+  await context.setOffline(false);
+  await expect.poll(status, { timeout: 60_000 }).toBe("pulled");
+  await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
+});
+
 test("Remove from this device takes the copy away, and so does signing out", async ({ page }) => {
   await seed(page);
   await page.goto(beoUrl(fallGala().id, ids.gala));

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { id, localDate, text } from "./schema-primitives";
 import { localTime } from "./core-records";
-import { runOfShowRowInputSchema } from "./beo";
+import { RUN_OF_SHOW_MAX, runOfShowRowSchema } from "./beo";
 import { proposalDate, proposalTime } from "./beo-from-proposal";
 import { importClientSchema } from "./import-file-match";
 
@@ -298,7 +298,7 @@ export const beoImportInputSchema = z
   .object({
     eventId: id.optional(),
     newEvent: beoImportNewEventSchema.optional(),
-    runOfShow: z.array(runOfShowRowInputSchema).max(200).default([]),
+    runOfShow: z.array(runOfShowRowSchema.omit({ id: true }).extend({ time: localTime, cue: text(300).min(1, "Describe the cue.") })).max(RUN_OF_SHOW_MAX).default([]),
     setupDetails: text(20_000).default(""),
     additionalNotes: text(20_000).default(""),
     fileName: text(200).min(1),

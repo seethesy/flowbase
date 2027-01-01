@@ -8,7 +8,6 @@ import type {
   BeoView,
   CleanupInput,
   LayoutCopyInput,
-  RunOfShowInput,
 } from "../../../shared/beo";
 import { ANNOTATED_GROUP, areaPhotoGroups } from "../../../shared/beo";
 import type { Db, DbLike } from "../../db/client";
@@ -18,7 +17,6 @@ import {
   attachments,
   beoAreas,
   beoChecklistItems,
-  beoRunOfShow,
   beos,
   eventAreas,
   events,
@@ -31,8 +29,8 @@ import { requestBeoPdf } from "./beo-documents";
 import { refuseWhileOthersEdit } from "./beo-edit-locks";
 import { findVisibleEvent, lockVisibleEvent } from "../events/events";
 
-// Edits to the parts of a BEO that have rows of their own (146, 147):
-// the run of show, setup and layout areas, and the cleanup checklist. Each edit
+// Edits to the parts of a BEO that have rows of their own: setup and layout areas,
+// and the cleanup checklist. Each edit
 // runs in one transaction with the BEO change check (syncBeo), which logs it, and
 // is refused while someone else has the BEO open in the editor.
 // Checking a cleanup item off during breakdown is not an edit of the BEO.
@@ -56,31 +54,6 @@ async function edit(
   });
   return getBeo(db, actor, eventId);
 }
-
-// --- Run of show -----------------------------------------------------
-
-export const saveRunOfShow = (db: Db, actor: Actor, eventId: string, input: RunOfShowInput) =>
-  edit(db, actor, eventId, async (tx, beo) => {
-    await tx
-      .update(beos)
-      .set({ runOfShowMode: input.mode, updatedBy: actor.userId })
-      .where(eq(beos.id, beo.id));
-    await tx.delete(beoRunOfShow).where(eq(beoRunOfShow.beoId, beo.id));
-    if (input.rows.length)
-      await tx.insert(beoRunOfShow).values(
-        input.rows.map((row, index) => ({
-          beoId: beo.id,
-          eventId,
-          time: row.time,
-          cue: row.cue,
-          owner: row.owner ?? "",
-          notes: row.notes ?? "",
-          sortOrder: index,
-          createdBy: actor.userId,
-          updatedBy: actor.userId,
-        })),
-      );
-  });
 
 // --- Areas (147) ------------------------------------------------------
 

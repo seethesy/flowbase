@@ -68,6 +68,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 ### beo
 
 - `src/features/beo/`
+  - `src/features/beo/add-section.tsx`
   - `src/features/beo/beo-areas.tsx`
   - `src/features/beo/beo-document.ts`
   - `src/features/beo/beo-event-parts.tsx`
@@ -79,9 +80,10 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/beo/beo-print-menu.tsx`
   - `src/features/beo/beo-print.tsx`
   - `src/features/beo/beo-pull-sections.tsx`
-  - `src/features/beo/beo-run-of-show.tsx`
+  - `src/features/beo/beo-row-lists.tsx`
   - `src/features/beo/beo-servings.tsx`
   - `src/features/beo/delete-beo.tsx`
+  - `src/features/beo/details/`
   - `src/features/beo/event-beo.tsx`
   - `src/features/beo/generate-from-proposal.tsx`
   - `src/features/beo/import-beo.tsx`
@@ -90,7 +92,9 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/beo/offline-copy.tsx`
   - `src/features/beo/older-copy.ts`
   - `src/features/beo/print-sample.tsx`
+  - `src/features/beo/section-places.ts`
   - `src/features/beo/structured-beo-editor.tsx`
+  - `src/features/beo/template-choice.tsx`
 - `worker/routes/beo/`
   - `worker/routes/beo/beo.ts`
 - `worker/records/beo/`
@@ -105,6 +109,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/beo/beo-parts.ts`
   - `worker/records/beo/beo-render.ts`
   - `worker/records/beo/beo-structured.ts`
+  - `worker/records/beo/beo-templates.ts`
   - `worker/records/beo/beo.ts`
 - Tables: `worker/db/schema/beo.ts`
 - Also owns
@@ -224,6 +229,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/events/guest-restrictions-card.tsx`
   - `src/features/events/internal-event.tsx`
   - `src/features/events/loaded-event-pages.tsx`
+  - `src/features/events/menu-line-amount.tsx`
   - `src/features/events/new-event.tsx`
   - `src/features/events/open-event.ts`
   - `src/features/events/poster-card.tsx`
@@ -459,6 +465,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/inventory/inventory-sections.tsx`
   - `src/features/inventory/inventory-stock-forms.tsx`
   - `src/features/inventory/inventory.tsx`
+  - `src/features/inventory/item-picker.tsx`
   - `src/features/inventory/order-lists.tsx`
   - `src/features/inventory/purchasing.tsx`
   - `src/features/inventory/stock-counts.tsx`
@@ -490,6 +497,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/inventory/inventory-sections.ts`
   - `worker/records/inventory/inventory.ts`
   - `worker/records/inventory/order-lists.ts`
+  - `worker/records/inventory/quick-item.ts`
   - `worker/records/inventory/rental-requests.ts`
   - `worker/records/inventory/reservations.ts`
   - `worker/records/inventory/vendor-orders.ts`
@@ -503,6 +511,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `shared/inventory-requirements.ts`
   - `shared/inventory.ts`
   - `shared/order-lists.ts`
+  - `shared/quick-item.ts`
   - `shared/rental-requests.ts`
   - `shared/reservations.ts`
   - `shared/sub-rentals.ts`
@@ -519,6 +528,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 ### kitchen
 
 - `src/features/kitchen/`
+  - `src/features/kitchen/dish-photos.tsx`
+  - `src/features/kitchen/dish-summary.tsx`
   - `src/features/kitchen/kitchen-event-menu.tsx`
   - `src/features/kitchen/kitchen-overview.tsx`
   - `src/features/kitchen/kitchen-screen.tsx`
@@ -530,6 +541,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/kitchen/recipe-card.tsx`
   - `src/features/kitchen/recipe-detail.tsx`
   - `src/features/kitchen/recipe-form.tsx`
+  - `src/features/kitchen/recipe-ingredients.tsx`
+  - `src/features/kitchen/recipe-kind-switch.tsx`
   - `src/features/kitchen/recipe-kind.tsx`
   - `src/features/kitchen/recipe-list.tsx`
   - `src/features/kitchen/recipe-sections.tsx`
@@ -542,6 +555,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/kitchen/kitchen-overview.ts`
   - `worker/records/kitchen/menu-item-stock.ts`
   - `worker/records/kitchen/recipe-book-pdf.ts`
+  - `worker/records/kitchen/recipe-kind.ts`
   - `worker/records/kitchen/recipes.ts`
 - Tables: `worker/db/schema/kitchen.ts`
 - Also owns
@@ -549,6 +563,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `shared/guest-restrictions.ts`
   - `shared/kitchen-menu.ts`
   - `shared/kitchen-overview.ts`
+  - `shared/pieces.ts`
+  - `shared/recipe-switch.ts`
   - `shared/recipes.ts`
   - `shared/restriction-icons.ts`
   - `src/features/common/guest-restrictions.css`
@@ -779,6 +795,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/settings/layout-palette.ts`
   - `worker/records/settings/layout-read.ts`
   - `worker/records/settings/layout.ts`
+  - `worker/records/settings/live-templates.ts`
   - `worker/records/settings/nav-visibility.ts`
   - `worker/records/settings/navigation-layout.ts`
   - `worker/records/settings/permissions.ts`
@@ -1002,6 +1019,7 @@ App-wide code every area uses.
   - `src/features/common/suggestion-list.tsx`
   - `src/features/common/typed-name.tsx`
   - `src/features/common/upload-error.ts`
+  - `src/features/common/use-attachments.ts`
   - `src/features/common/viewed-item.ts`
 - `worker/routes/core/`
   - `worker/routes/core/records.ts`
@@ -1083,7 +1101,6 @@ App-wide code every area uses.
   - `src/components/shared/facts.tsx`
   - `src/components/shared/fold-group.tsx`
   - `src/components/shared/index.tsx`
-  - `src/components/shared/jump-links.tsx`
   - `src/components/shared/line-table.tsx`
   - `src/components/shared/list-limit.tsx`
   - `src/components/shared/loading.tsx`
@@ -1360,12 +1377,14 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/api.ts`
   - `shared/appearance.ts`
   - `shared/associated-items.ts`
+  - `shared/beo-details.ts`
   - `shared/beo-document.ts`
   - `shared/beo-from-proposal.ts`
   - `shared/beo-import.ts`
   - `shared/beo-look.ts`
   - `shared/beo-model.ts`
   - `shared/beo-servings.ts`
+  - `shared/beo-template-switch.ts`
   - `shared/block-visibility.ts`
   - `shared/contrast.ts`
   - `shared/dark-colors.ts`

@@ -1039,6 +1039,35 @@
     "beo-areas.copy-layout.copy-its-layout": [],
     "beo-areas.copy-layout.copy-the-venue-s-areas": [],
     "beo-areas.copy-layout.past-event-at-this-venue": [],
+    "beo-details.call": [],
+    "beo-details.captain": [],
+    "beo-details.client": [],
+    "beo-details.directions": [],
+    "beo-details.done": [],
+    "beo-details.drinks": [],
+    "beo-details.food": [],
+    "beo-details.key-moment": [],
+    "beo-details.loaded": [],
+    "beo-details.not-done": [],
+    "beo-details.photos": [],
+    "beo-details.pull-list": [],
+    "beo-details.pulled": [],
+    "beo-details.pulled-count": [
+      "done",
+      "total"
+    ],
+    "beo-details.schedule": [],
+    "beo-details.servings": [],
+    "beo-details.setup": [],
+    "beo-details.staff": [],
+    "beo-details.summary": [],
+    "beo-details.until": [
+      "time"
+    ],
+    "beo-details.venue": [],
+    "beo-details.view": [],
+    "beo-details.view.details": [],
+    "beo-details.view.document": [],
     "beo-layout-editor.layout-editor.annotate": [
       "name"
     ],
@@ -1057,6 +1086,9 @@
     "beo-list.new-beo.description": [],
     "beo-list.new-beo.event-missing": [],
     "beo-list.new-beo.save": [],
+    "beo-list.new-beo.template": [],
+    "beo-list.new-beo.template-hint": [],
+    "beo-list.new-beo.template-placeholder": [],
     "beo-list.new-beo.title": [],
     "beo-list.table.beos": [],
     "beo-list.table.beos-one": [],
@@ -1092,26 +1124,27 @@
     "beo-print-menu.label": [],
     "beo-pull-sections.loaded": [],
     "beo-pull-sections.pulled": [],
+    "beo-rentals.add-from-pull-list": [],
+    "beo-rentals.add-heading": [],
+    "beo-rentals.add-item": [],
+    "beo-rentals.heading": [],
+    "beo-rentals.item": [],
+    "beo-rentals.new-heading": [],
+    "beo-rentals.new-item": [],
+    "beo-rentals.none": [],
+    "beo-rentals.not-decided": [],
+    "beo-rentals.provided-by": [],
+    "beo-rentals.pull-list.all-here": [],
+    "beo-rentals.pull-list.none": [],
+    "beo-rentals.quantity": [],
     "beo-schedule.beo-schedule.add-cue": [],
-    "beo-schedule.beo-schedule.automatic-turns-it-on-at.one": [
-      "threshold"
-    ],
-    "beo-schedule.beo-schedule.automatic-turns-it-on-at.other": [
-      "threshold"
-    ],
-    "beo-schedule.beo-schedule.cancel": [],
     "beo-schedule.beo-schedule.cue": [],
-    "beo-schedule.beo-schedule.cue.placeholder": [],
-    "beo-schedule.beo-schedule.edit-run-of-show": [],
+    "beo-schedule.beo-schedule.new-cue": [],
     "beo-schedule.beo-schedule.no-cues-yet": [],
     "beo-schedule.beo-schedule.notes": [],
-    "beo-schedule.beo-schedule.notes.placeholder": [],
-    "beo-schedule.beo-schedule.off": [],
     "beo-schedule.beo-schedule.owner": [],
-    "beo-schedule.beo-schedule.owner.placeholder": [],
-    "beo-schedule.beo-schedule.run-of-show": [],
-    "beo-schedule.beo-schedule.save-run-of-show": [],
     "beo-schedule.beo-schedule.time": [],
+    "beo-schedule.beo-schedule.time-to-be-set": [],
     "beo.generate-from-proposal.button": [],
     "beo.generate-from-proposal.working": [],
     "beo.import.all-recognized": [],
@@ -2624,6 +2657,18 @@
     "event-preparation.kitchen-print-sheet.service-style": [
       "style"
     ],
+    "event-preparation.menu-line.pieces": [],
+    "event-preparation.menu-line.recommended": [
+      "pieces"
+    ],
+    "event-preparation.menu-line.servings-unit": [],
+    "event-preparation.menu-line.servings.one": [
+      "count"
+    ],
+    "event-preparation.menu-line.servings.other": [
+      "count"
+    ],
+    "event-preparation.menu-line.use-recommended": [],
     "event-preparation.menu.add-package": [],
     "event-preparation.pull-add-row.add": [],
     "event-preparation.pull-add-row.notes.placeholder": [],
@@ -4247,6 +4292,23 @@
     "invoices.total": [],
     "invoices.venue": [],
     "invoices.view-pdf": [],
+    "item-picker.add": [
+      "name"
+    ],
+    "item-picker.added": [],
+    "item-picker.cancel": [],
+    "item-picker.category": [],
+    "item-picker.create-ingredient": [],
+    "item-picker.create-supply": [],
+    "item-picker.name": [],
+    "item-picker.name-missing": [],
+    "item-picker.new-ingredient": [],
+    "item-picker.new-supply": [],
+    "item-picker.no-category": [],
+    "item-picker.purchase-unit": [],
+    "item-picker.restore": [
+      "name"
+    ],
     "kitchen-event-menu.back": [],
     "kitchen-event-menu.drinks.amount": [],
     "kitchen-event-menu.drinks.drink": [],
@@ -4358,6 +4420,7 @@
     "layout-mode.image-picker.uploading": [],
     "layout-mode.image.name": [],
     "layout-mode.image.remove": [],
+    "layout-mode.note.empty": [],
     "layout-mode.note.fixed": [],
     "layout-mode.note.from-event": [],
     "layout-mode.note.longer": [],
@@ -4366,6 +4429,7 @@
     "layout-mode.section.can-split": [],
     "layout-mode.section.new-page": [],
     "layout-mode.section.none": [],
+    "layout-mode.section.remove": [],
     "layout-mode.section.reset": [],
     "layout-mode.section.untitled": [],
     "layout-mode.sections.not-printing": [],
@@ -5756,10 +5820,6 @@
     "recipes.glance.batch": [
       "cost"
     ],
-    "recipes.glance.course": [],
-    "recipes.glance.portion": [
-      "portion"
-    ],
     "recipes.ingredients-section.add-ingredients": [],
     "recipes.ingredients-section.archived": [],
     "recipes.ingredients-section.batch-cost": [],
@@ -5777,20 +5837,15 @@
     "recipes.ingredients-section.no-ingredients-yet": [],
     "recipes.ingredients-section.not-costed": [],
     "recipes.ingredients-section.per-serving": [],
-    "recipes.ingredients-section.prep": [],
+    "recipes.ingredients-section.purchase-units": [],
     "recipes.ingredients-section.quantity": [],
-    "recipes.ingredients-section.source": [],
-    "recipes.jump-links.associated-items": [],
-    "recipes.jump-links.directions": [],
-    "recipes.jump-links.ingredients": [],
-    "recipes.jump-links.notes": [],
-    "recipes.jump-links.photos": [],
     "recipes.menu-item-form.banner": [],
     "recipes.menu-item-form.cancel": [],
     "recipes.menu-item-form.category": [],
     "recipes.menu-item-form.cost-each": [],
     "recipes.menu-item-form.cost-each-dollars": [],
     "recipes.menu-item-form.create": [],
+    "recipes.menu-item-form.description": [],
     "recipes.menu-item-form.from-stock": [],
     "recipes.menu-item-form.name": [],
     "recipes.menu-item-form.name-missing": [],
@@ -5799,22 +5854,17 @@
     "recipes.menu-item-form.not-linked": [],
     "recipes.menu-item-form.stock": [],
     "recipes.menu-item-form.stock-hint": [],
-    "recipes.menu-item.allergens": [],
     "recipes.menu-item.archive": [],
     "recipes.menu-item.archive-body": [
       "name"
     ],
     "recipes.menu-item.archive-title": [],
     "recipes.menu-item.archived": [],
-    "recipes.menu-item.category": [],
     "recipes.menu-item.cost-each": [],
-    "recipes.menu-item.details": [],
-    "recipes.menu-item.dietary": [],
     "recipes.menu-item.from-stock": [],
     "recipes.menu-item.link-stock": [],
-    "recipes.menu-item.none-set": [],
-    "recipes.menu-item.not-costed": [],
     "recipes.menu-item.not-linked": [],
+    "recipes.menu-item.pieces-per-guest": [],
     "recipes.menu-item.restore": [],
     "recipes.menu-item.stock": [],
     "recipes.new-menu-item.created": [],
@@ -5825,7 +5875,15 @@
     "recipes.notes.empty": [],
     "recipes.notes.finishing-note": [],
     "recipes.notes.title": [],
-    "recipes.photos.empty": [],
+    "recipes.photos.add": [],
+    "recipes.photos.add-photos": [],
+    "recipes.photos.show-more.one": [
+      "count"
+    ],
+    "recipes.photos.show-more.other": [
+      "count"
+    ],
+    "recipes.photos.uploading": [],
     "recipes.recipe-detail.add-directions": [],
     "recipes.recipe-detail.also-listed-under": [
       "categories"
@@ -5834,15 +5892,11 @@
     "recipes.recipe-detail.archive": [],
     "recipes.recipe-detail.archive-this-recipe": [],
     "recipes.recipe-detail.archived": [],
-    "recipes.recipe-detail.category": [],
-    "recipes.recipe-detail.description": [],
     "recipes.recipe-detail.directions": [],
-    "recipes.recipe-detail.dish": [],
     "recipes.recipe-detail.kitchen-card": [],
     "recipes.recipe-detail.no-access": [],
     "recipes.recipe-detail.no-directions-yet": [],
     "recipes.recipe-detail.not-set": [],
-    "recipes.recipe-detail.portion-size": [],
     "recipes.recipe-detail.recipe-book": [],
     "recipes.recipe-detail.restore": [],
     "recipes.recipe-detail.servings.one": [
@@ -5854,7 +5908,6 @@
     "recipes.recipe-detail.will-be-hidden-from-the": [
       "name"
     ],
-    "recipes.recipe-detail.yield": [],
     "recipes.recipe-flags.duplicate-name": [],
     "recipes.recipe-flags.inactive": [],
     "recipes.recipe-flags.no-yield": [],
@@ -5870,6 +5923,7 @@
     "recipes.recipe-form.beo-note-hint": [],
     "recipes.recipe-form.cancel": [],
     "recipes.recipe-form.category": [],
+    "recipes.recipe-form.choose-an-ingredient": [],
     "recipes.recipe-form.create-recipe": [],
     "recipes.recipe-form.description": [],
     "recipes.recipe-form.directions": [],
@@ -5888,6 +5942,8 @@
     "recipes.recipe-form.new-recipe": [],
     "recipes.recipe-form.notes": [],
     "recipes.recipe-form.one-step-per-line-in": [],
+    "recipes.recipe-form.pieces-per-guest": [],
+    "recipes.recipe-form.pieces-per-guest-hint": [],
     "recipes.recipe-form.portion-size": [],
     "recipes.recipe-form.prep-note": [],
     "recipes.recipe-form.quantity": [],
@@ -5917,22 +5973,57 @@
     "recipes.recipe-list.recipes-2-one": [],
     "recipes.recipe-list.search-recipes.placeholder": [],
     "recipes.recipe-list.show-archived": [],
-    "recipes.scale-section.ingredient": [],
-    "recipes.scale-section.purchase-units": [],
-    "recipes.scale-section.quantity": [],
-    "recipes.scale-section.scale": [],
-    "recipes.scale-section.servings": [],
+    "recipes.servings.back": [
+      "servings"
+    ],
+    "recipes.servings.fewer": [],
+    "recipes.servings.label": [],
+    "recipes.servings.more": [],
+    "recipes.servings.no-yield": [],
     "recipes.stock.not-linked": [],
     "recipes.stock.on-hand": [
       "amount"
     ],
+    "recipes.summary.dietary": [],
+    "recipes.switch.and": [
+      "first",
+      "last"
+    ],
+    "recipes.switch.confirm": [],
+    "recipes.switch.cost": [],
+    "recipes.switch.deletes": [
+      "losses",
+      "name"
+    ],
+    "recipes.switch.directions.one": [
+      "count"
+    ],
+    "recipes.switch.directions.other": [
+      "count"
+    ],
+    "recipes.switch.drops": [
+      "losses",
+      "name"
+    ],
+    "recipes.switch.hidden-cost": [],
+    "recipes.switch.import": [],
+    "recipes.switch.ingredients.one": [
+      "count"
+    ],
+    "recipes.switch.ingredients.other": [
+      "count"
+    ],
+    "recipes.switch.leaves-book": [],
+    "recipes.switch.stock": [
+      "name"
+    ],
+    "recipes.switch.to-menu-item": [],
+    "recipes.switch.to-recipe": [],
+    "recipes.switch.yield": [],
     "recipes.tag-choices.archived": [
       "label"
     ],
-    "recipes.tags-section.allergen-note": [],
     "recipes.tags-section.allergens": [],
-    "recipes.tags-section.allergens-and-dietary-tags": [],
-    "recipes.tags-section.dietary-tags": [],
     "recipes.tags-section.none": [],
     "record-boxes.address": [],
     "record-boxes.client": [],
@@ -6558,8 +6649,6 @@
     "settings.default-settings.rental-buffer-days-after-hint": [],
     "settings.default-settings.rental-buffer-days-before": [],
     "settings.default-settings.rental-buffer-days-before-hint": [],
-    "settings.default-settings.run-of-show-guest-threshold": [],
-    "settings.default-settings.run-of-show-guest-threshold-hint": [],
     "settings.default-settings.save-defaults": [],
     "settings.default-settings.specific-people": [],
     "settings.default-settings.specific-task-managers": [],
@@ -6991,6 +7080,7 @@
     "shared.record-edit.cancel": [],
     "shared.record-edit.edit": [],
     "shared.record-edit.editing": [],
+    "shared.record-edit.editing-alone": [],
     "shared.record-edit.save": [],
     "shared.record-edit.save-changes": [],
     "shared.record-header.more": [],
@@ -7472,6 +7562,7 @@
     "stock-counts.count-summary.nothing-counted": [],
     "stock-counts.start-count.start-stock-count": [],
     "stock-counts.start-count.which-locations": [],
+    "structured-beo.add-section": [],
     "structured-beo.chip.cleanup": [],
     "structured-beo.chip.notes": [],
     "structured-beo.chip.photos": [],
@@ -7552,7 +7643,6 @@
       "when"
     ],
     "structured-beo.proposal-changed.title": [],
-    "structured-beo.rail.add-custom": [],
     "structured-beo.rail.overridden": [],
     "structured-beo.review.apply": [],
     "structured-beo.review.cancel": [],
@@ -7570,6 +7660,7 @@
     "structured-beo.section.notes": [],
     "structured-beo.section.photos": [],
     "structured-beo.section.pull-lists": [],
+    "structured-beo.section.rental-division": [],
     "structured-beo.section.restrictions": [],
     "structured-beo.section.run-of-show": [],
     "structured-beo.section.setup": [],
@@ -7630,6 +7721,25 @@
     "structured-beo.tag.field": [],
     "structured-beo.tag.locked": [],
     "structured-beo.tag.photos": [],
+    "structured-beo.template.adds": [
+      "names"
+    ],
+    "structured-beo.template.at-end": [
+      "names"
+    ],
+    "structured-beo.template.cancel": [],
+    "structured-beo.template.changes": [],
+    "structured-beo.template.keeps": [],
+    "structured-beo.template.label": [],
+    "structured-beo.template.leaves-out": [
+      "names"
+    ],
+    "structured-beo.template.places": [],
+    "structured-beo.template.same": [],
+    "structured-beo.template.title": [
+      "name"
+    ],
+    "structured-beo.template.use": [],
     "structured-beo.timeline.actions": [],
     "structured-beo.timeline.add": [],
     "structured-beo.timeline.add-built": [],
@@ -8234,6 +8344,11 @@
     "templates.builder.preview-switch": [],
     "templates.builder.publish": [],
     "templates.builder.save": [],
+    "templates.event-types.default-hint": [],
+    "templates.event-types.hint": [],
+    "templates.event-types.label": [],
+    "templates.event-types.none": [],
+    "templates.event-types.publish-first": [],
     "templates.list.default": [],
     "templates.list.files-link": [],
     "templates.list.live": [
@@ -8251,6 +8366,7 @@
     "templates.preview.problems": [],
     "templates.rich.tokens-hint": [],
     "templates.settings.add-adjustment": [],
+    "templates.settings.add-line": [],
     "templates.settings.adjustments": [],
     "templates.settings.aliases": [],
     "templates.settings.as-printed": [],
@@ -8270,6 +8386,8 @@
     "templates.settings.schedule": [],
     "templates.settings.section": [],
     "templates.settings.signature-lines": [],
+    "templates.settings.starting-lines": [],
+    "templates.settings.starting-lines-note": [],
     "templates.style.accent": [],
     "templates.style.alert": [],
     "templates.style.band": [],
@@ -9229,13 +9347,9 @@
       "blocks": [
         "associated-items",
         "at-a-glance",
-        "dish",
         "ingredients",
         "method",
-        "notes",
-        "photos",
-        "scale",
-        "tags"
+        "notes"
       ],
       "fieldCards": []
     },
@@ -9248,9 +9362,8 @@
     "recipes.menu-item": {
       "blocks": [
         "associated-items",
-        "facts",
-        "notes",
-        "photos"
+        "at-a-glance",
+        "notes"
       ],
       "fieldCards": []
     },

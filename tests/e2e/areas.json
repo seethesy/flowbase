@@ -141,6 +141,7 @@
         "shared/inventory-requirements.ts",
         "shared/inventory.ts",
         "shared/order-lists.ts",
+        "shared/quick-item.ts",
         "shared/rental-requests.ts",
         "shared/reservations.ts",
         "shared/sub-rentals.ts",
@@ -160,7 +161,9 @@
         "shared/restriction-icons.ts",
         "src/features/common/guest-restrictions.tsx",
         "src/features/common/guest-restrictions.css",
-        "shared/recipes.ts"
+        "shared/recipes.ts",
+        "shared/recipe-switch.ts",
+        "shared/pieces.ts"
       ]
     },
     "tasks": {

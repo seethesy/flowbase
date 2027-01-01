@@ -5,7 +5,7 @@ import { FilePenLine } from "lucide-react";
 import type { BeoView } from "../../../shared/beo";
 import type { FlowEvent } from "../../../shared/core-records";
 import { deletePermission } from "../../../shared/deletions";
-import { T } from "../../app/copy";
+import { T, useLiveEdit } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { TrailBackLink } from "../../app/navigation-trail";
@@ -21,10 +21,15 @@ import { ChangeLogCard, DocumentCard, DocumentFailed, DocumentLoading } from "..
 import { notSet, useRecordFacts, type RecordFact } from "../common/record-facts";
 import { LayoutPages, useDocumentLayout } from "../documents/render/document-preview";
 import { RecordHeaderActions, type MoreItems } from "../../components/shared/record-header";
+import { usePhone } from "../../components/shared/use-phone";
+import { DownloadMenu } from "../documents/export/download-menu";
 import { EventDocsMenu } from "../events/event-docs";
-import { useBeoDocument, useBeoPdf } from "./beo-document";
+import { downloadBeo, useBeoDocument, useBeoPdf } from "./beo-document";
 import { BeoPrintMenu } from "./beo-print-menu";
 import { DeleteBeoDialog } from "./delete-beo";
+import { BeoDetails } from "./details/beo-details";
+import { PhoneViewBar, usePhoneView } from "./details/phone-view";
+import { useEventChecks } from "./details/pull-checks";
 import { ImportBeoDrawer } from "./import-beo";
 import { OfflineCopyButton } from "./offline-copy";
 import { uuidPattern } from "../../../shared/app-usage";
@@ -32,8 +37,9 @@ import { usageStep } from "../../app/usage";
 
 // The BEO's own page, /events/<event id>/beo/<beo id>, laid out like the Proposal
 // page: the header (Documents, More), At a glance, the Document with its buttons
-// and the Change log, one under another. The BEO's parts are edited in the BEO
-// editor (/edit), not here. The beo id in the address must belong to the event.
+// and the Change log, one under another. On a phone it opens in Details (details/),
+// with a switch to that. The BEO's parts are edited in the BEO editor (/edit), not
+// here. The beo id in the address must belong to the event.
 export const beoEditorPath = (eventId: string, beoId: string) => `/events/${eventId}/beo/${beoId}/edit`;
 
 const proposalIdOf = (url: string | null | undefined) => url?.match(/^\/proposals\/([^/?#]+)/)?.[1] ?? null;
@@ -77,8 +83,13 @@ export function BeoPage() {
   // The document is drawn once its card is in view.
   const [seen, setSeen] = useState(false);
   const show = useCallback(() => setSeen(true), []);
-  const doc = useBeoDocument(id, exists && seen);
-  const { layout, error: layoutError } = useDocumentLayout(doc.model);
+  // The live editor arranges the page itself, so it shows that on a phone too.
+  const { editing } = useLiveEdit();
+  const onPhone = usePhone() && !editing;
+  const [view, setView] = usePhoneView();
+  const inDetails = onPhone && view === "details";
+  const doc = useBeoDocument(id, exists && (seen || inDetails));
+  const { layout, error: layoutError } = useDocumentLayout(inDetails ? null : doc.model);
   const pdf = useBeoPdf(doc);
 
   const back = (
@@ -114,6 +125,10 @@ export function BeoPage() {
     data.id && can(deletePermission.beo) && { id: "delete", text: "Delete", kind: "destructive", label: <T id="beo-page.more.delete">Delete</T>, onSelect: () => setDeleting(true) },
   ];
   const problem = doc.error || layoutError;
+  const edit = data.id && data.canEdit && <LayoutItem id="beo-page.open-editor" name="Edit">
+    <Button shortcut="edit-record" variant="outline" asChild><Link to={beoEditorPath(e.id, data.id)} data-usage="beo.edit"><FilePenLine size={14} aria-hidden /><T id="beo-page.document.edit">Edit</T></Link></Button>
+  </LayoutItem>;
+  const offline = <LayoutItem id="beo-page.offline" name="Make Available Offline"><OfflineCopyButton eventId={e.id} beoId={data.id!} onError={setError} /></LayoutItem>;
 
   return (
     <>
@@ -126,16 +141,14 @@ export function BeoPage() {
       {deleting && <DeleteBeoDialog beoId={data.id!} eventTitle={e.title} onClose={() => setDeleting(false)}
         onDeleted={() => navigate(`/events/${e.id}`, { replace: true })} />}
       <ErrorText message={error} />
-      <PageGrid pageKey="beo.detail" columns={{ above: ["at-a-glance"], columns: [["document"]], below: ["change-log"] }}
+      {onPhone && <PhoneViewBar view={view} onChange={setView}><DownloadMenu label={`${e.title} BEO`} onDownload={async (format) => downloadBeo(await doc.ready(), format)} /></PhoneViewBar>}
+      {inDetails ? <PhoneDetails eventId={e.id} doc={doc} actions={<>{edit}{offline}</>} /> : <PageGrid pageKey="beo.detail" columns={{ above: ["at-a-glance"], columns: [["document"]], below: ["change-log"] }}
         blockIds={["at-a-glance", "document", "change-log"]}>
         <Block id="at-a-glance" name="At a Glance" h={4}><GlanceTiles tiles={tiles} /></Block>
         <Block id="document" name="Document" h={30}>
           <DocumentCard file={pdf} pages={layout?.pages.length ?? 0} onSeen={show}
             printMenu={({ busy, print }) => <BeoPrintMenu busy={busy} onPrint={(ink) => print(ink === "color" ? undefined : pdf.blackAndWhite)} />}
-            edit={data.id && data.canEdit && <LayoutItem id="beo-page.open-editor" name="Edit">
-              <Button shortcut="edit-record" variant="outline" asChild><Link to={beoEditorPath(e.id, data.id)} data-usage="beo.edit"><FilePenLine size={14} aria-hidden /><T id="beo-page.document.edit">Edit</T></Link></Button>
-            </LayoutItem>}
-            actions={<LayoutItem id="beo-page.offline" name="Make Available Offline"><OfflineCopyButton eventId={e.id} beoId={data.id!} onError={setError} /></LayoutItem>}>
+            edit={edit} actions={offline}>
             {problem ? <DocumentFailed message={problem} onRetry={doc.reload} />
               : layout ? <LayoutPages layout={layout} /> : <DocumentLoading />}
           </DocumentCard>
@@ -146,7 +159,14 @@ export function BeoPage() {
             text: <><strong>{change.fieldLabel}</strong>: {change.from || <T id="event-beo.event-beo-section.empty">(empty)</T>} → {change.to || <T id="event-beo.event-beo-section.empty">(empty)</T>}</>,
           }))} />
         </Block>
-      </PageGrid>
+      </PageGrid>}
     </>
   );
+}
+
+function PhoneDetails({ eventId, doc, actions }: { eventId: string; doc: ReturnType<typeof useBeoDocument>; actions: ReactNode }) {
+  const checks = useEventChecks(eventId);
+  if (doc.error) return <DocumentFailed message={doc.error} onRetry={doc.reload} />;
+  if (!doc.input) return <LoadingSkeleton />;
+  return <><BeoDetails input={doc.input} checks={checks} /><div className="beo-details__actions">{actions}</div></>;
 }

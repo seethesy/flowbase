@@ -9,6 +9,8 @@
 .structured-beo-changed-text { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .structured-beo-chips { display: flex; flex-wrap: wrap; gap: var(--space-1) 6px; list-style: none; margin: 2px 0 0; padding: 0; }
 .structured-beo-review { margin: 0 0 var(--space-2); padding-left: 18px; }
+.structured-beo-template { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font-size: 0.875rem; }
+.beo-add-section { display: block; margin-top: var(--space-2); }
 .structured-rail-add { margin-top: var(--space-2); width: 100%; justify-content: center; border: 1px dashed var(--doc-custom); color: var(--doc-custom); }
 
 /* Sections. */
@@ -95,6 +97,7 @@ td.structured-beo-row-end > * + * { margin-left: 6px; }
    the timeline is a row per entry: the time on the left, what happens on the
    right, who / notes under them. */
 @media (max-width: 640px) {
+  .beo-add-section > .fb-select { width: 100%; min-height: 44px; justify-content: center; border-radius: 8px; font-size: 0.875rem; }
   .structured-beo-changed { flex-direction: column; align-items: stretch; gap: var(--space-2); }
   .structured-beo-changed-text { flex: none; }
   .structured-beo-changed > .btn { width: 100%; margin-left: 0; justify-content: center; }

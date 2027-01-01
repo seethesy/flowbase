@@ -30,7 +30,7 @@ function scrollBox(field: HTMLElement): HTMLElement | null {
 }
 
 // The top bar and what is stuck right under it.
-const STUCK = ".top-header, .jump-links, .doc-phone-chips";
+const STUCK = ".top-header, .doc-phone-chips";
 const underTop = () => [...document.querySelectorAll(STUCK)].map((element) => element.getBoundingClientRect())
   .reduce((edge, rect) => (rect.height && rect.top <= edge + 1 && rect.bottom > edge ? rect.bottom : edge), 0);
 

@@ -69,6 +69,7 @@ export const CLIENT_ID: string =
     : `tab-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
 
 export async function authFetch(input: RequestInfo | URL, init?: RequestInit) {
+  const signedInBy = refused;
   const accessToken = await token();
   const headers = new Headers(init?.headers);
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
@@ -80,7 +81,9 @@ export async function authFetch(input: RequestInfo | URL, init?: RequestInit) {
       .clone()
       .json()
       .catch(() => null);
-    if (response.status === 401 || json?.error?.code === "ACCOUNT_NOT_ALLOWED")
+    // A request sent before sign-in was ready carried no token: its refusal says
+    // nothing about the session that is there now.
+    if (signedInBy === refused && (response.status === 401 || json?.error?.code === "ACCOUNT_NOT_ALLOWED"))
       refused(response.status);
   }
   return response;

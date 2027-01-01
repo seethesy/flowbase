@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { beoViewSchema } from "./beo";
 import { eventSchema } from "./core-records";
+import { pullListKeySchema } from "./pull-list";
 import { id, timestamp } from "./schema-primitives";
 import { structuredBeoSchema } from "./structured-beo";
 
@@ -21,6 +22,8 @@ export const offlineBeoSchema = z.object({
   beo: beoViewSchema,
   // What its pages and its PDF are drawn from, with links to its pictures.
   document: structuredBeoSchema,
+  // The pull lists they may check lines off, also with no signal.
+  checks: z.array(pullListKeySchema).default([]),
 });
 export type OfflineBeo = z.infer<typeof offlineBeoSchema>;
 

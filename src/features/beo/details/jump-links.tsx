@@ -1,19 +1,16 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { useCopy } from "../../app/copy";
-import { scrollMotion } from "../../app/motion";
-import { openCardOf } from "../../app/open-card";
-import { CARD_ATTRIBUTE, CARD_OPENED_EVENT } from "../../app/live-edit/carousel/card-track";
+import { useCopy } from "../../../app/copy";
+import { scrollMotion } from "../../../app/motion";
+import { openCardOf } from "../../../app/open-card";
+import { CARD_ATTRIBUTE, CARD_OPENED_EVENT } from "../../../app/live-edit/carousel/card-track";
 import "./jump-links.css";
 
-// A record page's jump links: one row of links under the page header, each
-// to a section of the same page (not tabs; every section stays on the page).
-// The row stays in view while the page scrolls, and the link of the section in
-// view is marked (aria-current). On a phone the row scrolls sideways, a link
-// opens its section's card in the carousel, and swiping to a card marks its
-// link. Each section is a <JumpTarget> with the link's id, so a link always
-// lands somewhere, even on an empty section.
+// The links to a BEO's sections: one row above the cards that stays in view while the
+// page scrolls and scrolls sideways itself. A link opens its section's card in the
+// carousel, and swiping to a card marks its link (aria-current). Each section is a
+// <JumpTarget> with the link's id.
 
-export type JumpLink = { id: string; label: ReactNode };
+type JumpLink = { id: string; label: ReactNode };
 
 // The section nearest the top of the screen (under the sticky row), or the
 // first one before any has reached it. A section a link scrolled to sits a

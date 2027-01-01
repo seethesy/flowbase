@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { hasDefaultTemplate, publishedTemplateVersion, templateVersionOwner } from "../settings/document-templates";
+import { templateVersionOwner } from "../settings/document-templates";
+import { hasDefaultTemplate, publishedTemplateVersion } from "../settings/live-templates";
 import { rentalItems, writeLinkedFromProposal } from "../events/linked-inventory";
 import { removedTabsOf } from "../events/event-tabs";
 import { changeTab } from "../events/event-tab-changes";

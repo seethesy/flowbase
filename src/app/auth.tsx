@@ -24,7 +24,8 @@ import { authClient, authFetch, configureAuthRequest } from "../services/auth";
 import { Button } from "../components/ui/button";
 import { clearLoaded, queryClient, reloadAll } from "./queryClient";
 import { onDataChanged, sessionRechecks, useLiveUpdates, useMessagePings } from "./liveUpdates";
-import { anyCachedBeo, cachedProfile, clearOfflineData, isNetworkError, rememberProfile } from "../offline/db";
+import { anyCachedBeo, anyWaitingCheck, cachedProfile, clearOfflineData, isNetworkError, rememberProfile } from "../offline/db";
+import { onSignal } from "../offline/signal";
 import { entranceReady } from "./entrance";
 import { useCrmName } from "./crm-name";
 import { HOME_HASH, atHome, atSignIn, goToSignIn, onAddressChange, showHomePage, signedInBefore } from "./home-page";
@@ -84,6 +85,14 @@ const restoreRoute = () => {
   if (route?.startsWith("#/")) window.location.hash = route;
 };
 
+const bringUpToDate = (userId: string) => import("../offline/sync").then((sync) => sync.syncOfflineBeos(userId));
+// A check made on a pull list with no signal goes out once there is one.
+function useWaitingChecks(userId: string | undefined) {
+  useEffect(() => (userId
+    ? onSignal(() => void anyWaitingCheck().then((any) => (any ? bringUpToDate(userId) : undefined)).catch(() => undefined))
+    : undefined), [userId]);
+}
+
 export function AuthGate({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   // Cached data belongs to the signed-in user: drop it whenever
@@ -108,8 +117,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [client, setClient] = useState<SupabaseClient | null>(null);
   // Open screens follow other users' changes while someone is signed in.
   useLiveUpdates(user ? client : null);
+  useWaitingChecks(client ? user?.id : undefined);
   // Messages: the signed-in person's own ping topic.
   useMessagePings(user ? client : null, user?.id);
+  // Opened with no signal: once it is back, the person is signed in where they are.
+  // `attempt` counts the tries.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
     let dispose = () => {};
@@ -143,8 +156,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
         );
         const loadUser = async () => {
           const current = ++revision;
-          const { data } = await auth.auth.getSession();
+          const { data, error: sessionError } = await auth.auth.getSession();
           if (!data.session) {
+            // A signal too weak to renew the session leaves who reads offline where they are.
+            if (attempt && sessionError?.name === "AuthRetryableFetchError") throw sessionError;
             if (active && current === revision) {
               setUser(null);
               setLoading(false);
@@ -153,6 +168,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
           }
           const response = await authFetch("/api/auth/me");
           if (!response.ok) {
+            // The server's own trouble leaves who reads offline where they are.
+            if (attempt && response.status >= 500) throw new Error("Unable to verify your account. Please retry.");
             if (active && current === revision)
               fail(
                 "Your account isn't invited or is inactive. Contact your Admin.",
@@ -170,7 +187,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
             // Flowbase opens online. A failed update leaves the last copy.
             void rememberProfile(profile);
             void anyCachedBeo()
-              .then((any) => (any ? import("../offline/sync").then((sync) => sync.syncOfflineBeos(profile.id)) : undefined))
+              .then(async (any) => (any || await anyWaitingCheck() ? bringUpToDate(profile.id) : undefined))
               .catch(() => undefined);
           }
         };
@@ -283,19 +300,26 @@ export function AuthGate({ children }: { children: ReactNode }) {
           window.removeEventListener("flowbase:policy-changed", onPolicyChanged);
         };
         await loadUser();
+        // What was opened with no signal asked without a session: it asks again.
+        if (attempt) void queryClient.invalidateQueries();
       })
       .catch(async (err: unknown) => {
         // No signal: the person who signed in on this device reads
         // their saved BEOs, read-only, without contacting the server.
-        if (isNetworkError(err)) {
+        if (attempt || isNetworkError(err)) {
           const saved = await cachedProfile();
           if (saved && active) {
             revision++;
             setUser(saved);
             setLoading(false);
             setError("");
-            if (!window.location.hash.startsWith("#/offline"))
+            // Only when it opens: a later try also fails because the page is being
+            // left, and a new address would stop that (Safari).
+            if (!attempt && !window.location.hash.startsWith("#/offline"))
               window.location.hash = "#/offline";
+            const stopWatching = unsubscribe;
+            const stopLooking = onSignal(() => setAttempt((count) => count + 1));
+            unsubscribe = () => { stopWatching(); stopLooking(); };
             return;
           }
         }
@@ -306,7 +330,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       dispose();
       unsubscribe();
     };
-  }, []);
+  }, [attempt]);
   const signOut = async () => {
     toSignIn();
     setLoading(true);

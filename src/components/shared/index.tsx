@@ -1144,6 +1144,7 @@ export function FormDrawer({
   titleHint,
   usage,
   unsaved,
+  returnFocus,
   onCancel = onClose,
   children,
 }: {
@@ -1171,6 +1172,7 @@ export function FormDrawer({
   usage?: UsageControl;
   // Work the form can't see by itself, asked about on ✕ and Esc (DetailDrawer).
   unsaved?: boolean;
+  returnFocus?: () => HTMLElement | null | undefined;
   // Cancel, when it does more than close.
   onCancel?: () => void;
   children: ReactNode;
@@ -1210,7 +1212,7 @@ export function FormDrawer({
   };
   return (
     <DetailDrawer open onClose={onClose} title={title} titleHint={titleHint} description={add ? undefined : description}
-      card={size ?? (wide ? "lg" : "md")} failed={error} unsaved={unsaved}
+      card={size ?? (wide ? "lg" : "md")} failed={error} unsaved={unsaved} returnFocus={returnFocus}
       footer={<DrawerFooter form={formId} note={footerNote} onCancel={onCancel} cancelLabel={cancelLabel}
         saveLabel={saveLabel} saveDisabled={Boolean(saveDisabled || saving || submitting)} added={added} usage={usage} />}>
       <form

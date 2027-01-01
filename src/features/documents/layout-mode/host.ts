@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { blockTitle, type RichDoc, type RichNode, type TemplateBlock, type TemplateContent } from "../../../../shared/document-template";
-import { customSectionId, textKey, type PageMarks, type RenderInput } from "../../../../shared/proposal-model";
+import { customSectionId, textKey, type DocumentSection, type PageMarks, type RenderInput } from "../../../../shared/proposal-model";
 import { inOrder, withCustomSections, type DocumentLayout } from "../../../../shared/section-layout";
 import type { StructuredDocument } from "../../../../shared/structured-document";
 import type { AddedPicture } from "./dialogs";
@@ -24,8 +24,11 @@ export type LayoutHost = {
   eventId: string | null;
   upload: (file: File) => Promise<AddedPicture>;
   onPictures: (urls: Record<string, string>) => void;
-  // Under the list of sections.
-  footer?: ReactNode;
+  // Under the list of sections. A function is told the chosen section, and what
+  // chooses another.
+  footer?: ReactNode | ((at: { section: string | null; choose: (id: string) => void }) => ReactNode);
+  // Takes a section out of the document, for the sections that can go.
+  removal?: { can: (section: DocumentSection) => boolean; remove: (id: string) => void };
 };
 
 const textOf = (src: string, name: string, doc: RichDoc): TypedText => ({ src, label: `Text of ${name || "Untitled Section"}`, doc });

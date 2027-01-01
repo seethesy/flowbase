@@ -168,6 +168,7 @@ async function toRecipes(
         row.yieldServings === null
           ? null
           : { servings: row.yieldServings, portionSize: row.portionSize },
+      piecesPerGuest: row.piecesPerGuest,
       allergens: row.allergens,
       allergenNote: row.allergenNote,
       dietaryTags: row.dietaryTags,
@@ -270,6 +271,14 @@ export async function findRecipe(db: DbLike, id: string) {
   return row;
 }
 
+// The row, held until the transaction ends: a save and a switch of the type
+// (recipe-kind.ts) wait for each other, so each works from what the other left.
+export async function lockRecipe(tx: DbLike, id: string) {
+  const [row] = await tx.select().from(recipes).where(eq(recipes.id, id)).for("update");
+  if (!row) throw notFound("Recipe");
+  return row;
+}
+
 export async function getRecipe(db: DbLike, actor: Actor, id: string) {
   const [recipe] = await toRecipes(db, actor, [await findRecipe(db, id)]);
   return recipe;
@@ -306,7 +315,7 @@ export function registerRecipeCostChanges(registry: JobRegistry) {
 
 // The recipe as an audit snapshot: what was entered, not what is worked
 // out from the ingredients, so an ingredient's new cost isn't a recipe change.
-async function recipeSnapshot(db: DbLike, id: string) {
+export async function recipeSnapshot(db: DbLike, id: string) {
   const row = await findRecipe(db, id);
   const lines = await liveLines(db, [id]);
   const ingredients = await ingredientsOf(db, lines);
@@ -335,6 +344,7 @@ async function recipeSnapshot(db: DbLike, id: string) {
       row.yieldServings === null
         ? null
         : { servings: row.yieldServings, portionSize: row.portionSize },
+    piecesPerGuest: row.piecesPerGuest,
     allergens: row.allergens,
     allergenNote: row.allergenNote,
     dietaryTags: row.dietaryTags,
@@ -471,6 +481,7 @@ const recipeValues = (input: RecipeInputParsed, actor: Actor) => ({
   ...(input.beoNote !== undefined && { beoNote: input.beoNote }),
   yieldServings: input.yield?.servings ?? null,
   portionSize: input.yield?.portionSize ?? "",
+  ...(input.piecesPerGuest !== undefined && { piecesPerGuest: input.piecesPerGuest }),
   allergens: input.allergens,
   allergenNote: input.allergenNote,
   dietaryTags: input.dietaryTags,
@@ -529,11 +540,12 @@ export async function updateRecipe(
   id: string,
   input: RecipeInputParsed,
 ): Promise<Recipe> {
-  const current = await findRecipe(db, id);
-  const kind = current.kind as RecipeKind;
-  if (input.kind && input.kind !== kind)
-    throw invalid(`This is a ${kind === "menu_item" ? "menu item" : "recipe"}; its type can't be changed.`);
   await db.transaction(async (tx) => {
+    const current = await lockRecipe(tx, id);
+    const kind = current.kind as RecipeKind;
+    // A save never changes the type: it was made for the type it names.
+    if (input.kind && input.kind !== kind)
+      throw invalid(`This is a ${kind === "menu_item" ? "menu item" : "recipe"} now. Load it again and make your changes there.`);
     await checkKind(tx, actor, kind, input, current.stockItemId);
     await assertRecipeLists(tx, input, current);
     const before = await recipeSnapshot(tx, id);

@@ -1,0 +1,2 @@
+/* The last entry of an item picker's list: its icon, then what it does. */
+.item-picker__add { display: inline-flex; align-items: center; gap: var(--gap-control); font-weight: 500; }

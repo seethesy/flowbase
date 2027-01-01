@@ -4,7 +4,7 @@ import { boxOf } from "../box";
 import { cardAtRest, cardInCarousel, cardsOnPhone, cardsOpen, carouselOf, openCard, swipe } from "../cards";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import { glanceTile } from "../event-page";
-import { chairs, fallGala, juniper } from "../fixtures";
+import { chairs, consumable, fallGala, juniper } from "../fixtures";
 import { pageArrived, pageLoaded } from "../loading";
 import { fakeRealtime } from "../realtime";
 import { block, editRecord, recordHeader } from "../record-page";
@@ -19,13 +19,14 @@ import { baseInvoiceContent } from "../../../shared/document-template";
 const phone = { width: 390, height: 844 };
 test.use({ viewport: phone });
 
-// The recipe page has a carousel of five cards, Directions the tallest, and one
+// A supply's page has a carousel of five cards, Item Facts the tallest, and one
 // of three.
-const first = ["ingredients", "method", "notes", "photos", "associated-items"];
-const second = ["dish", "tags", "scale"];
-async function openRecipe(page: Page) {
-  const recipe = await seedRecipe({ name: "Synthetic pesto pasta", steps: Array.from({ length: 20 }, (_, step) => `Synthetic step ${step + 1}`) });
-  await page.goto(`/#/recipes/${recipe.id}`);
+const first = ["item-facts", "notes", "stock", "planning", "movement-history"];
+const second = ["purchasing", "cost-history", "photos"];
+async function openSupply(page: Page) {
+  const supply = consumable("Synthetic napkins", { subtype: "supply", description: "Synthetic words about napkins. ".repeat(20) });
+  await seedInventory({ items: [supply] });
+  await page.goto(`/#/inventory/${supply.id}`);
   await expect.poll(() => cardsOnPhone(page)).toEqual(["at-a-glance", first, second]);
 }
 const step = (page: Page, id: string, way: "Next" | "Previous") => carouselOf(page, id).getByRole("button", { name: `${way} Card`, exact: true });
@@ -39,121 +40,108 @@ const edges = (page: Page, id: string) => carouselOf(page, id).locator(".card-tr
 });
 
 test("Next and Previous go round past either end, with an edge of the card before and after in view on every card", async ({ page }) => {
-  await openRecipe(page);
-  expect(await cardsOpen(page)).toEqual(["ingredients", "dish"]);
+  await openSupply(page);
+  expect(await cardsOpen(page)).toEqual(["item-facts", "purchasing"]);
   for (const [index, id] of [...first.slice(1), first[0]].entries()) {
-    await step(page, "ingredients", "Next").click();
+    await step(page, "item-facts", "Next").click();
     await cardAtRest(cardInCarousel(page, id));
     await expect.poll(() => edges(page, id)).toEqual({ before: [[first[index], 20]], after: [[first[(index + 2) % first.length], 20]] });
   }
-  await step(page, "ingredients", "Previous").click();
-  await cardAtRest(cardInCarousel(page, "associated-items"));
+  await step(page, "item-facts", "Previous").click();
+  await cardAtRest(cardInCarousel(page, "movement-history"));
   // Both are a finger's size, and the other carousel hasn't moved.
   for (const way of ["Next", "Previous"] as const) {
-    const box = await boxOf(step(page, "ingredients", way));
+    const box = await boxOf(step(page, "item-facts", way));
     expect(Math.min(box.width, box.height), way).toBeGreaterThanOrEqual(44);
   }
-  expect(await cardsOpen(page)).toEqual(["associated-items", "dish"]);
+  expect(await cardsOpen(page)).toEqual(["movement-history", "purchasing"]);
 });
 
 test("a dot opens its card, the arrow keys go to the cards beside it, and a screen reader hears which card of how many is open", async ({ page }) => {
-  await openRecipe(page);
-  const carousel = carouselOf(page, "ingredients");
+  await openSupply(page);
+  const carousel = carouselOf(page, "item-facts");
   await expect(carousel).toHaveAttribute("aria-roledescription", "carousel");
   await openCard(page, "notes");
-  await expect(carousel.getByRole("button", { name: "Open Card 3 of 5: Notes", exact: true })).toHaveAttribute("aria-current", "true");
-  await expect(carousel.getByRole("group", { name: "Card 3 of 5: Notes", exact: true })).toBeVisible();
-  await expect(carousel.getByRole("status")).toHaveText("Card 3 of 5: Notes");
+  await expect(carousel.getByRole("button", { name: "Open Card 2 of 5: Notes", exact: true })).toHaveAttribute("aria-current", "true");
+  await expect(carousel.getByRole("group", { name: "Card 2 of 5: Notes", exact: true })).toBeVisible();
+  await expect(carousel.getByRole("status")).toHaveText("Card 2 of 5: Notes");
   // The others are out of its reach.
   await expect(carousel.getByRole("group", { name: /^Card \d of 5/ })).toHaveCount(1);
 
   await carousel.getByRole("group", { name: "Change Cards With the Arrow Keys", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
-  await cardAtRest(cardInCarousel(page, "photos"));
+  await cardAtRest(cardInCarousel(page, "stock"));
   await page.keyboard.press("ArrowLeft");
   await cardAtRest(cardInCarousel(page, "notes"));
   await page.keyboard.press("ArrowLeft");
-  await cardAtRest(cardInCarousel(page, "method"));
+  await cardAtRest(cardInCarousel(page, "item-facts"));
 });
 
 test("Tab goes through the open cards only", async ({ page }) => {
-  await openRecipe(page);
-  await carouselOf(page, "ingredients").getByRole("group", { name: "Change Cards With the Arrow Keys", exact: true }).focus();
+  await openSupply(page);
+  await carouselOf(page, "item-facts").getByRole("group", { name: "Change Cards With the Arrow Keys", exact: true }).focus();
   const visited = new Set<string>();
   for (let press = 0; press < 40; press += 1) {
     await page.keyboard.press("Tab");
     visited.add(await page.evaluate(() => document.activeElement?.closest<HTMLElement>("[data-carousel-card]")?.dataset.carouselCard ?? "no card"));
   }
   visited.delete("no card");
-  expect([...visited].sort()).toEqual(["dish", "ingredients"]);
+  expect([...visited].sort()).toEqual(["item-facts", "purchasing"]);
 });
 
 test("a carousel is as tall as its open card, so a short card after a tall one leaves no space under it", async ({ page }) => {
-  await openRecipe(page);
-  const height = async () => (await boxOf(carouselOf(page, "method"))).height;
-  await openCard(page, "method");
-  await expect.poll(height).toBeGreaterThan(400);
-  expect(await cardGaps(page, "recipes.detail")).toEqual([12, 12]);
-  await openCard(page, "notes");
+  await openSupply(page);
+  const height = async () => (await boxOf(carouselOf(page, "item-facts"))).height;
+  await expect.poll(height).toBeGreaterThan(500);
+  expect(await cardGaps(page, "inventory.detail")).toEqual([12, 12]);
+  await openCard(page, "planning");
   await expect.poll(height).toBeLessThan(300);
-  await expect.poll(() => cardGaps(page, "recipes.detail")).toEqual([12, 12]);
+  await expect.poll(() => cardGaps(page, "inventory.detail")).toEqual([12, 12]);
 });
 
 test("what is typed in a card is still there after going round to it again, and changing cards saves nothing", async ({ page }) => {
-  await openRecipe(page);
-  await openCard(page, "scale");
-  const servings = cardInCarousel(page, "scale").getByLabel("Servings", { exact: true });
-  await servings.fill("24");
+  await seedRecords({ clients: [juniper()] });
+  await page.goto(`/#/clients/${juniper().id}`);
+  await openCard(page, "communications");
+  const summary = cardInCarousel(page, "communications").getByLabel("Summary", { exact: true });
+  await summary.fill("Asked about the tasting");
   const writes: string[] = [];
-  page.on("request", (request) => { if (request.method() !== "GET" && request.url().includes("/api/recipes")) writes.push(request.url()); });
-  for (const id of second) {
-    await step(page, "scale", "Next").click();
+  page.on("request", (request) => { if (request.method() !== "GET" && request.url().includes("/api/clients")) writes.push(request.url()); });
+  for (const id of ["contacts", "notes", "communications"]) {
+    await step(page, "communications", "Next").click();
     await cardAtRest(cardInCarousel(page, id));
   }
-  await expect(servings).toHaveValue("24");
+  await expect(summary).toHaveValue("Asked about the tasting");
   expect(writes).toEqual([]);
   // Nor does the page think it was changed.
-  await recordHeader(page, "recipes.detail").getByRole("button", { name: "Edit", exact: true }).click();
-  await recordHeader(page, "recipes.detail").getByRole("button", { name: "Cancel", exact: true }).click();
+  await recordHeader(page, "clients.detail").getByRole("button", { name: "Edit", exact: true }).click();
+  await recordHeader(page, "clients.detail").getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
 });
 
 test("Collapse folds every card and leaves the open one open", async ({ page }) => {
-  await openRecipe(page);
+  await openSupply(page);
   await openCard(page, "notes");
   await page.getByRole("button", { name: "Collapse", exact: true }).click();
   for (const id of [...first, ...second]) await expect(page.locator(`[data-block-id="${id}"]`), id).toHaveAttribute("data-folded", "true");
-  expect(await cardsOpen(page)).toEqual(["notes", "dish"]);
-});
-
-test("a section button opens its card, and going to another card moves the mark", async ({ page }) => {
-  await openRecipe(page);
-  const sections = page.getByRole("navigation", { name: "Jump to a Section" });
-  await sections.getByRole("link", { name: "Photos", exact: true }).click();
-  await cardAtRest(cardInCarousel(page, "photos"));
-  await expect(page.locator("#recipe-photos")).toBeInViewport();
-  await expect(sections.getByRole("link", { name: "Photos", exact: true })).toHaveAttribute("aria-current", "location");
-  await step(page, "photos", "Next").click();
-  await cardAtRest(cardInCarousel(page, "associated-items"));
-  await expect(sections.getByRole("link", { name: "Associated Items", exact: true })).toHaveAttribute("aria-current", "location");
-  await expect(sections.getByRole("link", { name: "Photos", exact: true })).not.toHaveAttribute("aria-current", "location");
+  expect(await cardsOpen(page)).toEqual(["notes", "purchasing"]);
 });
 
 test("with reduced motion the next card is there at once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await openRecipe(page);
-  const after = await step(page, "ingredients", "Next").evaluate((button: HTMLButtonElement) => {
+  await openSupply(page);
+  const after = await step(page, "item-facts", "Next").evaluate((button: HTMLButtonElement) => {
     button.click();
     const track = button.closest("section")!.querySelector(".card-track")!;
     const card = track.querySelector<HTMLElement>("[data-open]")!;
     const middle = (part: Element) => part.getBoundingClientRect().x + part.getBoundingClientRect().width / 2;
     return { card: card.dataset.carouselCard, off: Math.round(middle(card) - middle(track)) };
   });
-  expect(after).toEqual({ card: "method", off: 0 });
+  expect(after).toEqual({ card: "notes", off: 0 });
 });
 
 test("at 641 px and wider the page has no carousel, and at 640 px it has", async ({ page }) => {
-  await openRecipe(page);
+  await openSupply(page);
   await page.setViewportSize({ width: 641, height: 844 });
   await expect(page.locator("[data-card-carousel]")).toHaveCount(0);
   for (const id of [...first, ...second]) await expect(block(page, id), id).toBeVisible();
@@ -167,19 +155,19 @@ test.describe("by touch", () => {
   test.skip(({ browserName }) => browserName !== "chromium", "Touches are sent through Chromium's own protocol.");
 
   test("a swipe opens the next or the previous card, round past either end, and a swipe down the page scrolls it", async ({ page }) => {
-    await openRecipe(page);
+    await openSupply(page);
     for (const id of [...first.slice(1), first[0]]) {
       await swipe(page, page.locator('[data-carousel-card][data-open]').first(), { across: -220 });
       await cardAtRest(cardInCarousel(page, id));
     }
-    await swipe(page, cardInCarousel(page, "ingredients"), { across: 220 });
-    await cardAtRest(cardInCarousel(page, "associated-items"));
+    await swipe(page, cardInCarousel(page, "item-facts"), { across: 220 });
+    await cardAtRest(cardInCarousel(page, "movement-history"));
 
-    await openCard(page, "method");
+    await openCard(page, "item-facts");
     await page.evaluate(() => window.scrollTo(0, 0));
-    await swipe(page, cardInCarousel(page, "method"), { down: -250 });
+    await swipe(page, cardInCarousel(page, "item-facts"), { down: -250 });
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
-    expect(await cardsOpen(page)).toEqual(["method", "dish"]);
+    expect(await cardsOpen(page)).toEqual(["item-facts", "purchasing"]);
   });
 
   test("a swipe on a table wider than its card scrolls the table, and from its end opens the next card", async ({ page }) => {
@@ -232,7 +220,7 @@ test.describe("a carousel for each column", () => {
       };
     }));
 
-  for (const names of [["client", "lead", "event", "recipe", "menu item"], ["inventory item", "vendor", "venue", "order list", "staff"]])
+  for (const names of [["client", "lead", "event", "recipe"], ["inventory item", "vendor", "venue", "order list", "staff"]])
     test(`the ${names.join(", ")} pages have one for each column in the columns' order, each with its own open card, and a card alone in its column has none`, async ({ page }) => {
       const pages = (await seedRecordPages()).filter(({ name }) => names.includes(name));
       expect(pages).toHaveLength(names.length);
@@ -261,6 +249,14 @@ test.describe("a carousel for each column", () => {
           expect((await cardsOpen(page)).filter((id) => id !== to)).toEqual(others);
         });
     });
+});
+
+test("a page with one card in each column has no carousel, its cards one under another", async ({ page }) => {
+  const item = await seedRecipe({ kind: "menu_item", name: "Synthetic chip bags", category: "Sides" });
+  await page.goto(`/#/recipes/${item.id}`);
+  await expect.poll(() => cardsOnPhone(page)).toEqual(["at-a-glance", "associated-items", "notes"]);
+  await expect(page.locator("section[data-card-carousel]")).toHaveCount(0);
+  await expectScreenWide(page);
 });
 
 test.describe("links, saves and Back", () => {

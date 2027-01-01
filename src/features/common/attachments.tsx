@@ -1,99 +1,33 @@
 import { Allowed } from "../../app/permissions";
 import { attachmentWriteActions } from "../../../shared/policy";
-import { useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useRef } from "react";
 import { FileText, Upload, Trash2 } from "lucide-react";
-import type {
-  Attachment,
-  AttachmentRecordType,
-} from "../../../shared/attachments";
-import { attachmentsApi, uploadAttachment } from "../../services/attachments";
-import { useResource } from "../../app/useResource";
+import type { AttachmentRecordType } from "../../../shared/attachments";
 import { LinesPlaceholder, Button, Section, ErrorText } from "../../components/shared";
 import "./attachments.css";
-import { linkExpired, openFreshLink } from "./signed-links";
-import { useUploadError } from "./upload-error";
+import { ATTACHMENT_ACCEPT, useAttachments } from "./use-attachments";
 import { T } from "../../app/copy";
 import { copySlug } from "../../../shared/copy";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 
-const ACCEPT =
-  "image/jpeg,image/png,image/webp,image/heic,application/pdf,.docx";
-
-// Photos and documents attached to a record. Signed links expire after
-// a few minutes, so the list reloads them on every visit and renews them while
-// the record stays open. Every group on a record shares one list
-// request, so the groups renew together.
+// Photos and documents attached to a record, in a card (useAttachments has the
+// list and what can be done with it).
 export function Attachments({
   recordType,
   recordId,
   group = "",
   title = "Files",
-  empty,
 }: {
   recordType: AttachmentRecordType;
   recordId: string;
   group?: string;
   title?: string;
-  // The empty line in the card's own words (a recipe's "No photos yet.").
-  empty?: ReactNode;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const files = useResource(
-    ["attachments", recordType, recordId],
-    () => attachmentsApi.list(recordType, recordId),
-    {
-      // The earliest link to expire decides when the list is renewed.
-      expiresAt: (list) =>
-        list
-          .map((file) => file.urlsExpireAt)
-          .filter((at): at is string => Boolean(at))
-          .sort()[0],
-    },
-  );
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const uploadError = useUploadError();
-  const shown = (files.data ?? []).filter((file) => file.group === group);
-  const upload = async (picked: FileList | null) => {
-    setError("");
-    setBusy(true);
-    try {
-      for (const file of picked ?? [])
-        await uploadAttachment(file, { recordType, recordId, group });
-      files.reload();
-    } catch (e) {
-      setError(uploadError(e));
-    } finally {
-      setBusy(false);
-      if (input.current) input.current.value = "";
-    }
-  };
-  // A link that expired while the page stayed open (e.g. the computer slept
-  // through the renewal) is never opened: fetch fresh links first.
-  const open = async (
-    event: MouseEvent<HTMLAnchorElement>,
-    file: Attachment,
-    variant: "display" | "original",
-  ) => {
-    if (!linkExpired(file)) return;
-    event.preventDefault();
-    setError("");
-    try {
-      await openFreshLink(async () => {
-        const fresh = (await files.refresh())?.find((candidate) => candidate.id === file.id);
-        return fresh && !linkExpired(fresh) ? fresh.urls[variant] : undefined;
-      });
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
-  const archive = async (file: Attachment) => {
-    try {
-      await attachmentsApi.archive(file.id);
-      files.reload();
-    } catch (e) {
-      setError((e as Error).message);
-    }
+  const { files, shown, busy, error, upload, open, archive } = useAttachments(recordType, recordId, group);
+  const pick = async (picked: FileList | null) => {
+    await upload(picked);
+    if (input.current) input.current.value = "";
   };
   return (
     <Section
@@ -103,11 +37,11 @@ export function Attachments({
           <input
             ref={input}
             type="file"
-            accept={ACCEPT}
+            accept={ATTACHMENT_ACCEPT}
             multiple
             hidden
             aria-label={`Add to ${title}`}
-            onChange={(e) => void upload(e.target.files)}
+            onChange={(e) => void pick(e.target.files)}
           />
           <Button
             variant="outline"
@@ -164,7 +98,7 @@ export function Attachments({
       ) : (
         // The card's hint, one part whether loading (grey lines) or empty.
         <LayoutItem id="attachments.hint" name="Files Hint">
-          {files.loading ? <LinesPlaceholder /> : <p className="muted">{empty ?? <T id="attachments.attachments.no-files-yet">No files yet.</T>}</p>}
+          {files.loading ? <LinesPlaceholder /> : <p className="muted"><T id="attachments.attachments.no-files-yet">No files yet.</T></p>}
         </LayoutItem>
       )}
     </Section>

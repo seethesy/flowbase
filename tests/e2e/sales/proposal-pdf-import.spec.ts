@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import { auditLog, proposalEditLocks, proposals, proposalVersions } from "../../../worker/db/schema";
-import { ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
+import { ensureBaseTemplates } from "../../../worker/records/settings/live-templates";
 import { PDF_TYPE } from "../../../shared/proposals";
 import type { StructuredDocument } from "../../../shared/structured-document";
 import { browserDb, leadIdOf, seedRecords } from "../database";

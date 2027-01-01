@@ -855,6 +855,42 @@ describe("ingredients", () => {
   });
 });
 
+describe("an item added from the list that picks one", () => {
+  const quick = (over: object = {}) => ({ list: "kitchen", name: "Saffron", categoryId: null, purchaseUnit: "oz", ...over });
+  const add = "/api/inventory/items/quick";
+
+  it("makes an ingredient with no stock and no cost, marked with what is still to fill in", async () => {
+    const item = await lead.send<InventoryItem>("POST", add, quick({ name: "  Saffron   threads " }), 201);
+    expect(item).toMatchObject({
+      kind: "consumable", subtype: "ingredient", name: "Saffron threads", unit: "oz", totalQuantity: 0,
+      consumable: { purchaseUnit: "oz", unitCostCents: null },
+    });
+    expect([...item.flags].sort()).toEqual(["needs_category", "needs_cost", "needs_count"]);
+    expect(await db.select().from(stockMovements)).toHaveLength(0);
+  });
+
+  it("makes a supply in Master Inventory for the associated items", async () => {
+    const item = await admin.send<InventoryItem>("POST", add, quick({ list: "master", name: "Heat Lamp", purchaseUnit: "each" }), 201);
+    expect(item).toMatchObject({ subtype: "supply", item: "Heat Lamp", list: "master" });
+    const response = await admin.call("POST", add, quick({ list: "master", name: "heat  lamp", purchaseUnit: "each" }));
+    expect(response.status).toBe(409);
+  });
+
+  it("refuses a name that is on the list already, whatever its capitals and spaces", async () => {
+    await lead.send("POST", add, quick(), 201);
+    const response = await lead.call("POST", add, quick({ name: " SAFFRON  " }));
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toMatchObject({ code: "ITEM_EXISTS", message: "Saffron is already in Inventory. Pick it from the list." });
+    expect((await admin.get<InventoryItem[]>("/api/inventory/items?kind=consumable")).map((item) => item.name)).toEqual(["Saffron"]);
+  });
+
+  it("is refused to people who can't edit recipes, and adds nothing", async () => {
+    for (const list of ["kitchen", "master"])
+      expect((await partTimeStaff.call("POST", add, quick({ list }))).status).toBe(403);
+    expect(await admin.get<InventoryItem[]>("/api/inventory/items?kind=consumable")).toEqual([]);
+  });
+});
+
 // The cached on-hand of every section equals the sum of its movements.
 async function expectLedgerMatchesCache(itemId: string) {
   const cached = await db
