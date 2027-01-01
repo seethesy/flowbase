@@ -7,7 +7,7 @@ import { KitchenEventMenuPage, KitchenEventMenuPrint } from "../../src/features/
 import { queryClient } from "../../src/app/queryClient";
 import { kitchenDrinks, type KitchenDrinkLine, type KitchenEventMenu } from "../../shared/kitchen-overview";
 
-// The kitchen menu page of one event. Invented data only.
+// The Kitchen BEO of one event. Invented data only.
 const eventId = "62100000-0000-4000-8000-000000000011";
 const recipeId = "62100000-0000-4000-8000-000000000012";
 // The event's notes block, with the allergies as a bold line and text.
@@ -23,17 +23,22 @@ const menu = (eventNotes: KitchenEventMenu["eventNotes"]): KitchenEventMenu => (
   title: "Synthetic gala",
   date: "2026-12-11",
   venue: "Synthetic hall",
+  address: "100 Synthetic Way",
   foodReadyTime: "16:30",
+  startTime: "18:00",
+  endTime: "22:00",
   servings: 75,
+  captain: "Casey Captain",
+  chef: "Charlie Chef",
   salesManager: "Sam Sales",
   restrictions: { allergies: ["Peanuts", "Shellfish"], dietary: ["Vegan"], detail: "Fry oil shared with shellfish", noneReported: null, updatedAt: "2026-12-10T15:00:00.000Z" },
   eventNotes,
   notesSummary: { count: eventNotes ? 2 : 0, updatedAt: eventNotes ? "2026-12-14T15:00:00.000Z" : null },
   dishes: [{
-    id: "62100000-0000-4000-8000-000000000013", recipeId, name: "Synthetic short rib", category: "Mains",
-    display: "plated", allergens: ["Milk"], dietaryTags: ["Gluten-free"], servings: 75, notes: "Sauce on the side", beoNote: "",
+    id: "62100000-0000-4000-8000-000000000013", recipeId, name: "Synthetic short rib", course: "Dinner", category: "Mains",
+    display: "plated", allergens: ["Milk", "Peanuts"], dietaryTags: ["Gluten-free"], servings: 75, notes: "Sauce on the side", beoNote: "",
   }],
-  drinks: [{ name: "Synthetic lemonade", amount: "24 each", beoNote: "" }],
+  drinks: [{ key: "sodas:bar:lemonade", name: "Synthetic lemonade", amount: "24 each", beoNote: "" }],
   kitchenNotes: [],
 });
 
@@ -58,12 +63,14 @@ function mount(data: KitchenEventMenu, path = `/kitchen/events/${eventId}`) {
   );
 }
 
-describe("the kitchen menu page", () => {
-  it("shows the event's line, the guest restrictions apart from the dishes, the Menu and the drinks", async () => {
+const facts = () => [...screen.getByRole("region", { name: "Event Facts" }).querySelectorAll("dl > div")]
+  .map((fact) => [fact.querySelector("dt")!.textContent, fact.querySelector("dd")!.textContent]);
+
+describe("the Kitchen BEO page", () => {
+  it("shows the place, the restrictions, the facts, a card for each course, the drinks and the notes", async () => {
     mount(menu(notes));
     await screen.findByRole("heading", { name: "Synthetic gala", level: 1 });
-    expect(document.querySelector(".kitchen-event-line")?.textContent)
-      .toBe("Fri, Dec 11, 2026 · Synthetic hall · Food ready by 4:30 PM · 75 servings · Sales manager Sam Sales");
+    expect(document.querySelector(".kitchen-event-place")?.textContent).toBe("Synthetic hall · 100 Synthetic Way");
     // The guests' tags, larger than a dish's, with the kitchen's line; nothing of the notes or the dishes.
     const block = screen.getByRole("region", { name: "Guest Restrictions" });
     const column = (tone: string) => within(block.querySelector(`[data-restrictions-column="${tone}"]`) as HTMLElement);
@@ -72,16 +79,22 @@ describe("the kitchen menu page", () => {
     expect(block.querySelectorAll(".guest-tag:not(.guest-tag--large)")).toHaveLength(0);
     expect(block.textContent).toContain("Fry oil shared with shellfish");
     for (const other of ["Severe nut allergy", "Milk", "Sauce on the side"]) expect(block.textContent).not.toContain(other);
-    const table = screen.getByRole("table", { name: "Menu" });
-    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Dish", "Display", "Contains / Suits", "Servings"]);
-    const row = within(table).getByRole("row", { name: /Synthetic short rib/ });
-    for (const text of ["Mains", "Plated", "Sauce on the side", "75"]) expect(row.textContent).toContain(text);
-    // The dish's own tags: what it contains, then whom it suits.
-    expect([...row.querySelectorAll("[data-tag-tone]")].map((tag) => [tag.getAttribute("data-tag-tone"), tag.textContent]))
-      .toEqual([["allergy", "Milk"], ["dietary", "Gluten-free"]]);
-    expect(row.querySelector(".guest-tag--large")).toBeNull();
-    expect(within(row).getByRole("link", { name: "Synthetic short rib" }).getAttribute("href")).toBe(`/recipes/${recipeId}`);
-    expect(screen.getByRole("table", { name: "Drinks (Non-Alcoholic)" }).textContent).toContain("24 each");
+    expect(facts()).toEqual([
+      ["Food Ready By", "4:30 PM"], ["Servings", "75"], ["Date", "Fri, Dec 11, 2026"], ["Event", "6:00 PM – 10:00 PM"],
+      ["Captain", "Casey Captain"], ["Chef", "Charlie Chef"], ["Sales Manager", "Sam Sales"],
+    ]);
+    const course = screen.getByRole("region", { name: "Dinner" });
+    expect(course.querySelector(".section-heading")?.textContent).toBe("DinnerPlated");
+    const [line] = within(within(course).getAllByRole("list")[0]).getAllByRole("listitem");
+    expect(line.querySelector(".kitchen-line__quantity")?.textContent).toBe("75servings");
+    for (const text of ["Mains", "Sauce on the side"]) expect(line.textContent).toContain(text);
+    // What a guest is allergic to is filled and says so in words; the others are outlined.
+    expect([...line.querySelectorAll("[data-tag-tone]")].map((tag) => [tag.textContent, tag.getAttribute("data-tag-mark")]))
+      .toEqual([["Peanuts", "warning"], ["Milk", "plain"], ["Gluten-free", null]]);
+    expect(within(line).getByRole("img", { name: "Guest Allergy" })).toBeTruthy();
+    expect(line.querySelector(".guest-tag--large")).toBeNull();
+    expect(within(line).getByRole("link", { name: "Synthetic short rib" }).getAttribute("href")).toBe(`/recipes/${recipeId}`);
+    expect(screen.getByRole("list", { name: "Non-Alcoholic Drinks" }).textContent).toBe("Synthetic lemonade24 each");
     // Print is the main action; Print preview is under More and
     // opens the print page.
     expect(screen.getByRole("button", { name: "Print" })).toBeTruthy();
@@ -94,20 +107,27 @@ describe("the kitchen menu page", () => {
     expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
   });
 
-  it("keeps the event's notes read-only under the dishes, with how many and when they changed", async () => {
+  it("says TBD for a food ready time nobody set and leaves out the other facts nobody gave", async () => {
+    mount({ ...menu(null), address: "", foodReadyTime: null, endTime: null, servings: null, captain: null, chef: null, salesManager: null });
+    await screen.findByRole("heading", { name: "Synthetic gala", level: 1 });
+    expect(facts()).toEqual([["Food Ready By", "TBD"], ["Date", "Fri, Dec 11, 2026"], ["Event", "6:00 PM"]]);
+    expect(document.querySelector(".kitchen-event-place")?.textContent).toBe("Synthetic hall");
+  });
+
+  it("keeps the event's notes read-only after the courses, with how many and when they changed", async () => {
     mount(menu(notes));
-    const box = await screen.findByRole("region", { name: "Event Notes" });
+    const box = await screen.findByRole("region", { name: "Notes" });
     expect(box.textContent).toContain("2 notes · updated Dec 14");
     expect(box.querySelector(".rich-text strong")?.textContent).toBe("Guest Allergies & Dietary Restrictions");
     expect(within(box).queryByRole("textbox")).toBeNull();
-    expect(screen.getByRole("table", { name: "Menu" }).compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Dinner" }).compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("folds long notes to their first lines until Show all", async () => {
+  it("folds long notes to their first lines until Show All", async () => {
     const height = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(400);
     try {
       mount(menu(notes));
-      const box = await screen.findByRole("region", { name: "Event Notes" });
+      const box = await screen.findByRole("region", { name: "Notes" });
       const text = () => box.querySelector("#kitchen-notes-text")!.className;
       expect(text()).toContain("--folded");
       fireEvent.click(within(box).getByRole("button", { name: "Show All" }));
@@ -118,38 +138,41 @@ describe("the kitchen menu page", () => {
     }
   });
 
-  it("leaves the Event notes out when none are written, and says when nobody reviewed the restrictions", async () => {
-    mount({ ...menu(null), restrictions: { allergies: [], dietary: [], detail: "", noneReported: null, updatedAt: null } });
+  it("has neither a drinks nor a notes card for an event without them, and says when nobody reviewed the restrictions", async () => {
+    mount({ ...menu(null), drinks: [], restrictions: { allergies: [], dietary: [], detail: "", noneReported: null, updatedAt: null } });
     expect(await screen.findByRole("heading", { name: "Guest restrictions not reviewed" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Event Notes" })).toBeNull();
+    for (const name of ["Notes", "Non-Alcoholic Drinks"]) expect(screen.queryByRole("heading", { name })).toBeNull();
   });
 
-  it("hides columns no dish fills, on the page and in print", async () => {
-    const plain = { ...menu(notes), dishes: [{ ...menu(notes).dishes[0], display: "" as const, allergens: [], dietaryTags: [], servings: null, notes: "" }] };
-    mount(plain);
-    const table = await screen.findByRole("table", { name: "Menu" });
-    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Dish"]);
+  it("puts the facts before the courses on a phone", async () => {
+    const media = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({
+      matches: query.includes("max-width"), media: query, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined,
+      addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false,
+    }));
+    try {
+      mount(menu(notes));
+      await screen.findByRole("region", { name: "Dinner" });
+      const order = ["Guest Restrictions", "Event Facts", "Dinner", "Non-Alcoholic Drinks", "Notes"];
+      const places = order.map((name) => screen.getByText((_, element) => element?.getAttribute("aria-label") === name || element?.getAttribute("aria-labelledby") === `kitchen-${name.toLowerCase()}-title`));
+      for (const [index, place] of places.slice(1).entries())
+        expect(places[index].compareDocumentPosition(place) & Node.DOCUMENT_POSITION_FOLLOWING, order[index + 1]).toBeTruthy();
+    } finally {
+      media.mockRestore();
+    }
   });
 
-  it("the printout leaves the empty columns out too", async () => {
-    mount({ ...menu(notes), dishes: [{ ...menu(notes).dishes[0], display: "" as const, allergens: ["Milk"], dietaryTags: [], servings: null, notes: "" }] },
-      `/print/kitchen/events/${eventId}`);
-    const printed = await screen.findByRole("table", { name: "Menu" });
-    expect(within(printed).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Dish", "Contains / Suits"]);
-  });
-
-  // The BEO's notes on the kitchen sheet, on the page and in print.
+  // The BEO's notes on the Kitchen BEO, on the page and in print.
   const withNotes = (): KitchenEventMenu => {
     const base = menu(notes);
     const dish = base.dishes[0];
     return {
       ...base,
       dishes: [
-        { ...dish, id: "62100000-0000-4000-8000-000000000021", name: "Synthetic crostini", category: "Starters", recipeId: "62100000-0000-4000-8000-000000000022", beoNote: "Two per guest" },
+        { ...dish, id: "62100000-0000-4000-8000-000000000021", name: "Synthetic crostini", course: "Cocktail Hour", category: "Starters", recipeId: "62100000-0000-4000-8000-000000000022", beoNote: "Two per guest" },
         { ...dish, beoNote: "Plate the jus last\nWarm plates" },
         { ...dish, id: "62100000-0000-4000-8000-000000000023", name: "Synthetic tart", category: "Desserts", recipeId: "62100000-0000-4000-8000-000000000024" },
       ],
-      drinks: [{ name: "Synthetic lemonade", amount: "24 each", beoNote: "Mint sprig" }],
+      drinks: [{ key: "sodas:bar:lemonade", name: "Synthetic lemonade", amount: "24 each", beoNote: "Mint sprig" }],
       kitchenNotes: [
         { group: "Appetizers", note: "Fire at 6", recipeIds: ["62100000-0000-4000-8000-000000000022"] },
         { group: "Late night", note: "Ask the captain", recipeIds: [] },
@@ -157,75 +180,55 @@ describe("the kitchen menu page", () => {
     };
   };
   for (const path of [`/kitchen/events/${eventId}`, `/print/kitchen/events/${eventId}`]) {
-    it(`shows each dish's and drink's note in italics and each group's kitchen note under its group (${path.split("/")[1]})`, async () => {
+    const where = path.split("/")[1];
+    it(`shows each dish's and drink's note in italics and each group's kitchen note under its group (${where})`, async () => {
       mount(withNotes(), path);
-      const table = await screen.findByRole("table", { name: "Menu" });
-      const rows = within(table).getAllByRole("row").slice(1);
-      expect(rows.map((one) => one.textContent)).toEqual([
-        expect.stringContaining("Synthetic crostini"),
-        expect.stringContaining("Kitchen note for Appetizers: Fire at 6"),
-        expect.stringContaining("Synthetic short rib"),
-        expect.stringContaining("Synthetic tart"),
-      ]);
-      expect(rows[0].querySelector("em")?.textContent).toBe("Two per guest");
-      expect(rows[2].querySelector("em")?.textContent).toBe("Plate the jus last\nWarm plates");
-      expect(rows[3].querySelector("em")).toBeNull();
-      // A group with no dish on the sheet keeps its note under the table.
-      expect(screen.getByRole("list", { name: "Kitchen Notes" }).textContent).toBe("Kitchen note for Late night: Ask the captain");
-      expect(screen.getByRole("table", { name: "Drinks (Non-Alcoholic)" }).querySelector("em")?.textContent).toBe("Mint sprig");
+      const cocktail = await screen.findByRole("region", { name: "Cocktail Hour" });
+      expect(cocktail.querySelector("em")?.textContent).toBe("Two per guest");
+      expect(cocktail.querySelector(".kitchen-group-note")?.textContent).toBe("Kitchen note for Appetizers: Fire at 6");
+      const [rib, tart] = [...screen.getByRole("region", { name: "Dinner" }).querySelectorAll("[data-kitchen-line]")];
+      expect(rib.querySelector("em")?.textContent).toBe("Plate the jus last\nWarm plates");
+      expect(tart.querySelector("em")).toBeNull();
+      // A group with no dish here keeps its note after the courses.
+      expect(screen.getByText("Ask the captain").closest(".kitchen-group-note")?.textContent).toBe("Kitchen note for Late night: Ask the captain");
+      expect(document.querySelector(".kitchen-drink em")?.textContent).toBe("Mint sprig");
     });
-  }
 
-  for (const path of [`/kitchen/events/${eventId}`, `/print/kitchen/events/${eventId}`]) {
-    it(`leaves out a Menu and drinks with nothing in them, heading and all (${path.split("/")[1]})`, async () => {
+    it(`leaves out courses and drinks with nothing in them (${where})`, async () => {
       mount({ ...menu(notes), dishes: [], drinks: [] }, path);
-      await screen.findByRole("region", { name: "Event Notes" });
-      expect(screen.queryByRole("heading", { name: "Menu" })).toBeNull();
-      expect(screen.queryByRole("heading", { name: "Drinks (Non-Alcoholic)" })).toBeNull();
-      for (const name of ["Menu", "Drinks (Non-Alcoholic)"]) expect(screen.queryByRole("table", { name })).toBeNull();
+      await screen.findByRole("heading", { name: "Notes" });
+      expect(document.querySelector("[data-kitchen-line]")).toBeNull();
+      for (const name of ["Menu", "Dinner", "Non-Alcoholic Drinks"]) expect(screen.queryByRole("heading", { name })).toBeNull();
     });
 
-    it(`keeps the Menu for a kitchen note with no dish (${path.split("/")[1]})`, async () => {
+    it(`keeps a kitchen note with no dish (${where})`, async () => {
       mount({ ...menu(notes), dishes: [], drinks: [], kitchenNotes: [{ group: "", note: "Nut-free kitchen", recipeIds: [] }] }, path);
-      expect(await screen.findByRole("heading", { name: "Menu" })).toBeTruthy();
-      expect(screen.getByRole("list", { name: "Kitchen Notes" }).textContent).toContain("Nut-free kitchen");
+      expect((await screen.findByText("Nut-free kitchen")).closest("p")?.textContent).toBe("Kitchen note: Nut-free kitchen");
+    });
+
+    it(`has no quantity column when no dish has a quantity (${where})`, async () => {
+      mount({ ...menu(notes), dishes: [{ ...menu(notes).dishes[0], servings: null }] }, path);
+      await screen.findByText("Synthetic short rib");
+      expect(document.querySelector(".kitchen-line__quantity")?.textContent).toBe("");
+      expect(screen.queryByText("TBD")).toBeNull();
     });
   }
-
-  it("no notes, no italics and no kitchen notes", async () => {
-    mount(menu(notes));
-    const table = await screen.findByRole("table", { name: "Menu" });
-    expect(table.querySelector("em")).toBeNull();
-    expect(screen.queryByRole("list", { name: "Kitchen Notes" })).toBeNull();
-  });
-
-  it("the printout opens with the restrictions, repeats them on one line and ends with the whole notes, with no links", async () => {
-    mount(menu(notes), `/print/kitchen/events/${eventId}`);
-    const block = await screen.findByRole("region", { name: "Guest Restrictions" });
-    const printed = block.closest(".kitchen-event-document") as HTMLElement;
-    expect(printed.firstElementChild).toBe(block);
-    expect(printed.querySelectorAll("a, button")).toHaveLength(0);
-    // Every tag, the guests' and the dishes', has its picture and its word.
-    for (const tag of printed.querySelectorAll(".guest-tag")) expect([tag.querySelector("svg") !== null, Boolean(tag.textContent)]).toEqual([true, true]);
-    // The line sits in the header group, which repeats on each page.
-    expect(document.querySelector("thead [data-running-line]")?.textContent).toBe("Allergies: Peanuts, Shellfish · Dietary: Vegan");
-    expect(printed.lastElementChild).toBe(screen.getByRole("region", { name: "Event Notes" }));
-    expect(printed.querySelector(".kitchen-event-notes__text--folded")).toBeNull();
-  });
 });
 
 describe("the kitchen's drinks", () => {
   const row = (itemName: string, quantity: number, unit = "each", shortfall = 0) => ({ itemName, quantity, unit, shortfall });
   it("keeps the non-alcoholic packages' drinks only", () => {
     expect(kitchenDrinks([
-      { type: "non_alcoholic", rows: [row("Synthetic cola", 20, "each", 4), row("Synthetic tonic", 0), row("Synthetic ginger ale", 0, "each", 6)], menuItems: [{ name: "Synthetic lemonade" }], customDrinks: ["House iced tea"] },
+      { type: "non_alcoholic", packageId: "p1", rows: [row("Synthetic cola", 20, "each", 4), row("Synthetic tonic", 0), row("Synthetic ginger ale", 0, "each", 6)], menuItems: [{ name: "Synthetic lemonade" }], customDrinks: ["House iced tea", "House iced tea"] },
       { type: "alcoholic", rows: [row("Synthetic vodka", 4, "each")], menuItems: [{ name: "Synthetic sangria" }], customDrinks: ["Signature cocktail"] },
     ])).toEqual([
       // Out of stock or short, the drink is still served: its whole amount shows.
-      { name: "Synthetic cola", amount: "24 each", beoNote: "" },
-      { name: "Synthetic ginger ale", amount: "6 each", beoNote: "" },
-      { name: "Synthetic lemonade", amount: "", beoNote: "" },
-      { name: "House iced tea", amount: "", beoNote: "" },
+      { key: "p1:bar:Synthetic cola", name: "Synthetic cola", amount: "24 each", beoNote: "" },
+      { key: "p1:bar:Synthetic ginger ale", name: "Synthetic ginger ale", amount: "6 each", beoNote: "" },
+      { key: "p1:menu:Synthetic lemonade", name: "Synthetic lemonade", amount: "", beoNote: "" },
+      { key: "p1:custom:House iced tea", name: "House iced tea", amount: "", beoNote: "" },
+      // The same drink twice keeps two keys.
+      { key: "p1:custom:House iced tea#2", name: "House iced tea", amount: "", beoNote: "" },
     ]);
   });
   it("gives each drink its note, a backup in use none", () => {

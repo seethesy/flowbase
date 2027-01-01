@@ -530,6 +530,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `src/features/kitchen/`
   - `src/features/kitchen/dish-photos.tsx`
   - `src/features/kitchen/dish-summary.tsx`
+  - `src/features/kitchen/kitchen-beo-parts.tsx`
   - `src/features/kitchen/kitchen-event-menu.tsx`
   - `src/features/kitchen/kitchen-overview.tsx`
   - `src/features/kitchen/kitchen-screen.tsx`
@@ -1396,6 +1397,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/event-cards.ts`
   - `shared/file-history.ts`
   - `shared/image-size.ts`
+  - `shared/kitchen-beo.ts`
   - `shared/lead-journey.ts`
   - `shared/list-pages.ts`
   - `shared/nav-icon-names.ts`

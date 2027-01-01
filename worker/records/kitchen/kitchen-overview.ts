@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, isNull, lt, max } from "drizzle-orm";
+import { and, asc, count, eq, gte, ilike, inArray, isNull, lt, max, notIlike } from "drizzle-orm";
 import { roleKeysBasedOn, type Actor } from "../../../shared/access";
 import { calendarEventStatuses } from "../../../shared/calendar";
 import type { KitchenDisplay } from "../../../shared/kitchen-menu";
@@ -21,7 +21,7 @@ import { structuredDocumentSchema, type StructuredDocument } from "../../../shar
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { beos, events, kitchenMenuLineAssignees, kitchenMenuLines, kitchenMenus, recipes, users, venues } from "../../db/schema";
+import { beos, events, eventShifts, eventStaffSlots, kitchenMenuLineAssignees, kitchenMenuLines, kitchenMenus, recipes, users, venues } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { salespeopleOf, type SalespersonRef } from "../sales/salespeople";
 
@@ -178,21 +178,38 @@ async function sheetNotes(db: DbLike, eventId: string, recipeIds: string[]): Pro
   };
 }
 
-// The kitchen menu page of one event: its glance facts, the guests'
-// allergies and dietary restrictions, its dishes and its non-alcoholic drinks.
-// Anyone who may open the event reads it.
+// Who cooks at the event: the people on its Chef positions ("Chef on site"), not
+// a sous chef, by name.
+async function chefsOf(db: DbLike, eventId: string): Promise<string | null> {
+  const slots = await db
+    .select({ typed: eventStaffSlots.personName, name: users.name, email: users.email })
+    .from(eventStaffSlots)
+    .innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
+    .leftJoin(users, eq(users.id, eventStaffSlots.assigneeId))
+    .where(and(
+      eq(eventShifts.eventId, eventId), isNull(eventShifts.archivedAt), isNull(eventStaffSlots.archivedAt),
+      ilike(eventStaffSlots.position, "%chef%"), notIlike(eventStaffSlots.position, "%sous%"),
+    ))
+    .orderBy(asc(eventShifts.startsAt), asc(eventStaffSlots.sortOrder), asc(eventStaffSlots.createdAt));
+  return [...new Set(slots.map((slot) => slot.name || slot.email || slot.typed.trim()).filter(Boolean))].join(", ") || null;
+}
+
+// The Kitchen BEO of one event: its facts, the guests' allergies and dietary
+// restrictions, its dishes, its non-alcoholic drinks and its notes. Anyone who
+// may open the event reads it.
 export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: string): Promise<KitchenEventMenu> {
   const event = await findVisibleEvent(db, actor, eventId);
-  const [[menu], [venue], salespeople, eventNotes, removed, notesSummary, restrictions] = await Promise.all([
+  const [[menu], [venue], salespeople, eventNotes, removed, notesSummary, restrictions, [lead], chef] = await Promise.all([
     db.select().from(kitchenMenus).where(and(eq(kitchenMenus.eventId, eventId), isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food"))),
-    event.venueId ? db.select({ name: venues.name }).from(venues).where(eq(venues.id, event.venueId)) : Promise.resolve([]),
+    event.venueId ? db.select({ name: venues.name, address: venues.address }).from(venues).where(eq(venues.id, event.venueId)) : Promise.resolve([]),
     salespeopleOf(db, [eventId]),
     eventNotesText(db, [eventId]),
     removedTabsOf(db, eventId),
     eventNotesSummary(db, eventId),
     guestRestrictionsOf(db, event),
+    event.productionLeadId ? db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, event.productionLeadId)) : Promise.resolve([]),
+    chefsOf(db, eventId),
   ]);
-  const salesperson = { name: salesManagerText(salespeople.get(eventId)) };
   const lines = menu
     ? await db
         .select({ line: kitchenMenuLines, recipe: recipes })
@@ -210,10 +227,15 @@ export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: str
     eventId,
     title: event.title,
     date: utcToBusinessTime(event.startsAt).date,
-    venue: (venue as { name: string } | undefined)?.name ?? null,
-    foodReadyTime: utcToBusinessTime(menu?.leavesKitchenAt ?? event.startsAt).time,
+    venue: venue?.name ?? null,
+    address: event.address.trim() || venue?.address.trim() || "",
+    foodReadyTime: menu?.leavesKitchenAt ? utcToBusinessTime(menu.leavesKitchenAt).time : null,
+    startTime: utcToBusinessTime(event.startsAt).time,
+    endTime: event.endsAt ? utcToBusinessTime(event.endsAt).time : null,
     servings: event.servingsCount ?? event.guestCount ?? null,
-    salesManager: salesperson.name,
+    captain: lead?.name || lead?.email || null,
+    chef,
+    salesManager: salesManagerText(salespeople.get(eventId)),
     restrictions,
     eventNotes: eventNotes.get(eventId) ?? null,
     notesSummary,
@@ -221,6 +243,7 @@ export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: str
       id: line.id,
       recipeId: recipe.id,
       name: recipe.name,
+      course: line.course,
       category: recipe.category,
       display: line.display as KitchenDisplay,
       allergens: recipe.allergens,

@@ -1,73 +1,68 @@
-/* The kitchen menu page of one event. */
-.kitchen-event-line { display: block; color: var(--muted); }
-.kitchen-event-section h2 { margin: 0 0 8px; font-size: 15px; }
-.kitchen-event-table {
-  width: 100%;
-  border-collapse: collapse;
+/* An event's Kitchen BEO. */
+.kitchen-event-place { display: block; color: var(--muted); overflow-wrap: anywhere; }
+
+/* The courses, a card each. */
+.kitchen-courses { display: grid; gap: var(--page-gap, 12px); }
+.kitchen-courses > .panel { margin-bottom: 0; }
+.kitchen-course > .section-heading { margin-bottom: 0; }
+.kitchen-course__facts { display: inline-flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); font-size: 14px; }
+.kitchen-course__facts > span { color: var(--muted); }
+
+/* A dish: its quantity at the left, its name and notes, its tags at the right. */
+.kitchen-lines { margin: 0; padding: 0; list-style: none; }
+.kitchen-line {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) minmax(0, 200px);
+  gap: var(--space-2) var(--space-4);
+  align-items: start;
+  padding: var(--space-3) 0;
 }
-.kitchen-event-table th,
-.kitchen-event-table td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  vertical-align: top;
-}
-.kitchen-event-category {
-  display: block;
-  color: var(--muted);
-}
-.kitchen-event-dish-note { display: block; white-space: pre-wrap; }
-.kitchen-event-dish-tags { display: grid; gap: 4px; }
-.kitchen-event-table .kitchen-event-number { text-align: right; }
-.kitchen-event-cell-label { display: none; }
-/* The event's notes, formatted as written, folded to about four lines. */
-.kitchen-event-notes__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  margin-bottom: var(--space-2);
-}
-.kitchen-event-notes__head h2 { margin: 0; }
-.kitchen-event-notes__head > .btn { margin-left: auto; }
-.kitchen-event-notes__text--folded { max-height: 6em; overflow: hidden; }
-.kitchen-event-notes__text .rich-text > :first-child { margin-top: 0; }
-.kitchen-event-notes__text .rich-text > :last-child { margin-bottom: 0; }
-/* On a phone each dish is a block: its name, then one line per column. */
-@media screen and (max-width: 599px) {
-  .kitchen-event-table[aria-label="Menu"],
-  .kitchen-event-table[aria-label="Menu"] tbody,
-  .kitchen-event-table[aria-label="Menu"] tr,
-  .kitchen-event-table[aria-label="Menu"] td { display: block; }
-  .kitchen-event-table[aria-label="Menu"] thead { display: none; }
-  .kitchen-event-table[aria-label="Menu"] tr { padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
-  .kitchen-event-table[aria-label="Menu"] td { padding: 3px 0; border-bottom: 0; text-align: left; }
-  .kitchen-event-group-note td { padding: 6px 8px; }
-  .kitchen-event-cell-label { display: inline-block; min-width: 110px; color: var(--muted); }
-  .kitchen-event-dish-tags { margin-top: 4px; }
-}
-.kitchen-event-document h2 { margin: 16px 0 6px; font-size: 13pt; }
-.kitchen-event-document .kitchen-event-notes { margin-top: 16px; }
-/* Print from the page: only the printout, drawn beside the app on <body>
-   (print-document.css). */
-@media print {
-  @page { size: letter portrait; margin: 0.5in; }
-  .kitchen-event-document .kitchen-event-table tr { break-inside: avoid; }
-  .kitchen-event-document .kitchen-event-table thead { display: table-header-group; }
-  .kitchen-event-document a::after { content: none !important; }
-}
-/* The BEO's notes: a dish's or drink's in italics under its name, a
-   menu group's kitchen note in a row of its own after the group's last dish. */
-.kitchen-event-beo-note {
-  display: block;
-  font-style: italic;
+.kitchen-line + .kitchen-line { border-top: var(--hairline); }
+.kitchen-line__quantity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-1); min-width: 0; }
+.kitchen-line__quantity > strong { font-size: 21px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.kitchen-line__quantity > small { color: var(--muted); font-size: 14px; }
+.kitchen-line__dish { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.kitchen-line__facts { color: var(--muted); }
+.kitchen-line__note { margin: 0; font-size: 14px; white-space: pre-wrap; }
+.kitchen-line__tags { padding-top: 2px; }
+.kitchen-lines--uncounted > .kitchen-line { grid-template-columns: minmax(0, 1fr) minmax(0, 200px); }
+.kitchen-lines--uncounted > .kitchen-line > .kitchen-line__quantity { display: none; }
+.kitchen-group-note {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 6px;
+  background: var(--surface-muted);
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-.kitchen-event-beo-note--inline { display: inline; }
-.kitchen-event-group-note td { background: var(--surface-muted); }
-.kitchen-event-group-notes {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
+
+/* The event's facts: when the food must be ready first, in the largest type. */
+.kitchen-facts dl { display: grid; gap: var(--space-3); margin: 0; }
+.kitchen-facts dl > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); }
+.kitchen-facts dt { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; }
+.kitchen-facts dd { min-width: 0; margin: 0 0 0 auto; font-size: 14px; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.kitchen-facts dl > .kitchen-facts__ready { padding-bottom: var(--space-3); border-bottom: 1px solid var(--title-rule); }
+.kitchen-facts__ready > dd { font-size: 24px; line-height: 1.2; }
+
+.kitchen-drinks { margin: 0; padding: 0; list-style: none; }
+.kitchen-drink { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; font-size: 14px; }
+.kitchen-drink + .kitchen-drink { border-top: var(--hairline); }
+.kitchen-drink > div { min-width: 0; overflow-wrap: anywhere; }
+.kitchen-drink > strong { flex: none; max-width: 50%; text-align: right; overflow-wrap: anywhere; }
+
+/* The event's notes, formatted as written, folded to their first lines. */
+.kitchen-notes__text { font-size: 14px; overflow-wrap: anywhere; }
+.kitchen-notes__text--folded { max-height: 12em; overflow: hidden; }
+.kitchen-notes__text .rich-text > :first-child { margin-top: 0; }
+.kitchen-notes__text .rich-text > :last-child { margin-bottom: 0; }
+.kitchen-notes__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
+
+/* On a phone the tags go under the dish's name, and its quantity stays beside it. */
+@media screen and (max-width: 640px) {
+  .kitchen-line { grid-template-columns: 92px minmax(0, 1fr); column-gap: var(--space-3); }
+  .kitchen-line > .kitchen-line__tags { grid-column: 2; }
+  .kitchen-lines--uncounted > .kitchen-line { grid-template-columns: minmax(0, 1fr); }
+  .kitchen-lines--uncounted > .kitchen-line > .kitchen-line__tags { grid-column: 1; }
 }
-.kitchen-event-group-notes li + li { margin-top: 4px; }
+.kitchen-event-document section { break-inside: auto; }
+.kitchen-event-document :is(.kitchen-line, .kitchen-drink) { break-inside: avoid; }
