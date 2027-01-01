@@ -332,6 +332,16 @@ export const clientScope = (actor: Actor): Scope =>
 // Admin, Technical and Sales Manager see all leads; salespeople see their own.
 export const leadScope = (actor: Actor): Scope =>
   hooks.get()?.scope(actor, "lead") ?? recordScopes[actor.role].lead;
+// Whether someone reads leads at all, and so may open the ones in their scope.
+export const readsLeads = (actor: Actor): boolean =>
+  can(actor, "leads.read") && leadScope(actor) !== "none";
+// Whose leads Marketing › Influencers › Social Leads lists for someone: for a
+// person who reads leads the ones they may read, all or their own; for anyone
+// else all of them with marketing.write, and none without it.
+export const socialLeadScope = (actor: Actor): "all" | "own" | "none" => {
+  if (readsLeads(actor)) return leadScope(actor) === "all" ? "all" : "own";
+  return can(actor, "marketing.write") ? "all" : "none";
+};
 export const eventScope = (actor: Actor): Scope =>
   hooks.get()?.scope(actor, "event") ?? recordScopes[actor.role].event;
 // How much of Analytics someone reads: "all" is every tab and record, "own" only

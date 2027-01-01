@@ -1,13 +1,14 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { queryClient } from "../../src/app/queryClient";
 import { resetRefetchCauses } from "../../src/app/refetch-causes";
 import { MarketingEventsTable } from "../../src/features/home/marketing-events";
 import { MarketingInfluencers } from "../../src/features/home/influencers";
 import { MarketingOrdersTable } from "../../src/features/home/marketing-orders";
+import type { Role } from "../../shared/access";
 import { LIST_PAGE } from "../../shared/list-pages";
 import type { SocialLead } from "../../shared/influencers";
 import type { Lead } from "../../shared/leads";
@@ -39,8 +40,13 @@ const event = (n: number, extra: Partial<MarketingEventRow> = {}): MarketingEven
 });
 const coming = (n: number, extra: Partial<MarketingEventRow> = {}) => event(1000 + n, { title: `Coming ${number(n)}`, date: "2027-02-01", ...extra });
 
-const show = (page: React.ReactNode) =>
-  render(<TestAuth><QueryClientProvider client={queryClient}><MemoryRouter>{page}</MemoryRouter></QueryClientProvider></TestAuth>);
+// Where the page's own links and rows lead.
+function Address() {
+  const { pathname } = useLocation();
+  return <output aria-label="Address">{pathname}</output>;
+}
+const show = (page: React.ReactNode, role?: Role) =>
+  render(<TestAuth role={role}><QueryClientProvider client={queryClient}><MemoryRouter>{page}<Address /></MemoryRouter></QueryClientProvider></TestAuth>);
 const pager = () => document.querySelector(".pagination")?.textContent ?? "";
 // The table's rows on screen, without its headings.
 const rows = () => screen.getAllByRole("row").slice(1);
@@ -62,9 +68,9 @@ const pages = {
   },
   "Social Leads": {
     first: "Lead 001",
-    async open(list: ReturnType<typeof portionsOf<unknown>>) {
+    async open(list: ReturnType<typeof portionsOf<unknown>>, role?: Role) {
       serve({ "GET /api/marketing/social-leads": list.answer, "GET /api/influencers": () => Response.json([]), "GET /api/marketing/designs/counts": () => Response.json({ total: 0, tabs: {} }) });
-      show(<MarketingInfluencers />);
+      show(<MarketingInfluencers />, role);
       fireEvent.click(await screen.findByRole("radio", { name: "Social Leads" }));
     },
     rows: (count: number) => every(count, (n) => lead(n)),
@@ -158,6 +164,34 @@ it("finds the oldest social lead by its handle once every portion is in", async 
   await release();
   expect(await screen.findByText("Oldest lead")).toBeInTheDocument();
   expect(pager()).toContain("1–1 of 1 ");
+});
+
+it("opens a social lead from its row for a person who reads leads, and only shows it to Marketing", async () => {
+  const list = portionsOf<unknown>([lead(1)], PORTION);
+  const address = () => screen.getByRole("status", { name: "Address" });
+  await pages["Social Leads"].open(list, "marketing");
+  const shown = (await screen.findByText("Lead 001")).closest("tr")!;
+  expect(shown).toHaveTextContent("@synthetic.001");
+  expect(shown).not.toHaveClass("table-row-openable");
+  fireEvent.click(screen.getByText("Lead 001"));
+  expect(within(shown).queryByRole("link")).toBeNull();
+  expect(address()).toHaveTextContent("/");
+  expect(address()).not.toHaveTextContent("lead");
+
+  cleanup();
+  await pages["Social Leads"].open(list, "sales_manager");
+  fireEvent.click(await screen.findByText("Lead 001"));
+  expect(address()).toHaveTextContent(`/leads/${lead(1).id}`);
+});
+
+it("leaves the Social Leads switch out for a person who gets no social leads, and never asks for them", async () => {
+  const asked = vi.fn(() => failure(403, "You don't have access."));
+  serve({ "GET /api/marketing/social-leads": asked, "GET /api/influencers": () => Response.json([]), "GET /api/marketing/designs/counts": () => Response.json({ total: 0, tabs: {} }) });
+  show(<MarketingInfluencers />, "staff");
+  expect(await screen.findByText("No influencers yet.")).toBeInTheDocument();
+  expect(screen.queryByRole("radio", { name: "Social Leads" })).toBeNull();
+  expect(screen.queryByRole("radio", { name: "Influencers" })).toBeNull();
+  expect(asked).not.toHaveBeenCalled();
 });
 
 it("lists the coming events before the past ones, and adds later portions at the end without moving a row", async () => {

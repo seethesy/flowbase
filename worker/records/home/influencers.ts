@@ -27,7 +27,7 @@ import {
   type UnpostedTags,
 } from "../../../shared/influencers";
 import { influencerChannelInputSchema } from "../../../shared/influencers";
-import { can } from "../../../shared/policy";
+import { can, socialLeadScope } from "../../../shared/policy";
 import { addLocalDays, businessTimeToUtc, businessToday } from "../../../shared/time";
 import { canSeeField, canSeePayments } from "../../../shared/visibility";
 import { writeAudit } from "../../audit/log";
@@ -36,13 +36,14 @@ import { eventInfluencers, events, influencerActivity, influencerChannels, influ
 import { ApiError, forbidden, notFound } from "../../hono";
 import { keyset, stopAt, type Limited, type Page, type PageRequest } from "../core/paging";
 import { findVisibleEvent, visibleEvents } from "../events/events";
-import { visibleLeads } from "../leads/leads";
+import { ownLeads } from "../leads/leads";
 import { recordNotesText, writeFirstNoteText } from "../notes/record-notes";
 
 // Influencers: the list, the page, Add and edit, the favorite star;
 // their event tags and posts; the Social leads view;
-// what was done with them. marketing.read reads everything here;
-// marketing.write changes it (the routes check both). Email and phone follow
+// what was done with them. marketing.read reads everything here but the social
+// leads, which have their own rule (socialLeadScope); marketing.write changes it
+// (the routes check both). Email and phone follow
 // the contact-details rule; revenue follows who may see an event's financials.
 
 type InfluencerRow = typeof influencers.$inferSelect;
@@ -512,20 +513,20 @@ const socialLeadRows = (db: DbLike) =>
     .leftJoin(users, eq(users.id, leads.assignedSalespersonId));
 type SocialLeadRow = Awaited<ReturnType<typeof socialLeadRows>>[number];
 
-// Every live lead whose source is Instagram, Facebook, TikTok or
-// LinkedIn, for Marketing › Influencers › Social leads (marketing.read). A
-// viewer with lead access sees only the leads that access allows; Marketing,
-// whose Leads level is none, sees every social lead's row (the view is theirs);
-// phone and email follow the contact-details rule either way. One page at a time,
-// the newest lead first.
+// The live leads whose source is Instagram, Facebook, TikTok or LinkedIn, for
+// Marketing › Influencers › Social Leads. socialLeadScope says whose: a person
+// who reads leads gets the ones they may read, anyone else with marketing.write
+// all of them, and nobody else any (403). Phone and email follow the
+// contact-details rule. One page at a time, the newest lead first.
 export async function listSocialLeads(db: DbLike, actor: Actor, request: PageRequest = {}): Promise<Page<SocialLead>> {
-  const scoped = can(actor, "leads.read") ? visibleLeads(actor) : undefined;
+  const scope = socialLeadScope(actor);
+  if (scope === "none") throw forbidden();
   const list = keyset<SocialLeadRow>([
     { column: leads.receivedAt, type: "timestamp", desc: true, of: (row) => row.createdAt },
     { column: leads.id, type: "uuid", desc: true, of: (row) => row.id },
   ], request, LIST_PAGE.socialLeads);
   const rows = await socialLeadRows(db)
-    .where(and(isNull(leads.archivedAt), inArray(leads.source, [...socialLeadSources]), scoped, list.where))
+    .where(and(isNull(leads.archivedAt), inArray(leads.source, [...socialLeadSources]), scope === "own" ? ownLeads(actor.userId) : undefined, list.where))
     .orderBy(...list.orderBy)
     .limit(list.limit);
   return list.page(rows, async (kept) => {

@@ -48,9 +48,9 @@ export function marketingRoutes(options: { withDb?: RunWithDb; resolveActor?: Re
     return c.json(await record(c, (db, actor) => saveSocialLinks(db, actor, input)));
   });
 
-  // Social leads: leads whose source is a social channel, shown on
-  // the Influencers tab. Marketing roles see them all; lead-scoped roles see
-  // the leads they may see anyway. One page at a time.
+  // Social leads: leads whose source is a social channel, shown on the
+  // Influencers tab, to the people socialLeadScope gives them to (403 for anyone
+  // else). One page at a time.
   routes.get("/social-leads", requirePermission("marketing.read"), async (c) =>
     sendPage(c, await record(c, (db, actor) => listSocialLeads(db, actor, pageRequest(c)))));
 

@@ -11,6 +11,7 @@ import type { EventInfluencer, Influencer, InfluencerActivity, InfluencerEvent, 
 import { fillText, type EmailFill, type EmailTemplate } from "../../../shared/email-templates";
 import type { EventCardState } from "../../../shared/event-cards";
 import { LIST_PAGE } from "../../../shared/list-pages";
+import { defaultMatrix, setPolicyMatrix, type AreaKey, type Level } from "../../../shared/role-permissions";
 import { everyPage } from "../every-page";
 
 // Influencers, their event tags and posts, the Social
@@ -45,6 +46,7 @@ const ids = {
   partTimer: "c7820000-0000-4000-8000-000000000003",
   seller: "c7820000-0000-4000-8000-000000000004",
   otherSeller: "c7820000-0000-4000-8000-000000000005",
+  manager: "c7820000-0000-4000-8000-000000000006",
 };
 const admin = as(ids.admin, "admin");
 const marketer = as(ids.marketer, "marketing");
@@ -52,6 +54,7 @@ const marketer = as(ids.marketer, "marketing");
 // no financials and no marketing.write.
 const partTimer = as(ids.partTimer, "part_time_staff");
 const seller = as(ids.seller, "salesperson");
+const manager = as(ids.manager, "sales_manager");
 
 const sunny = {
   name: "Sunny Eats",
@@ -75,16 +78,23 @@ beforeAll(async () => {
     { id: ids.partTimer, authId: "a7820000-0000-4000-8000-000000000003", email: "parttime.influencers@example.com", name: "Synthetic Part-timer", role: "part_time_staff", mobile: "" },
     { id: ids.seller, authId: "a7820000-0000-4000-8000-000000000004", email: "seller.influencers@example.com", name: "Synthetic Seller", role: "salesperson", mobile: "" },
     { id: ids.otherSeller, authId: "a7820000-0000-4000-8000-000000000005", email: "other.influencers@example.com", name: "Other Seller", role: "salesperson", mobile: "" },
+    { id: ids.manager, authId: "a7820000-0000-4000-8000-000000000006", email: "manager.influencers@example.com", name: "Synthetic Manager", role: "sales_manager", mobile: "" },
   ]).onConflictDoNothing();
 });
 beforeEach(async () => {
+  setPolicyMatrix(null);
   await db.execute(sql`truncate table ${sql.raw(tables)} cascade`);
 });
 afterAll(async () => {
+  setPolicyMatrix(null);
   await db.execute(sql`truncate table ${sql.raw(tables)} cascade`);
   await db.execute(sql`delete from users where id in (${sql.join(Object.values(ids).map((id) => sql`${id}`), sql`, `)})`);
   await client.end();
 });
+
+// One role's levels on Roles & Access, the rest as seeded, until the next test.
+const setLevels = (role: Role, levels: Partial<Record<AreaKey, Level>>) =>
+  setPolicyMatrix({ ...defaultMatrix, [role]: { ...defaultMatrix[role], ...levels } });
 
 const newEvent = async (title: string, extra: Partial<typeof schema.events.$inferInsert> = {}) => {
   const [row] = await db.insert(schema.events).values({ title, startsAt: new Date("2026-12-20T23:00:00Z"), ...extra }).returning();
@@ -222,10 +232,11 @@ describe("the event page's Influencers card", () => {
 });
 
 describe("social leads", () => {
-  it("lists leads from a social source with their handle, matches a saved influencer, and follows lead scope", async () => {
+  const newLead = (eventName: string, values: Partial<typeof schema.leads.$inferInsert>) =>
+    db.insert(schema.leads).values({ eventName, ...values });
+
+  it("lists leads from a social source with their handle and matches a saved influencer", async () => {
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
-    const newLead = (eventName: string, values: Partial<typeof schema.leads.$inferInsert>) =>
-      db.insert(schema.leads).values({ eventName, ...values });
     await newLead("Birthday dinner", { source: "Instagram", socialHandle: "@Sunny.Eats", name: "Synthetic Lead", email: "lead@example.com", phone: "202-555-0199", message: "Can you do 40 people?", status: "negotiation", assignedSalespersonId: ids.seller });
     await newLead("Office party", { source: "TikTok", socialHandle: "party.planner", name: "Other Lead", status: "closed", assignedSalespersonId: ids.otherSeller });
     await newLead("Phone lead", { source: "Phone", name: "Phone Lead", status: "negotiation" });
@@ -240,17 +251,53 @@ describe("social leads", () => {
     const dinner = all.find((lead) => lead.name === "Synthetic Lead")!;
     expect(dinner).toMatchObject({ platform: "instagram", url: "https://www.instagram.com/Sunny.Eats/", inquiry: "Can you do 40 people?", salesperson: { id: ids.seller, name: "Synthetic Seller" } });
     expect(dinner.influencer).toEqual({ id: influencer.id, name: "Sunny Eats" });
-    // Contact details follow contacts.read: Marketing has it, Part Time Staff doesn't.
-    expect(dinner.email).toBe("lead@example.com");
-    expect((await partTimer.send<SocialLead[]>("GET", "/api/marketing/social-leads")).find((lead) => lead.name === "Synthetic Lead")?.email).toBeNull();
-    expect((await admin.send<SocialLead[]>("GET", "/api/marketing/social-leads")).find((lead) => lead.name === "Synthetic Lead")?.email).toBe("lead@example.com");
-    // A salesperson sees only their own social leads.
-    expect((await seller.send<SocialLead[]>("GET", "/api/marketing/social-leads")).map((lead) => lead.name)).toEqual(["Synthetic Lead"]);
+    // Contact details follow contacts.read.
+    expect(dinner).toMatchObject({ email: "lead@example.com", phone: "202-555-0199" });
+    setLevels("marketing", { contacts: "none" });
+    expect((await marketer.send<SocialLead[]>("GET", "/api/marketing/social-leads")).find((lead) => lead.name === "Synthetic Lead")).toMatchObject({ email: null, phone: null });
+    setPolicyMatrix(null);
     // The lead keeps its handle through the lead routes too (still an ordinary lead).
     const lead = await admin.send<{ socialHandle: string; source: string }>("GET", `/api/leads/${dinner.id}`);
     expect(lead).toMatchObject({ source: "Instagram", socialHandle: "@Sunny.Eats" });
     const changed = await admin.send<{ socialHandle: string }>("PUT", `/api/leads/${dinner.id}`, { socialHandle: "@sunny.eats.nyc" });
     expect(changed.socialHandle).toBe("@sunny.eats.nyc");
+  });
+
+  // Names of the social leads someone gets, sorted.
+  const namesFor = async (who: ReturnType<typeof as>) => (await who.send<SocialLead[]>("GET", "/api/marketing/social-leads")).map((lead) => lead.name).sort();
+  const seedOwners = async () => {
+    await newLead("Birthday dinner", { source: "Instagram", name: "Seller's", status: "negotiation", assignedSalespersonId: ids.seller });
+    await newLead("Office party", { source: "TikTok", name: "Colleague's", status: "closed", assignedSalespersonId: ids.otherSeller });
+    await newLead("Picnic", { source: "LinkedIn", name: "Nobody's", status: "p_creation" });
+    await newLead("Phone lead", { source: "Phone", name: "Phone Lead", status: "negotiation" });
+  };
+  const everyone = ["Colleague's", "Nobody's", "Seller's"];
+
+  it("gives a person who reads leads the ones they may read, Marketing all of them and nobody else any", async () => {
+    await seedOwners();
+    for (const who of [admin, manager, marketer]) expect(await namesFor(who)).toEqual(everyone);
+    // Their own, and neither a colleague's nor one without a salesperson.
+    expect(await namesFor(seller)).toEqual(["Seller's"]);
+    for (const who of [partTimer, as(ids.partTimer, "staff"), as(ids.partTimer, "kitchen_lead")])
+      await who.send("GET", "/api/marketing/social-leads", undefined, 403);
+  });
+
+  it("follows the Leads and Marketing Photos levels of Roles & Access", async () => {
+    await seedOwners();
+    const list = "/api/marketing/social-leads";
+    // No leads, and no change to Marketing either.
+    setLevels("salesperson", { leads: "none", marketing_photos: "read" });
+    await seller.send("GET", list, undefined, 403);
+    setLevels("salesperson", { leads: "none", marketing_photos: "write" });
+    expect(await namesFor(seller)).toEqual(everyone);
+    setLevels("salesperson", { leads: "read" });
+    expect(await namesFor(seller)).toEqual(everyone);
+    // Leads at Own decides, whatever the level of Marketing Photos.
+    await newLead("Brunch", { source: "Facebook", name: "Marketer's", assignedSalespersonId: ids.marketer });
+    setLevels("marketing", { leads: "own" });
+    expect(await namesFor(marketer)).toEqual(["Marketer's"]);
+    setLevels("marketing", { leads: "none", marketing_photos: "read" });
+    await marketer.send("GET", list, undefined, 403);
   });
 
   it("answers every social lead once, the newest first, a full page at a time, to a salesperson only their own", async () => {
