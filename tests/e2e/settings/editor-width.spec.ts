@@ -13,7 +13,7 @@ import * as s from "../../../worker/db/schema";
 // window at least 1024px wide. Narrowing while editing keeps the edits and
 // shows a bar; other editing (a record's Edit, Notes) works at any width.
 
-const PATH = "/#/inventory/photos";
+const PATH = "/#/kitchen/photos";
 const words = (page: Page, text: string) => page.locator(".page-zoom").getByText(text, { exact: true });
 const editText = (page: Page) => page.getByRole("dialog", { name: "Edit Text" });
 const narrowBar = (page: Page) => editorBar(page).getByRole("alert").filter({ hasText: "Editing needs a wider window" });

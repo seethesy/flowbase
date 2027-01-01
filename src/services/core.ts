@@ -178,8 +178,9 @@ export async function requestOrNone<S extends z.ZodType>(
 
 // One page of a list: the rows, and the cursor for the next page when
 // the API says more rows exist.
-// `path`: the address it came from.
-export type Page<T> = { rows: T[]; next: string | null; path?: string };
+// `path`: the address it came from. `total`: how many rows the whole list has,
+// when the API counts them.
+export type Page<T> = { rows: T[]; next: string | null; path?: string; total?: number };
 export async function requestPage<S extends z.ZodType>(
   schema: S,
   path: string,
@@ -190,6 +191,7 @@ export async function requestPage<S extends z.ZodType>(
     rows: schema.array().parse(json),
     next: more ? response.headers.get("X-Next-Cursor") : null,
     path,
+    ...(response.headers.has("X-Total-Count") && { total: Number(response.headers.get("X-Total-Count")) }),
   };
 }
 // A list that stops at a fixed number of rows: the rows, and whether the API

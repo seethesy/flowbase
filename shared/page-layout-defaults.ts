@@ -98,9 +98,14 @@ export const pageDefaults: Record<string, PageDefault> = {
 // Settings opens with its General card, whose title starts hidden.
 export const generalCard = { id: "general", h: 8, titleHidden: true } satisfies CodeBlock;
 
+// The Photos card of Inventory and of Bar Inventory: one row while it is closed.
+export const photosBlock = { id: "photos", h: 6 } satisfies CodeBlock;
+
 // Cards that open a page: a layout saved before the page had one gets it in a
 // row of its own at the top, and keeps the rest as saved.
-export const leadingBlocks: Record<string, CodeBlock> = { "settings.notifications": generalCard };
+export const leadingBlocks: Record<string, CodeBlock> = {
+  "inventory.bar": photosBlock, "inventory.list": photosBlock, "settings.notifications": generalCard,
+};
 
 // A saved layout put back to the page's default: every built-in in its default
 // place, then each card or text an Admin added, in the order it was read, in a

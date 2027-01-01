@@ -43,8 +43,8 @@ import {
 // whole cell, so a row that grows stretches every card in it.
 // Record pages' grids span the full content width.
 
-const KEY = "inventory.photos";
-const PATH = "/#/inventory/photos";
+const KEY = "kitchen.photos";
+const PATH = "/#/kitchen/photos";
 // Row 1 is 25% of the reference screen (225 px) with columns 25/75; row 2 is
 // 70% (630 px) with one column.
 const twoRows = rowsDoc([row([2500, 7500], 2500), row([10000], 7000)], [builtin("filters", 0, 0), builtin("gallery", 0, 1)]);

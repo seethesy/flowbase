@@ -12,6 +12,7 @@ import { fieldRecordTypes } from "../../../shared/field-availability";
 import { backupRestoreResults, backupRunStatuses } from "../../../shared/backup-runs";
 import { usageEventKinds, usageRecordKinds } from "../../../shared/app-usage";
 import type { GuideStep } from "../../../shared/help-guides";
+import type { Mark } from "../../../shared/photo-markup";
 import { baseColumns, oneOf, timestamptz } from "../conventions";
 
 const attachmentStatuses = ["pending", "ready"] as const;
@@ -205,6 +206,13 @@ export const attachments = pgTable(
     oneOf("attachments_content_status_check", table.contentStatus, contentStatuses),
   ],
 ).enableRLS();
+// The drawing over a photo (shared/photo-markup.ts), a layer of its own beside the
+// file it is drawn on: a new version of the photo starts without one.
+export const photoMarkups = pgTable("photo_markups", {
+  ...baseColumns(),
+  attachmentId: uuid("attachment_id").notNull().unique().references(() => attachments.id, { onDelete: "cascade" }),
+  marks: jsonb("marks").$type<Mark[]>().notNull(),
+}).enableRLS();
 // Notifications: one row per recipient per domain event. source_key is
 // the event job's idempotency key, so a retried job never notifies anyone twice.
 // emailed_at is set once the email is accepted by the provider.

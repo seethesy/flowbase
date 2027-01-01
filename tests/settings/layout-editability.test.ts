@@ -147,7 +147,7 @@ describe("live-edit editability coverage", () => {
       "leads.dashboard/totals", "recipes.client-book/dishes",
       "proposals.library/files", "calendar.page/calendar", "production.overview/days",
       "kitchen.menus/menus", "inventory.order-lists/builder",
-      "inventory.count/lines", "inventory.photos/gallery", "kitchen.photos/gallery", "marketing.photos/gallery"])
+      "inventory.bar/photos", "inventory.count/lines", "inventory.list/photos", "kitchen.photos/gallery", "marketing.photos/gallery"])
       expect(partBlocks[key], key).toBeTruthy();
   });
 

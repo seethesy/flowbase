@@ -175,7 +175,7 @@ export const navigationGroups: NavGroup[] = [
     copyId: "inventory",
     name: "Inventory",
     tabs: [
-      // Inventory | Bar Inventory | Order | Vendors (and Photos).
+      // Inventory | Bar Inventory | Order | Vendors.
       { copyId: "inventory", name: "Inventory", to: "/inventory", visible: "inventory.read" },
       // Bar stock's tab keeps its address, /inventory/bar, and its key "bar"
       // (saved wording and who sees it) now it reads Bar Inventory.
@@ -184,8 +184,6 @@ export const navigationGroups: NavGroup[] = [
       // Replaces Purchasing and Low stock.
       { copyId: "order", name: "Order", to: "/inventory/order", also: ["/inventory/orders"], visible: "inventory.read" },
       { copyId: "vendors", name: "Vendors", to: "/vendors", visible: "vendors.read" },
-      // Inventory photos.
-      { copyId: "photos", name: "Photos", to: "/inventory/photos", visible: "inventory.read" },
     ],
   },
   {

@@ -294,3 +294,38 @@ it("puts Analytics before Company settings in a saved arrangement", async () => 
     (client) => client<{ layout: { groups: unknown[] } }[]>`select layout from ui_layout where page_key = 'app.navigation'`);
   expect(read![0].layout.groups).toEqual([groups[0], { id: "analytics", tabs: [] }, groups[1], groups[2]]);
 }, 30_000);
+
+// Inventory's photos became a card on its page. Each keeps the gallery it was
+// uploaded to, who added it, its date and its caption, and Bar Inventory starts empty.
+it("leaves every photo in Inventory's gallery as its Photos tab goes, and Bar Inventory's empty", async () => {
+  const uploader = "0fab0944-0000-4000-8000-000000000001";
+  const photos = (client: Sql) => client<Record<string, unknown>[]>`
+    select id, "group", caption, photo_date, created_by, created_at, updated_at, variants from attachments order by file_name`;
+  let before: Record<string, unknown>[] = [];
+  const { hidden, read } = await upgradeFrom("_inventory_photos_card", async (client) => {
+    await client`insert into users (id, email, name, role, mobile, status) values (${uploader}, 'photos@upgrade.example', 'Synthetic Person', 'staff', '2025550102', 'active')`;
+    await client.unsafe(`insert into attachments (record_type, record_id, "group", file_name, caption, photo_date, doc_type, status, created_by, created_at, variants) values
+      ('document', gen_random_uuid(), 'inventory', 'a.jpg', 'Back shelf', '2026-11-02', 'photo', 'ready', '${uploader}', '2026-11-03T15:00:00Z', ${json([{ name: "display", key: "synthetic/a.jpg", contentType: "image/jpeg", size: 10 }])}),
+      ('document', gen_random_uuid(), 'inventory', 'b.jpg', '', null, 'photo', 'ready', '${uploader}', '2026-11-04T15:00:00Z', ${json([])}),
+      ('document', gen_random_uuid(), 'kitchen', 'c.jpg', 'Walk-in', null, 'photo', 'ready', '${uploader}', '2026-11-05T15:00:00Z', ${json([])})`);
+    before = [...await photos(client)];
+    await client.unsafe(`insert into ui_layout (page_key, layout) values ('app.navigation', ${json({ version: 1, groups: [
+      { id: "inventory", tabs: [{ id: "inventory" }, { id: "photos", icon: "star" }, { id: "bar" }] },
+      { id: "kitchen", tabs: [{ id: "photos" }] },
+      { id: "pictures", custom: true, name: "Pictures", tabs: [{ id: "photos", from: "inventory" }] },
+    ] })}) on conflict (page_key) do update set layout = excluded.layout`);
+    await client`insert into role_nav_hidden (role, hidden) values ('staff', '["inventory.bar", "inventory.photos", "kitchen.photos"]'::jsonb)
+      on conflict (role) do update set hidden = excluded.hidden`;
+    await client.unsafe(`insert into dashboard_layouts (user_id, layout) values ('${uploader}', ${json({ columns: [["events", "inventory.photos/gallery"], ["kitchen.photos/gallery"]], hidden: [] })})`);
+  }, async (client) => ({
+    photos: [...await photos(client)],
+    nav: (await client<{ layout: unknown }[]>`select layout from ui_layout where page_key = 'app.navigation'`)[0].layout,
+    dashboard: (await client<{ layout: unknown }[]>`select layout from dashboard_layouts`)[0].layout,
+  }));
+  expect(read!.photos).toHaveLength(3);
+  expect(read!.photos).toEqual(before);
+  expect(read!.photos.map((photo) => photo.group)).toEqual(["inventory", "inventory", "kitchen"]);
+  expect(hidden.staff).toEqual(["inventory.bar", "kitchen.photos"]);
+  expect(read!.nav).toEqual({ version: 1, groups: [{ id: "inventory", tabs: [{ id: "inventory" }, { id: "bar" }] }, { id: "kitchen", tabs: [{ id: "photos" }] }] });
+  expect(read!.dashboard).toEqual({ columns: [["events", "inventory.list/photos"], ["kitchen.photos/gallery"]], hidden: [] });
+}, 30_000);

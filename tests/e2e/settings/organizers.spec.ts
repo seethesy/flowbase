@@ -12,10 +12,10 @@ import { expectNoCrowding } from "../no-crowding";
 // view mode, on the real
 // Worker and database, at 1280 × 800 with the editor open.
 
-// Inventory › Photos: Photo filters and Photo gallery (folded
+// Kitchen › Photos: Photo filters and Photo gallery (folded
 // Inventory › Bar's Filters block into its List).
-const KEY = "inventory.photos";
-const PATH = "/#/inventory/photos";
+const KEY = "kitchen.photos";
+const PATH = "/#/kitchen/photos";
 const stored = async () =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, KEY)))[0]?.layout as LayoutDoc | undefined);
 const cards = (doc: LayoutDoc | undefined) => (doc?.blocks ?? []).flatMap((block) => (block.kind === "card" ? [block] : []));

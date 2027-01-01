@@ -12,7 +12,8 @@ export type PageRequest = { cursor?: string; limit?: number; card?: CardSql; fil
 // rows to read. The list keeps its own row scope and adds these, in one query
 // with no cursor; the card's rows come back as one page.
 export type CardSql = { where?: SQL; orderBy: SQL[]; limit: number };
-export type Page<T> = { rows: T[]; next: string | null };
+// `total`: how many rows the whole list has, for a list that says it.
+export type Page<T> = { rows: T[]; next: string | null; total?: number };
 
 // A list that stops at a fixed number of rows, and whether that left rows out.
 // Its query reads one row more than the list keeps (`limit + 1`).

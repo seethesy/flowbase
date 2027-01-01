@@ -133,6 +133,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "staff-hours": ["pay", "events", "staff", "users"],
   payroll: ["pay", "events", "staff", "users"],
   permissions: ["settings"],
+  "photo-markup": ["documents"],
   "photo-upload-events": ["documents", "events"],
   photos: ["documents", "events"],
   // The proposals its picker lists, and the event or proposal it starts from.

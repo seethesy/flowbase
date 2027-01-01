@@ -272,7 +272,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   the Admin added in a full-width row of its own, in reading order and as tall as
   it was. Its field boxes and chosen At a Glance fields go with the old cards.
   The page takes its columns and each `Block`'s `h` from the same entry.
-  A card that opens its page (`leadingBlocks` in the same file: Settings' General)
+  A card that opens its page (`leadingBlocks` in the same file: Settings' General,
+  the Photos of Inventory and of Bar Inventory)
   joins a layout saved without it in a row of its own at the top
   (`withLeadingBlock`), not at the foot.
 - **A page with no blocks in code** (an empty state such as "Nothing here

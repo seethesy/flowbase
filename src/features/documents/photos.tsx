@@ -1,99 +1,28 @@
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
-import { Link } from "react-router-dom";
-import { clsx } from "clsx";
-import { ChevronLeft, ChevronRight, Download, ExternalLink, Image, Image as ImageIcon, Plus, Trash2, X } from "lucide-react";
-import { Button, ConfirmationDialog, DetailDrawer, EmptyState, LoadingSkeleton, PageHeader, ErrorText, SelectionAction, SelectionBar, UploadDropZone } from "../../components/shared";
-import { RoundCheck } from "../../components/ui/round-check";
+import { useState } from "react";
+import { Image, Plus } from "lucide-react";
+import { Button, DetailDrawer, EmptyState, LoadingSkeleton, PageHeader, ErrorText, UploadDropZone } from "../../components/shared";
 import { Plural, T } from "../../app/copy";
-import { LoadMore, usePagedList } from "../../app/paging";
-import { usePermissions } from "../../app/permissions";
-import { photosApi, saveBlob, uploadPhoto, zipPhotos } from "../../services/photos";
-import { photoAreaActions, type GalleryArea, type Photo } from "../../../shared/photos";
-import { formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
-import { useStepKeys, useViewedItem } from "../common/viewed-item";
-import "./photos.css";
+import { LoadMore } from "../../app/paging";
+import { uploadPhoto } from "../../services/photos";
+import { IMAGE_TYPES } from "../../../shared/attachments";
+import { utcToBusinessTime } from "../../../shared/time";
+import { DeletePhotos, PhotoGrid, PhotoLightbox, usePhotoGallery } from "./photo-gallery";
 
 const today = () => utcToBusinessTime(new Date()).date;
 const message = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
-const dateText = formatBusinessDate;
-const jpegName = (photo: Photo) => `${photo.fileName.replace(/\.[^.]+$/, "")}.jpg`;
 
-// The Kitchen and Inventory photo galleries: a grid of thumbnails,
-// multi-select with the selection bar, a lightbox with a label and date per photo,
-// multi-file upload, and a confirmation for every delete. Marketing's gallery
-// is the content library (src/features/home/content-library.tsx).
-
-function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: ReactNode; subtitle: ReactNode }) {
-  const { can } = usePermissions();
-  const canWrite = can(photoAreaActions[area].write);
-  const photos = usePagedList(["photos", area], (cursor) => photosApi.list(area, cursor), {
-    ownRows: true,
-    // Signed links expire; the loaded photos load again shortly before they do.
-    expiresAt: (list) => list.find((photo) => photo.urlsExpireAt)?.urlsExpireAt,
-  });
-  const [selected, setSelected] = useState<string[]>([]);
+// Kitchen › Photos: the gallery as a page, with a form to upload several files
+// at once. Inventory's and Bar Inventory's galleries are cards on their pages
+// (photos-card.tsx), and Marketing's is the content library
+// (src/features/home/content-library.tsx).
+export function KitchenPhotosPage() {
+  const gallery = usePhotoGallery("kitchen");
+  const { photos, shown, canWrite, error, selection } = gallery;
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [confirming, setConfirming] = useState<string[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const grid = useRef<HTMLUListElement>(null);
-  const shown = photos.data ?? [];
-  const picked = selected.filter((id) => shown.some((photo) => photo.id === id));
-  const view = useViewedItem({ rows: shown, hasMore: photos.hasMore, loadNext: photos.loadNext });
-  const current = view.current;
-  useStepKeys(Boolean(current), view.step);
-  const reload = () => photos.reload();
-
-  const run = async (work: () => Promise<void>) => {
-    setBusy(true);
-    setError("");
-    try {
-      await work();
-    } catch (cause) {
-      setError(message(cause));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const download = (ids: string[]) =>
-    run(async () => saveBlob(await zipPhotos(shown.filter((photo) => ids.includes(photo.id))), "photos.zip"));
-  const downloadOne = (photo: Photo) =>
-    run(async () => {
-      if (!photo.urls) return;
-      const response = await fetch(photo.urls.display);
-      if (!response.ok) throw new Error(`The photo couldn't be downloaded (${response.status}).`);
-      saveBlob(await response.blob(), jpegName(photo));
-    });
-  const remove = (ids: string[]) =>
-    run(async () => {
-      const done: string[] = [];
-      try {
-        for (const id of ids) {
-          await photosApi.archive(id);
-          done.push(id);
-        }
-      } finally {
-        if (done.length) {
-          setSelected((now) => now.filter((id) => !done.includes(id)));
-          view.close();
-          reload();
-        }
-      }
-    });
-  // Kitchen and Inventory ask first; the lightbox closes so the
-  // question is the only dialog on screen.
-  const askDelete = (ids: string[]) => {
-    view.close();
-    setConfirming(ids);
-  };
-  const toggle = (id: string) =>
-    setSelected((now) => (now.includes(id) ? now.filter((entry) => entry !== id) : [...now, id]));
-
   return (
     <>
-      <PageHeader pageKey={`${area}.photos`} title={title} subtitle={subtitle}>
+      <PageHeader pageKey="kitchen.photos" title={<T id="photos.kitchen.title">Kitchen Photos</T>} subtitle={<T id="photos.kitchen.subtitle">Photos for the kitchen team.</T>}>
         {canWrite && (
           <Button onClick={() => setUploadOpen(true)}>
             <Plus size={16} />
@@ -101,16 +30,13 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
           </Button>
         )}
       </PageHeader>
-      {/* While photos are picked the bar shows it, wherever the page is scrolled. */}
-      <ErrorText message={picked.length ? "" : error} />
+      <ErrorText message={selection.picked.length ? "" : error} />
       <ErrorText message={photos.error} />
-      <GalleryBlocks area={area} gallery={<>
-          <SelectionBar count={picked.length} label="Selected Photos" busy={busy} error={error} home={grid}
-            onClear={() => setSelected([])} onDelete={canWrite ? () => askDelete(picked) : undefined}>
-            <SelectionAction icon={Download} disabled={busy} onClick={() => void download(picked)}>
-              <T id="photos.gallery.download-zip">Download (.zip)</T>
-            </SelectionAction>
-          </SelectionBar>
+      <PageGrid pageKey="kitchen.photos">
+        {/* The Filters block stays for saved layouts, empty: an empty fragment, not
+            nothing, since a block with nothing in it draws the empty card. */}
+        <Block id="filters" name="Photo Filters" h={4}><></></Block>
+        <Block id="gallery" name="Photo Gallery" h={20}>
           {photos.loading && !photos.data ? (
             <LoadingSkeleton />
           ) : shown.length === 0 ? (
@@ -120,152 +46,21 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
               />
             </section>
           ) : (
-            <ul ref={grid} tabIndex={-1} className="photo-grid" aria-label="Photos">
-              {shown.map((photo) => (
-                <li key={photo.id} className={clsx("photo-tile", selected.includes(photo.id) && "is-selected")}>
-                  <button type="button" className="photo-tile__open" aria-label={`Open ${photo.title}`} onClick={() => view.open(photo.id)}>
-                    {photo.urls ? (
-                      <img src={photo.urls.thumb} alt={photo.title} loading="lazy" />
-                    ) : (
-                      <span className="photo-tile__missing"><ImageIcon size={28} /></span>
-                    )}
-                  </button>
-                  <RoundCheck
-                    className="photo-tile__check"
-                    aria-label={`Select ${photo.title}`}
-                    checked={selected.includes(photo.id)}
-                    onChange={() => toggle(photo.id)}
-                  />
-                  <strong className="photo-tile__title">{photo.title}</strong>
-                  <span className="photo-tile__meta">{dateText(photo.date)}</span>
-                </li>
-              ))}
-            </ul>
+            <PhotoGrid gallery={gallery} />
           )}
           <LoadMore list={photos} />
-      </>} />
-      <Dialog.Root open={Boolean(current)} onOpenChange={(open) => !open && view.close()}>
-        <Dialog.Portal>
-          <Dialog.Overlay className="dialog-overlay" />
-          {current && (
-            <Dialog.Content className="photo-lightbox" aria-describedby={undefined}>
-              <div className="photo-lightbox__head">
-                <div>
-                  <Dialog.Title className="photo-lightbox__title">{current.title}</Dialog.Title>
-                  <p className="photo-lightbox__meta">{dateText(current.date)}</p>
-                </div>
-                <Dialog.Close asChild>
-                  <Button variant="ghost" aria-label="Close">
-                    <X size={16} />
-                  </Button>
-                </Dialog.Close>
-              </div>
-              <div className="photo-lightbox__stage">
-                <Button variant="outline" aria-label="Previous Photo" disabled={view.first} onClick={() => view.step(-1)}>
-                  <ChevronLeft size={18} />
-                </Button>
-                {current.urls ? (
-                  <img src={current.urls.display} alt={current.title} />
-                ) : (
-                  <p><T id="photos.lightbox.unavailable">This photo can't be shown right now.</T></p>
-                )}
-                <Button variant="outline" aria-label="Next Photo" onClick={() => view.step(1)}>
-                  <ChevronRight size={18} />
-                </Button>
-              </div>
-              <div className="photo-lightbox__actions">
-                <Button variant="outline" disabled={busy || !current.urls} onClick={() => void downloadOne(current)}>
-                  <Download size={14} />
-                  <T id="photos.lightbox.download">Download</T>
-                </Button>
-                <Button variant="outline" asChild>
-                  <Link to={`/documents?document=${current.id}`}>
-                    <ExternalLink size={14} />
-                    <T id="photos.lightbox.open-in-documents">Open in Documents</T>
-                  </Link>
-                </Button>
-                {canWrite && (
-                  <Button variant="destructive" disabled={busy} onClick={() => askDelete([current.id])}>
-                    <Trash2 size={14} />
-                    <T id="photos.lightbox.delete">Delete</T>
-                  </Button>
-                )}
-              </div>
-              {canWrite && <PhotoDetails photo={current} onSaved={(photo) => { view.keep(photo); reload(); }} />}
-              <ErrorText message={error || photos.error} />
-            </Dialog.Content>
-          )}
-        </Dialog.Portal>
-      </Dialog.Root>
-      {confirming && (
-        <ConfirmationDialog
-          open
-          onClose={() => setConfirming(null)}
-          onConfirm={async () => {
-            const ids = confirming;
-            setConfirming(null);
-            await remove(ids);
-          }}
-          title={
-            confirming.length === 1 ? (
-              <T id="photos.delete.title-one">Delete this photo?</T>
-            ) : (
-              <T id="photos.delete.title-many" values={{ count: confirming.length }}>{"Delete {count} photos?"}</T>
-            )
-          }
-        >
-          <T id="photos.delete.description">The photo is removed from this gallery and from Documents.</T>
-        </ConfirmationDialog>
-      )}
-      {uploadOpen && <PhotoUpload area={area} onClose={() => setUploadOpen(false)} onSaved={reload} />}
+        </Block>
+      </PageGrid>
+      <PhotoLightbox gallery={gallery} />
+      <DeletePhotos gallery={gallery} />
+      {uploadOpen && <PhotoUpload onClose={() => setUploadOpen(false)} onSaved={gallery.reload} />}
     </>
-  );
-}
-
-// A Kitchen or Inventory photo's label and date, edited from the lightbox.
-function PhotoDetails({ photo, onSaved }: { photo: Photo; onSaved: (photo: Photo) => void }) {
-  const [label, setLabel] = useState(photo.label);
-  const [date, setDate] = useState(photo.date);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    setLabel(photo.label);
-    setDate(photo.date);
-  }, [photo.id, photo.label, photo.date]);
-  const save = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!date) return setError("Enter a date.");
-    setBusy(true);
-    setError("");
-    try {
-      onSaved(await photosApi.update(photo.id, { label: label.trim(), date }));
-    } catch (cause) {
-      setError(message(cause));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <form className="photo-details" onSubmit={(event) => void save(event)}>
-      <label>
-        <T id="photos.details.label">Label</T>
-        <input value={label} maxLength={500} onChange={(event) => setLabel(event.target.value)} />
-      </label>
-      <label>
-        <T id="photos.details.date">Date</T>
-        <input type="date" required value={date} onChange={(event) => setDate(event.target.value)} />
-      </label>
-      <Button shortcut="save" type="submit" disabled={busy}>
-        <T id="photos.details.save">Save</T>
-      </Button>
-      <ErrorText message={error} />
-    </form>
   );
 }
 
 // + Upload photos: several files at once, Type preset to Photo, each with a
 // label and a date.
-function PhotoUpload({ area, onClose, onSaved }: { area: GalleryArea; onClose: () => void; onSaved: () => void }) {
+function PhotoUpload({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const [files, setFiles] = useState<File[]>([]);
   const [label, setLabel] = useState("");
   const [date, setDate] = useState(today);
@@ -280,7 +75,7 @@ function PhotoUpload({ area, onClose, onSaved }: { area: GalleryArea; onClose: (
     setDone(0);
     try {
       for (const [index, file] of files.entries()) {
-        await uploadPhoto(file, { area, label: label.trim(), date });
+        await uploadPhoto(file, { area: "kitchen", label: label.trim(), date });
         setDone(index + 1);
       }
       onSaved();
@@ -307,7 +102,7 @@ function PhotoUpload({ area, onClose, onSaved }: { area: GalleryArea; onClose: (
       </>}
     >
       <ErrorText message={error} />
-      <UploadDropZone label="Photos" multiple accept="image/jpeg,image/png,image/webp,image/heic"
+      <UploadDropZone label="Photos" multiple accept={IMAGE_TYPES.join(",")}
         prompt={<T id="photos.upload.choose">Choose or drop photos</T>} onFiles={setFiles} />
       {files.length > 0 && (
         <p>
@@ -331,34 +126,5 @@ function PhotoUpload({ area, onClose, onSaved }: { area: GalleryArea; onClose: (
         </p>
       )}
     </DetailDrawer>
-  );
-}
-
-// Each gallery's page layout; the Filters block stays for saved
-// layouts, empty since the Marketing filters moved to the content library.
-function GalleryBlocks({ area, gallery }: { area: GalleryArea; gallery: ReactNode }) {
-  // An empty fragment, not nothing: a block with nothing in it draws the empty card.
-  const noFilterCard = <></>;
-  if (area === "kitchen") return <PageGrid pageKey="kitchen.photos"><Block id="filters" name="Photo Filters" h={4}>{noFilterCard}</Block><Block id="gallery" name="Photo Gallery" h={20}>{gallery}</Block></PageGrid>;
-  return <PageGrid pageKey="inventory.photos"><Block id="filters" name="Photo Filters" h={4}>{noFilterCard}</Block><Block id="gallery" name="Photo Gallery" h={20}>{gallery}</Block></PageGrid>;
-}
-
-export function KitchenPhotosPage() {
-  return (
-    <PhotoGallery
-      area="kitchen"
-      title={<T id="photos.kitchen.title">Kitchen Photos</T>}
-      subtitle={<T id="photos.kitchen.subtitle">Photos for the kitchen team.</T>}
-    />
-  );
-}
-
-export function InventoryPhotosPage() {
-  return (
-    <PhotoGallery
-      area="inventory"
-      title={<T id="photos.inventory.title">Inventory Photos</T>}
-      subtitle={<T id="photos.inventory.subtitle">Photos for the inventory team.</T>}
-    />
   );
 }

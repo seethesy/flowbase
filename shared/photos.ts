@@ -6,13 +6,13 @@ import { formatBusinessDate } from "./time";
 
 // Photo galleries. Every photo is a Document of type Photo:
 // the same attachment rows the Documents library lists, never a copy.
-// The Kitchen and Inventory Photos tabs show the photos uploaded to that area;
-// Marketing's are the content library's.
+// Kitchen's Photos tab and the Photos card of Inventory and of Bar Inventory
+// each show the photos uploaded there; Marketing's are the content library's.
 
-export const photoAreas = ["marketing", "kitchen", "inventory"] as const;
+export const photoAreas = ["marketing", "kitchen", "inventory", "bar"] as const;
 export const photoAreaSchema = z.enum(photoAreas);
 export type PhotoArea = z.infer<typeof photoAreaSchema>;
-// The two with a gallery of their own.
+// The ones with a gallery of their own.
 export const galleryAreaSchema = photoAreaSchema.exclude(["marketing"]);
 export type GalleryArea = z.infer<typeof galleryAreaSchema>;
 
@@ -21,11 +21,13 @@ export const PHOTO_PAGE_SIZE = 100;
 
 // Who reads and writes each gallery. Marketing photos are the content library:
 // every signed-in user sees and uploads them, marketing.write
-// changes and deletes them. Kitchen and Inventory photos follow their area.
+// changes and deletes them. The others follow the area of their page; who may open
+// Bar Inventory's depends on its page too (worker/attachments/visible-files.ts).
 export const photoAreaActions: Record<PhotoArea, { read: Action; write: Action }> = {
   marketing: { read: "auth.read", write: "marketing.write" },
   kitchen: { read: "recipes.read", write: "recipes.write" },
   inventory: { read: "inventory.read", write: "inventory.write" },
+  bar: { read: "inventory.read", write: "inventory.write" },
 };
 
 // A photo uploaded straight to a gallery, not linked to a record, is an unlinked
@@ -61,6 +63,8 @@ export const photoSchema = z.object({
   uploadedBy: id.nullable(),
   uploaderName: z.string().nullable(),
   createdAt: timestamp,
+  // When its markup was last saved (shared/photo-markup.ts); null without one.
+  markedUpAt: timestamp.nullable(),
   urls: z.object({ thumb: z.string().url(), display: z.string().url() }).nullable(),
   urlsExpireAt: timestamp.nullable(),
 });

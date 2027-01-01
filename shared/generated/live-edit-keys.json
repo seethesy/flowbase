@@ -5565,6 +5565,15 @@
     "person-picker.use-typed": [
       "text"
     ],
+    "photos.card.add": [],
+    "photos.card.empty": [],
+    "photos.card.more": [
+      "count"
+    ],
+    "photos.card.none": [],
+    "photos.card.show-all": [],
+    "photos.card.show-less": [],
+    "photos.card.title": [],
     "photos.delete.description": [],
     "photos.delete.title-many": [
       "count"
@@ -5574,16 +5583,34 @@
     "photos.details.label": [],
     "photos.details.save": [],
     "photos.gallery.download-zip": [],
+    "photos.gallery.marked-up": [],
     "photos.gallery.no-photos": [],
     "photos.gallery.upload-photos": [],
-    "photos.inventory.subtitle": [],
-    "photos.inventory.title": [],
     "photos.kitchen.subtitle": [],
     "photos.kitchen.title": [],
     "photos.lightbox.delete": [],
     "photos.lightbox.download": [],
     "photos.lightbox.open-in-documents": [],
     "photos.lightbox.unavailable": [],
+    "photos.marking.arrow": [],
+    "photos.marking.black": [],
+    "photos.marking.blue": [],
+    "photos.marking.cancel": [],
+    "photos.marking.clear": [],
+    "photos.marking.clear-body": [],
+    "photos.marking.clear-title": [],
+    "photos.marking.green": [],
+    "photos.marking.leave": [],
+    "photos.marking.load-current": [],
+    "photos.marking.pen": [],
+    "photos.marking.red": [],
+    "photos.marking.save": [],
+    "photos.marking.saving": [],
+    "photos.marking.show-original": [],
+    "photos.marking.text": [],
+    "photos.marking.title": [],
+    "photos.marking.undo": [],
+    "photos.marking.white": [],
     "photos.upload.cancel": [],
     "photos.upload.choose": [],
     "photos.upload.chosen.one": [
@@ -5602,6 +5629,22 @@
     "photos.upload.title": [],
     "photos.upload.type-photo": [],
     "photos.upload.upload": [],
+    "photos.viewer.details-title": [],
+    "photos.viewer.download": [],
+    "photos.viewer.download-markup": [],
+    "photos.viewer.edit-details": [],
+    "photos.viewer.fit": [],
+    "photos.viewer.mark-up": [],
+    "photos.viewer.marked-up": [],
+    "photos.viewer.open-in-documents": [],
+    "photos.viewer.place": [
+      "count",
+      "place"
+    ],
+    "photos.viewer.remove": [],
+    "photos.viewer.remove-body": [],
+    "photos.viewer.remove-title": [],
+    "photos.viewer.unavailable": [],
     "print.pdf-actions.tab-body": [],
     "print.pdf-actions.tab-title": [],
     "production.operations": [],
@@ -9232,7 +9275,8 @@
     },
     "inventory.bar": {
       "blocks": [
-        "list"
+        "list",
+        "photos"
       ],
       "fieldCards": []
     },
@@ -9270,7 +9314,8 @@
     },
     "inventory.list": {
       "blocks": [
-        "list"
+        "list",
+        "photos"
       ],
       "fieldCards": []
     },
@@ -9296,13 +9341,6 @@
       "blocks": [
         "builder",
         "lists"
-      ],
-      "fieldCards": []
-    },
-    "inventory.photos": {
-      "blocks": [
-        "filters",
-        "gallery"
       ],
       "fieldCards": []
     },
@@ -10017,7 +10055,6 @@
     "inventory.bar",
     "inventory.inventory",
     "inventory.order",
-    "inventory.photos",
     "inventory.vendors",
     "kitchen",
     "kitchen.ingredients",

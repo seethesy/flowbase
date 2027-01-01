@@ -1,11 +1,11 @@
-import { and, desc, eq, inArray, isNull, not, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne, not, notExists, or, sql, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn, type PgTable, type PgView } from "drizzle-orm/pg-core";
 import type { Actor } from "../../shared/access";
 import type { AttachmentRecordType } from "../../shared/attachments";
-import { isPhotoArea, photoAreaActions, type PhotoArea } from "../../shared/photos";
+import { isPhotoArea, photoAreaActions, photoAreas, type PhotoArea } from "../../shared/photos";
 import { canSeePayments } from "../../shared/visibility";
 import type { DbLike } from "../db/client";
-import { allInventoryItems, attachments, beoAreas, clients, events, helpGuides, leads, recipes, sops, tasks, vendors, venues } from "../db/schema";
+import { allInventoryItems, attachments, beoAreas, clients, events, helpGuides, leads, recipes, roleNavHidden, sops, tasks, vendors, venues } from "../db/schema";
 import { ApiError, notFound } from "../hono";
 import { can } from "../policy";
 import { visibleEvents } from "../records/events/events";
@@ -13,6 +13,7 @@ import { readableGuides } from "../records/home/help-guides";
 import { visibleLeads } from "../records/leads/leads";
 import { visibleClients } from "../records/sales/clients";
 import { hasSalesperson } from "../records/sales/salespeople";
+import { rowClosingPage } from "../records/settings/nav-visibility";
 import { visibleTasks } from "../records/tasks/tasks";
 
 // Who may see a file: whoever may open its record. This is the one rule, a
@@ -61,17 +62,37 @@ function invoiceEvents(actor: Actor): SQL | undefined {
 }
 
 // A photo uploaded straight to a gallery follows that gallery's area; any other
-// loose file is everyone's who reads files.
-const mayOpenLoose = (actor: Actor, group: string) => !isPhotoArea(group) || can(actor, photoAreaActions[group].read);
+// loose file is everyone's who reads files. Inventory and Bar Inventory share an
+// area, and what separates them is who the page is shown to (Company settings ›
+// Navigation), so Bar Inventory's photos are closed to a role its page is.
+const galleryPages: Partial<Record<PhotoArea, { heading: string; tab: string }>> = { bar: { heading: "inventory", tab: "bar" } };
+const closingRow = (actor: Actor, area: PhotoArea) => {
+  const page = galleryPages[area];
+  return page && rowClosingPage(actor, page.heading, page.tab);
+};
+export async function mayOpenLoose(db: DbLike, actor: Actor, group: string): Promise<boolean> {
+  if (!isPhotoArea(group)) return true;
+  if (!can(actor, photoAreaActions[group].read)) return false;
+  const closing = closingRow(actor, group);
+  if (!closing) return true;
+  const [row] = await db.select({ id: roleNavHidden.id }).from(roleNavHidden).where(closing).limit(1);
+  return !row;
+}
+// The same in a query on `attachments`, one condition for each gallery that has one.
+const looseFiles = (db: DbLike, actor: Actor) => photoAreas.map((area) => {
+  const other = ne(attachments.group, area);
+  if (!can(actor, photoAreaActions[area].read)) return other;
+  const closing = closingRow(actor, area);
+  return closing && or(other, notExists(db.select({ id: roleNavHidden.id }).from(roleNavHidden).where(closing)));
+});
 
 // In a query on `attachments`: the files this person may see. Each kind's
 // records are looked up once for the query, not once per file.
 export function visibleFiles(db: DbLike, actor: Actor): SQL {
   const among = ({ from, id }: Records, where: SQL | undefined) => inArray(attachments.recordId, db.select({ id }).from(from as PgTable).where(where));
   const invoice = eq(attachments.group, "invoice");
-  const closed = (Object.keys(photoAreaActions) as PhotoArea[]).filter((area) => !mayOpenLoose(actor, area));
   return or(
-    and(eq(attachments.recordType, "document"), closed.length ? not(inArray(attachments.group, closed)) : undefined),
+    and(eq(attachments.recordType, "document"), ...looseFiles(db, actor)),
     ...(Object.entries(records) as [AttachmentRecordType, Records][]).flatMap(([type, kind]) => {
       const ofKind = eq(attachments.recordType, type);
       if (type !== "event") return [and(ofKind, among(kind, kind.where(actor)))];
@@ -83,7 +104,7 @@ export function visibleFiles(db: DbLike, actor: Actor): SQL {
 // 404 unless the person may see this record's files of this group.
 export async function requireVisibleParent(db: DbLike, actor: Actor, recordType: AttachmentRecordType, recordId: string, group = "") {
   if (recordType === "document") {
-    if (!mayOpenLoose(actor, group)) throw notFound("Document");
+    if (!(await mayOpenLoose(db, actor, group))) throw notFound("Document");
     return;
   }
   const kind = records[recordType];
@@ -110,9 +131,12 @@ export async function maySeeFile(db: DbLike, actor: Actor, file: Pick<typeof att
 type Parent = Pick<typeof attachments.$inferSelect, "recordType" | "recordId" | "group">;
 export async function fileParents(db: DbLike, actor: Actor, files: Parent[]): Promise<(file: Parent) => "open" | "closed" | "gone"> {
   const states = new Map<string, "open" | "closed" | "gone">();
+  const loose = new Map<string, boolean>();
   const kindOf = ({ recordType, group }: Parent) => `${recordType}:${isInvoice(recordType, group) ? "invoice" : ""}`;
   const asked = new Map<string, Parent[]>();
   for (const file of files) if (file.recordType !== "document") asked.set(kindOf(file), [...(asked.get(kindOf(file)) ?? []), file]);
+  for (const group of new Set(files.filter((file) => file.recordType === "document").map((file) => file.group)))
+    loose.set(group, await mayOpenLoose(db, actor, group));
   await Promise.all([...asked].map(async ([key, ofKind]) => {
     const { from, id, where } = records[ofKind[0].recordType as keyof typeof records];
     const open = isInvoice(ofKind[0].recordType, ofKind[0].group) ? invoiceEvents(actor) : where(actor);
@@ -123,7 +147,7 @@ export async function fileParents(db: DbLike, actor: Actor, files: Parent[]): Pr
     for (const row of rows) states.set(`${key}:${row.id}`, row.open ? "open" : "closed");
   }));
   return (file) => file.recordType === "document"
-    ? (mayOpenLoose(actor, file.group) ? "open" : "closed")
+    ? (loose.get(file.group) ? "open" : "closed")
     : states.get(`${kindOf(file)}:${file.recordId}`) ?? "closed";
 }
 

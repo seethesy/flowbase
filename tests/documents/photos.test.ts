@@ -30,6 +30,7 @@ const photo = (overrides: Partial<Photo>): Photo =>
     createdAt: "2026-11-20T15:00:00.000Z",
     urls: null,
     urlsExpireAt: null,
+    markedUpAt: null,
     ...overrides,
   });
 
@@ -69,7 +70,7 @@ describe("photo galleries", () => {
   });
 
   it("knows the gallery groups and validates changes", () => {
-    expect(["marketing", "kitchen", "inventory", "", "floor_plan"].map(isPhotoArea)).toEqual([true, true, true, false, false]);
+    expect(["marketing", "kitchen", "inventory", "bar", "", "floor_plan"].map(isPhotoArea)).toEqual([true, true, true, true, false, false]);
     expect(photoChangeSchema.parse({ label: "  Prep line ", date: "2026-11-02" })).toEqual({ label: "Prep line", date: "2026-11-02" });
     expect(photoChangeSchema.safeParse({ date: "2026-02-31" }).success).toBe(false);
     expect(photoChangeSchema.safeParse({ caption: "x" }).success).toBe(false);

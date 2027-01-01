@@ -1,9 +1,10 @@
-import { isNull, sql } from "drizzle-orm";
-import { allRoleKeys, type Actor } from "../../../shared/access";
-import { normalizeNavHidden, type NavHidden } from "../../../shared/nav-visibility";
+import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { allRoleKeys, isAdminRole, roleKeyOf, type Actor } from "../../../shared/access";
+import { navTabKey, normalizeNavHidden, type NavHidden } from "../../../shared/nav-visibility";
+import { NAV_LAYOUT_KEY } from "../../../shared/navigation-layout";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { roleNavHidden } from "../../db/schema";
+import { roleNavHidden, uiLayout } from "../../db/schema";
 
 // Which roles see each sidebar heading and tab, one row per role in
 // role_nav_hidden. A role with no row hides nothing.
@@ -17,6 +18,21 @@ export async function loadNavHidden(db: DbLike): Promise<NavHidden> {
     .from(roleNavHidden)
     .where(isNull(roleNavHidden.archivedAt));
   return normalizeNavHidden(Object.fromEntries(rows.map((row) => [row.role, row.hidden])));
+}
+
+// In a query on role_nav_hidden: the row that closes a page to this person's
+// role. Its list names the page's tab, or the heading the tab is under, which is
+// another one once an Admin moved it. Undefined for an Admin, whose list only
+// tidies their own sidebar.
+export function rowClosingPage(actor: Actor, heading: string, tab: string): SQL | undefined {
+  if (isAdminRole(roleKeyOf(actor))) return undefined;
+  const moved = sql`(select "heading"."value"->>'id' from ${uiLayout} cross join lateral jsonb_array_elements(${uiLayout.layout}->'groups') as "heading"("value")
+    where ${uiLayout.pageKey} = ${NAV_LAYOUT_KEY} and "heading"."value"->'tabs' @> ${JSON.stringify([{ id: tab, from: heading }])}::jsonb limit 1)`;
+  return and(
+    eq(roleNavHidden.role, roleKeyOf(actor)),
+    isNull(roleNavHidden.archivedAt),
+    sql`(${roleNavHidden.hidden} @> to_jsonb(${navTabKey(heading, tab)}::text) or ${roleNavHidden.hidden} @> to_jsonb(coalesce(${moved}, ${heading}::text)))`,
+  );
 }
 
 // Saves every role's list, audit-logged with the lists before and after.

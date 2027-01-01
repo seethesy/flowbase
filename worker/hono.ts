@@ -146,7 +146,8 @@ export function historyRoute<T>(
 }
 
 // List paging: ?cursor=&limit= in, the page's rows as the JSON body
-// (unchanged shape) with X-Has-More and, when there is one, X-Next-Cursor.
+// (unchanged shape) with X-Has-More and, when there is one, X-Next-Cursor. A list
+// that counts its rows answers the number as X-Total-Count.
 export function pageRequest(c: AppContext): PageRequest {
   const card = c.get("card");
   const filter = c.get("tableFilter");
@@ -161,6 +162,7 @@ export function pageRequest(c: AppContext): PageRequest {
 export function sendPage<T>(c: AppContext, page: Page<T>) {
   c.header("X-Has-More", page.next ? "true" : "false");
   if (page.next) c.header("X-Next-Cursor", page.next);
+  if (page.total !== undefined) c.header("X-Total-Count", String(page.total));
   return c.json(page.rows);
 }
 

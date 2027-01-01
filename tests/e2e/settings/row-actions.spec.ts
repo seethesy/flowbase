@@ -8,12 +8,12 @@ import { builtin, editGrid, putLayout, reloadWithLayout, row, rowsDoc, viewBlock
 // open: its buttons in order, Add Row and Add Column opening under the pointer
 // and with the keyboard, on the page's grid and on a grid inside an organizer.
 
-const KEY = "inventory.photos";
+const KEY = "kitchen.photos";
 const LABELS = ["Add Row", "Add Column", "Delete Column", "Equal Columns", "Fit Content", "Duplicate Row", "Delete Row"];
 
 async function seed(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/inventory/photos");
+  await page.goto("/#/kitchen/photos");
   const result = await putLayout(page, KEY, rowsDoc([row([5000, 5000], 3000), row([5000, 5000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 0, 1)]));
   expect(result.status, JSON.stringify(result.body)).toBe(200);
   await reloadWithLayout(page, KEY);

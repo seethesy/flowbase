@@ -108,8 +108,8 @@ test("Events › Overview's Columns list reads as its headers, once each, and No
   await expect(eventsTable(page).getByRole("columnheader", { name: /Archive/ })).toBeVisible();
 });
 
-// A Table organizer of events on Inventory › Photos, beside its filters.
-const KEY = "inventory.photos";
+// A Table organizer of events on Kitchen › Photos, beside its filters.
+const KEY = "kitchen.photos";
 const organizer = {
   kind: "card" as const, id: "card-1", x: 1, y: 0, w: 1, h: 1,
   card: { title: "Upcoming", source: { type: "list" as const, list: "events" as const }, limit: 20, filters: [],
@@ -119,7 +119,7 @@ const second = { ...fallGala(), id: "e0000000-0000-4000-8000-000000000768", titl
 
 test("a Table organizer sorts, pages, searches and exports, keeps its columns, and its columns take settings", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [event, second] });
-  await page.goto("/#/inventory/photos");
+  await page.goto("/#/kitchen/photos");
   expect((await putLayout(page, KEY, rowsDoc([row([5000, 5000], 4000)], [builtin("filters", 0, 0), organizer]))).status).toBe(200);
   await page.reload();
   const card = page.locator('[data-card-id="card-1"]');

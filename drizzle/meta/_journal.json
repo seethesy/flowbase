@@ -2010,6 +2010,20 @@
       "when": 1798838720623,
       "tag": "0294_flow_1204_order_list_title",
       "breakpoints": true
+    },
+    {
+      "idx": 295,
+      "version": "7",
+      "when": 1798838720624,
+      "tag": "0295_flow_944_inventory_photos_card",
+      "breakpoints": true
+    },
+    {
+      "idx": 296,
+      "version": "7",
+      "when": 1798838778165,
+      "tag": "0296_flow_945_photo_markups",
+      "breakpoints": true
     }
   ]
 }

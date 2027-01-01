@@ -42,8 +42,8 @@ import { cancelEditing, discardQuestion, editorBar, editPage, select } from "../
 // The seeds are version 5 (rows as % of the screen); PUT stores them as px at
 // a 900 px screen, so 25% is 225 px.
 
-const KEY = "inventory.photos";
-const PATH = "/#/inventory/photos";
+const KEY = "kitchen.photos";
+const PATH = "/#/kitchen/photos";
 // Row n's guides: the .layout-line-guides element marked data-guides="n-1".
 const lineGuides = (page: Page, n: number) => editGrid(page, KEY).locator(`.layout-line-guides[data-guides="${n - 1}"]`);
 const rowLabel = (page: Page, n: number) => lineGuides(page, n).locator(".layout-row-label button");

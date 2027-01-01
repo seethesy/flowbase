@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
 import { listAttachments, pictureUrls } from "../../../worker/attachments/records";
+import { fileParents } from "../../../worker/attachments/visible-files";
 import { getDocument, listDocuments } from "../../../worker/records/documents/documents";
 import { listEventContent } from "../../../worker/records/documents/event-content";
 import { roles, type Actor, type Role } from "../../../shared/access";
@@ -103,7 +104,7 @@ async function everyRecord() {
     ...of("event", allEvents), ...of("event", allEvents, "invoice"), ...of("beo_area", areas), ...of("beo_area", areas, "actual"),
     ...of("client", clients), ...of("lead", leads), ...of("vendor", vendors), ...of("venue", venues), ...of("inventory_item", items),
     ...of("recipe", recipes), ...of("task", tasks), ...of("sop", sops), ...of("help_guide", guides),
-    ...["", "kitchen", "inventory", "marketing"].map((group): FileOf => ({ recordType: "document", recordId: crypto.randomUUID(), group })),
+    ...["", "kitchen", "inventory", "bar", "marketing"].map((group): FileOf => ({ recordType: "document", recordId: crypto.randomUUID(), group })),
     // A record that isn't there.
     { recordType: "event" as const, recordId: crypto.randomUUID() },
   ];
@@ -165,6 +166,53 @@ describe("the files each role sees", () => {
     // Published guides about pages the role opens; Admins read the draft too.
     expect([await count("admin", "help_guide"), await count("kitchen_staff", "help_guide"), await count("staff", "help_guide")])
       .toEqual([5, 3, 2]);
+  });
+
+  // Who a page is shown to (Company settings › Navigation) closes Bar Inventory's
+  // photos with it, in every list and one by one. Inventory's stay with the area.
+  it.each<[string, string[], string | null]>([
+    ["its tab", ["inventory.bar"], null],
+    ["its heading", ["inventory"], null],
+    ["the heading it was moved to", ["sales"], "sales"],
+  ])("closes Bar Inventory's photos to a role that doesn't see %s", async (_, hidden, movedTo) => {
+    const document = (group: string): FileOf => ({ recordType: "document", recordId: crypto.randomUUID(), group });
+    await addFiles([document("inventory"), document("bar")]);
+    const files = await stored();
+    const seen = async (actor: Actor) => {
+      const ids = new Map(files.map((file) => [file.id, file.group]));
+      const groups = (list: string[]) => list.map((id) => ids.get(id)).sort();
+      const one: string[] = [];
+      for (const file of files) if (await opens(actor, file)) one.push(file.id);
+      const parentOf = await fileParents(db, actor, files);
+      const listed = [
+        groups((await listDocuments(db, actor, env)).rows.map((row) => row.id)),
+        groups(Object.keys(await pictureUrls(db, actor, env, files.map((file) => file.id)))),
+        groups(files.filter((file) => parentOf(file) === "open").map((file) => file.id)),
+      ];
+      for (const list of listed) expect(list).toEqual(groups(one));
+      return groups(one);
+    };
+    const roleOf = (role: Role): Actor => ({ userId: me, role });
+    expect(await seen(roleOf("staff"))).toEqual(["bar", "inventory"]);
+    const saved = await db.select({ role: schema.roleNavHidden.role, hidden: schema.roleNavHidden.hidden }).from(schema.roleNavHidden);
+    const hide = (role: Role, keys: string[]) => db.insert(schema.roleNavHidden).values({ role, hidden: keys })
+      .onConflictDoUpdate({ target: schema.roleNavHidden.role, set: { hidden: keys } });
+    const layout = { version: 1, groups: [
+      { id: "inventory", tabs: [{ id: "inventory" }, ...(movedTo ? [] : [{ id: "bar" }])] },
+      ...(movedTo ? [{ id: movedTo, tabs: [{ id: "bar", from: "inventory" }] }] : []),
+    ] } as unknown as typeof schema.uiLayout.$inferInsert.layout;
+    try {
+      await hide("staff", hidden);
+      await hide("admin", hidden);
+      await db.insert(schema.uiLayout).values({ pageKey: "app.navigation", layout }).onConflictDoUpdate({ target: schema.uiLayout.pageKey, set: { layout } });
+      expect(await seen(roleOf("staff"))).toEqual(["inventory"]);
+      // An Admin's own list only tidies their sidebar.
+      expect(await seen(roleOf("admin"))).toEqual(["bar", "inventory"]);
+      expect(await seen(roleOf("salesperson"))).toEqual(["bar", "inventory"]);
+    } finally {
+      await db.delete(schema.uiLayout).where(eq(schema.uiLayout.pageKey, "app.navigation"));
+      for (const role of ["staff", "admin"] as const) await hide(role, saved.find((row) => row.role === role)?.hidden ?? []);
+    }
   });
 
   it("takes the same statements for one file and for many", async () => {

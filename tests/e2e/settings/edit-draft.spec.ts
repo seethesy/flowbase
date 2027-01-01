@@ -6,8 +6,8 @@ import { cancelEditing, editorBar, saveAndExit, startEditing } from "../live-edi
 // a reload on this device. The next Edit page offers them; Pick up shows them
 // as unsaved, Throw them away and Save leave no notice behind.
 
-const KEY = "inventory.photos";
-const PATH = "/#/inventory/photos";
+const KEY = "kitchen.photos";
+const PATH = "/#/kitchen/photos";
 // No sidebar while editing; the changes are the page's own words.
 const words = (page: Page, text: string) => page.locator(".page-zoom").getByText(text, { exact: true });
 const editText = (page: Page) => page.getByRole("dialog", { name: "Edit Text" });
@@ -36,7 +36,7 @@ async function threeChanges(page: Page) {
   await expect(editBlock(page, KEY, "filters")).toHaveAttribute("aria-label", /row 1, column 2/);
   await rename(page, "Upload Photos", "Add photos");
   // The header hides its subheading by default; rename the page title.
-  await rename(page, "Inventory Photos", "Stockroom");
+  await rename(page, "Kitchen Photos", "Stockroom");
   await expect(editorBar(page).getByText("3 unsaved changes")).toBeVisible();
   // Kept a second after the last change: wait until the kept draft has it,
   // not only the earlier changes.

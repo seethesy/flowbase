@@ -20,6 +20,8 @@ export const historyEntrySchema = z.object({
 export type AuditEntity =
   // A file on any record (shared/file-history.ts).
   | "attachment"
+  // The drawing over a photo, by the photo's id.
+  | "photo_markup"
   | "client"
   | "venue"
   | "event"

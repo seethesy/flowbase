@@ -214,6 +214,45 @@ it("keeps Kitchen and Inventory photos in their own gallery, with label and date
   expect(await gallery(kim, "kitchen")).toEqual([]);
 });
 
+it("keeps Inventory's and Bar Inventory's photos apart, each counted on its own", async () => {
+  const count = async (area: string) => Number((await stan("GET", `/api/photos?area=${area}&limit=1`)).headers.get("X-Total-Count"));
+  await upload(admin, { ...loose(), group: "inventory", caption: "Dry storage" });
+  const before = { inventory: await count("inventory"), bar: await count("bar") };
+  for (const caption of ["Back shelf", "Well", "Glassware"]) expect(typeof await upload(admin, { ...loose(), group: "bar", caption })).toBe("string");
+  expect((await gallery(stan, "bar")).map((photo) => [photo.area, photo.label])).toEqual([["bar", "Glassware"], ["bar", "Well"], ["bar", "Back shelf"]]);
+  expect((await gallery(stan, "inventory")).map((photo) => photo.label)).toEqual(["Dry storage"]);
+  expect({ inventory: await count("inventory"), bar: await count("bar") }).toEqual({ inventory: before.inventory, bar: before.bar + 3 });
+  // Adding, editing and deleting follow Bar Inventory's rights: staff only read it.
+  expect(await upload(stan, { ...loose(), group: "bar" })).toBe(403);
+  const [{ id }] = await gallery(stan, "bar");
+  expect((await stan("PATCH", `/api/photos/${id}`, { label: "Mine" })).status).toBe(403);
+  expect((await stan("POST", `/api/photos/${id}/archive`)).status).toBe(403);
+  expect((await admin("POST", `/api/photos/${id}/archive`)).status).toBe(200);
+  expect(await count("bar")).toBe(before.bar + 2);
+});
+
+it("closes Bar Inventory's gallery to a role that sees Inventory but not Bar Inventory", async () => {
+  const id = await upload(admin, { ...loose(), group: "bar" });
+  await upload(admin, { ...loose(), group: "inventory" });
+  const [saved] = await db.select({ hidden: schema.roleNavHidden.hidden }).from(schema.roleNavHidden).where(eq(schema.roleNavHidden.role, "staff"));
+  const hide = (hidden: string[]) => db.insert(schema.roleNavHidden).values({ role: "staff", hidden })
+    .onConflictDoUpdate({ target: schema.roleNavHidden.role, set: { hidden } });
+  await hide([...(saved?.hidden ?? []), "inventory.bar"]);
+  try {
+    expect((await stan("GET", "/api/photos?area=bar")).status).toBe(403);
+    expect(await gallery(stan, "inventory")).toHaveLength(1);
+    // Its photos have no other way in: not their record, not their links.
+    expect(await opens(stan, id)).toBe(false);
+    expect((await stan("GET", `/api/attachments/${id}`)).status).toBe(404);
+    expect((await stan("PATCH", `/api/photos/${id}`, { label: "Mine" })).status).toBe(404);
+    expect(await gallery(pat, "bar")).toHaveLength(1);
+    expect(await gallery(admin, "bar")).toHaveLength(1);
+  } finally {
+    await hide(saved?.hidden ?? []);
+  }
+  expect((await stan("GET", "/api/photos?area=bar")).status).toBe(200);
+});
+
 it("a new version of a Kitchen photo shows in the gallery with its label and date", async () => {
   const id = await upload(kim, { ...loose(), group: "kitchen", caption: "Walk-in", photoDate: "2026-11-01" });
   const started = await admin("POST", "/api/documents", { name: "Walk-in", docType: "photo", recordType: "document", documentId: id,
@@ -255,7 +294,7 @@ for (const area of ["kitchen", "inventory"] as const)
 it("refuses a gallery to a person who may not read its area", async () => {
   setPolicyMatrix({ ...defaultMatrix, staff: { ...defaultMatrix.staff, recipes_menus: "none", inventory_bar: "none" } });
   try {
-    for (const area of ["kitchen", "inventory"]) expect((await stan("GET", `/api/photos?area=${area}`)).status).toBe(403);
+    for (const area of ["kitchen", "inventory", "bar"]) expect((await stan("GET", `/api/photos?area=${area}`)).status).toBe(403);
   } finally {
     setPolicyMatrix(null);
   }

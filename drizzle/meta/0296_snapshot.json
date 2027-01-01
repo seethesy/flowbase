@@ -1,6 +1,6 @@
 {
-  "id": "dc9ff845-eb6c-4e03-9d75-b032fb0377a8",
-  "prevId": "7d2f1f0f-a632-41a2-a517-7a464c5a41fe",
+  "id": "41f64c50-e207-411b-8225-16a7a43111c4",
+  "prevId": "dc9ff845-eb6c-4e03-9d75-b032fb0377a8",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -25156,6 +25156,92 @@
           "value": "not \"notes_docs\".\"pinned\" or num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\", \"notes_docs\".\"task_id\", \"notes_docs\".\"influencer_id\", \"notes_docs\".\"client_id\", \"notes_docs\".\"vendor_id\", \"notes_docs\".\"item_id\", \"notes_docs\".\"tab\") = 0"
         }
       },
+      "isRLSEnabled": true
+    },
+    "public.photo_markups": {
+      "name": "photo_markups",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attachment_id": {
+          "name": "attachment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "marks": {
+          "name": "marks",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "photo_markups_attachment_id_attachments_id_fk": {
+          "name": "photo_markups_attachment_id_attachments_id_fk",
+          "tableFrom": "photo_markups",
+          "tableTo": "attachments",
+          "columnsFrom": [
+            "attachment_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "photo_markups_attachment_id_unique": {
+          "name": "photo_markups_attachment_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "attachment_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": true
     }
   },

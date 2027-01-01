@@ -7,12 +7,12 @@ import { builtin, editGrid, gridRow, namedBlock, putLayout, reloadWithLayout, ro
 // columns at most, a card's own grid more; and every piece sits in its cell,
 // with no depth or free placement to set.
 
-const KEY = "inventory.photos";
+const KEY = "kitchen.photos";
 const FULL = "This row is full: a row here holds 3 columns at most.";
 
 async function seed(page: Page, doc: unknown) {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/inventory/photos");
+  await page.goto("/#/kitchen/photos");
   const result = await putLayout(page, KEY, doc);
   expect(result.status, JSON.stringify(result.body)).toBe(200);
   await reloadWithLayout(page, KEY);

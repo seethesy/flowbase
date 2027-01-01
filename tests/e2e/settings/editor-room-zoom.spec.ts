@@ -15,8 +15,8 @@ import { cancelEditing, editorBar, editorPanel, editPage, openPanel, saveAndExit
 // 100%, − and +, Ctrl+scroll, Ctrl+0); edits land the same at any zoom.
 // Each edit session opens in the default view; nothing is kept.
 
-const KEY = "inventory.photos";
-const PATH = "/#/inventory/photos";
+const KEY = "kitchen.photos";
+const PATH = "/#/kitchen/photos";
 const stored = async () =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, KEY)))[0]?.layout as LayoutDoc | undefined);
 const panel = (page: Page) => editorPanel(page);
