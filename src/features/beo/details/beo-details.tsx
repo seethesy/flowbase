@@ -38,11 +38,9 @@ export function BeoDetails({ input, checks }: { input: RenderInput; checks: Pull
   const now = useMomentNow(details.schedule, input.document);
   const { cards } = details;
   const body = (card: DetailCard): ReactNode => {
-    switch (card.kind) {
-      case "summary": return <><DetailRows rows={card.rows} /><People people={details.people} /></>;
-      case "schedule": return <><Schedule details={details} now={now} /><DetailRows rows={card.rows} /></>;
-      default: return <>{card.restrictions && <GuestRestrictionsBlock value={card.restrictions} />}<DetailRows rows={card.rows} /></>;
-    }
+    if (card.kind === "summary") return <><DetailRows rows={card.rows} /><People people={details.people} /></>;
+    if (card.kind === "schedule") return <><Schedule details={details} now={now} /><DetailRows rows={card.rows} /></>;
+    return <>{card.restrictions && <GuestRestrictionsBlock value={card.restrictions} />}<DetailRows rows={card.rows} /></>;
   };
   return (
     <div className="beo-details">
