@@ -607,7 +607,7 @@ describe("other ways a lead reaches Closing or Closed", () => {
   });
 
   it("makes the event for a lead imported at Closed, with the client the import named", async () => {
-    const result = await createImportedLead(db, admin.actor, importLeadInputSchema.parse({
+    const result = await createImportedLead(db, { ...admin.actor, role: "software_engineer" }, importLeadInputSchema.parse({
       title: "Imported reunion", date: "2027-05-08", startTime: "17:00", status: "closed", client: { name: "Sample Family" },
     }));
     const [event] = await eventsOf(result.leadId);

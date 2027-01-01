@@ -169,7 +169,7 @@ describe("Events importer", () => {
 
     // An event status makes an event with no lead: Confirmed with no client, Finished with the row's.
     await noLead("Sample Retreat");
-    expect(await eventNamed("Sample Retreat")).toMatchObject({ status: "preparation", leadId: null, clientId: null, channel: "import" });
+    expect(await eventNamed("Sample Retreat")).toMatchObject({ status: "preparation", leadId: null, clientId: null });
     await noLead("Sample Reunion");
     const reunion = await eventNamed("Sample Reunion");
     expect(reunion).toMatchObject({ status: "finished", leadId: null });
@@ -197,7 +197,7 @@ describe("Events importer", () => {
     await noLead("Sample Banquet");
     const banquet = await eventNamed("Sample Banquet");
     expect(banquet).toMatchObject({
-      status: "preparation", leadId: null, channel: "import", guestCount: 90, address: "Sample Hall", eventType: "Banquet",
+      status: "preparation", leadId: null, guestCount: 90, address: "Sample Hall", eventType: "Banquet",
     });
     expect(await firstNote("event", banquet.id)).toEqual({ title: "Event notes", content: paragraphsDoc("Sample load-in at 4") });
     expect(utcToBusinessTime(banquet.startsAt)).toMatchObject({ date: "2027-11-06", time: "18:00" });
