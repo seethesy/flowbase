@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dishQuantity, kitchenBeo, placeOf } from "../../shared/kitchen-beo";
+import { amountText, dishQuantity, kitchenBeo, placeOf, quantityText } from "../../shared/kitchen-beo";
 import { noGuestRestrictions } from "../../shared/guest-restrictions";
 import type { KitchenEventDish, KitchenEventMenu } from "../../shared/kitchen-overview";
 
@@ -11,7 +11,7 @@ const dish = (n: number, over: Partial<KitchenEventDish> = {}): KitchenEventDish
   allergens: [], dietaryTags: [], servings: 120, notes: "", beoNote: "", ...over,
 });
 const menu = (dishes: KitchenEventDish[], over: Partial<KitchenEventMenu> = {}) =>
-  ({ dishes, kitchenNotes: [], restrictions: noGuestRestrictions, ...over });
+  ({ dishes, drinks: [], eventNotes: null, kitchenNotes: [], restrictions: noGuestRestrictions, ...over });
 
 describe("the Kitchen BEO's courses", () => {
   it("fills the tags of allergens a guest is allergic to, first, and outlines the others", () => {
@@ -29,10 +29,19 @@ describe("the Kitchen BEO's courses", () => {
   it("counts a dish with pieces per guest in pieces and any other in servings", () => {
     const pieces = (typed: number | null, recommended: number | null) => ({ perGuest: 2, typed, recommended });
     expect(dishQuantity(dish(1, { pieces: pieces(null, 1240) }))).toEqual({ quantity: "1,240", unit: "pieces" });
-    expect(dishQuantity(dish(1, { pieces: pieces(1, 240) }))).toEqual({ quantity: "1", unit: "piece" });
+    expect(dishQuantity(dish(1, { pieces: pieces(1, 240) }))).toEqual({ quantity: "1", unit: "pieces" });
     expect(dishQuantity(dish(1, { pieces: pieces(null, null) }))).toEqual({ quantity: "2", unit: "per guest" });
     expect(dishQuantity(dish(1))).toEqual({ quantity: "120", unit: "servings" });
-    expect(dishQuantity(dish(1, { servings: null }))).toEqual({ quantity: "", unit: "" });
+    expect(dishQuantity(dish(1, { servings: null }))).toEqual({ quantity: "", unit: "servings" });
+    // One of something is said in the singular.
+    const [course] = kitchenBeo(menu([dish(1, { pieces: pieces(1, 240) }), dish(2, { servings: 1 }), dish(3), dish(4, { servings: null })])).courses;
+    expect(course.lines.map((line) => [line.quantity, line.unit])).toEqual([["1", "piece"], ["1", "serving"], ["120", "servings"], ["TBD", ""]]);
+  });
+
+  it("reads a typed number with or without its comma as the same", () => {
+    expect(["1240", "1,240", " 12.50 ", "2 to 3", ""].map(quantityText)).toEqual(["1,240", "1,240", "12.5", "2 to 3", ""]);
+    expect(amountText({ quantity: "1240", unit: "pieces" })).toBe("1,240 pieces");
+    expect(amountText({ quantity: "", unit: "pieces" })).toBe("");
   });
 
   it("says TBD for a dish with no number only beside dishes with one", () => {
@@ -65,11 +74,11 @@ describe("the Kitchen BEO's courses", () => {
       { group: "", note: "Nut-free kitchen", recipeIds: [] },
     ] }));
     expect(beo.courses.map((course) => course.notes.map((note) => note.note))).toEqual([["Fire at 6"], ["Warm plates"]]);
-    expect(beo.notes.map((note) => note.note)).toEqual(["Ask the captain", "Nut-free kitchen"]);
+    expect(beo.groupNotes.map((note) => note.note)).toEqual(["Ask the captain", "Nut-free kitchen"]);
   });
 
   it("has no course for an event with no dishes", () => {
-    expect(kitchenBeo(menu([]))).toEqual({ courses: [], notes: [] });
+    expect(kitchenBeo(menu([]))).toEqual({ courses: [], groupNotes: [], drinks: [], notes: { doc: null, text: "", edited: false, event: null } });
   });
 });
 

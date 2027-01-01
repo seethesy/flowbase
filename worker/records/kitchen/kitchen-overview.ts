@@ -1,6 +1,7 @@
 import { and, asc, count, eq, gte, ilike, inArray, isNull, lt, max, notIlike } from "drizzle-orm";
 import { roleKeysBasedOn, type Actor } from "../../../shared/access";
 import { calendarEventStatuses } from "../../../shared/calendar";
+import { kitchenBeoChangesSchema, noKitchenChanges, type KitchenBeoChanges, type KitchenBeoEdits } from "../../../shared/kitchen-beo-changes";
 import type { KitchenDisplay } from "../../../shared/kitchen-menu";
 import {
   KITCHEN_OVERVIEW_DAYS,
@@ -20,8 +21,9 @@ import { beoLineKey, drinkLineKeys } from "../../../shared/structured-beo";
 import { structuredDocumentSchema, type StructuredDocument } from "../../../shared/structured-document";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { writeAudit } from "../../audit/log";
+import { among } from "../../db/among";
 import type { Db, DbLike } from "../../db/client";
-import { beos, events, eventShifts, eventStaffSlots, kitchenMenuLineAssignees, kitchenMenuLines, kitchenMenus, recipes, users, venues } from "../../db/schema";
+import { beos, events, eventShifts, eventStaffSlots, kitchenBeoEdits, kitchenMenuLineAssignees, kitchenMenuLines, kitchenMenus, recipes, users, venues } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { salespeopleOf, type SalespersonRef } from "../sales/salespeople";
 
@@ -194,12 +196,33 @@ async function chefsOf(db: DbLike, eventId: string): Promise<string | null> {
   return [...new Set(slots.map((slot) => slot.name || slot.email || slot.typed.trim()).filter(Boolean))].join(", ") || null;
 }
 
+// A dish of the recipe book put on the Kitchen BEO by hand has the recipe's tags as
+// they are now; once the recipe is gone it keeps the last ones.
+export async function withRecipeTags(db: DbLike, changes: KitchenBeoChanges): Promise<KitchenBeoChanges> {
+  const ids = [...new Set(changes.added.flatMap((dish) => dish.recipeId ?? []))];
+  if (!ids.length) return changes;
+  const rows = await db.select({ id: recipes.id, allergens: recipes.allergens, dietaryTags: recipes.dietaryTags }).from(recipes).where(among(recipes.id, ids));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return { ...changes, added: changes.added.map((dish) => {
+    const recipe = byId.get(dish.recipeId ?? "");
+    return recipe ? { ...dish, allergens: recipe.allergens, dietaryTags: recipe.dietaryTags } : dish;
+  }) };
+}
+
+// What the kitchen changed on an event's Kitchen BEO by hand, with its version.
+async function kitchenEditsOf(db: DbLike, eventId: string): Promise<KitchenBeoEdits> {
+  const [row] = await db.select({ changes: kitchenBeoEdits.changes, updatedAt: kitchenBeoEdits.updatedAt }).from(kitchenBeoEdits).where(eq(kitchenBeoEdits.eventId, eventId));
+  if (!row) return { changes: noKitchenChanges, updatedAt: null };
+  return { changes: await withRecipeTags(db, kitchenBeoChangesSchema.parse(row.changes)), updatedAt: row.updatedAt.toISOString() };
+}
+
 // The Kitchen BEO of one event: its facts, the guests' allergies and dietary
-// restrictions, its dishes, its non-alcoholic drinks and its notes. Anyone who
-// may open the event reads it.
+// restrictions, its dishes, its non-alcoholic drinks and its notes, all as the event
+// has them, and beside them what the kitchen changed by hand. Anyone who may open
+// the event reads it.
 export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: string): Promise<KitchenEventMenu> {
   const event = await findVisibleEvent(db, actor, eventId);
-  const [[menu], [venue], salespeople, eventNotes, removed, notesSummary, restrictions, [lead], chef] = await Promise.all([
+  const [[menu], [venue], salespeople, eventNotes, removed, notesSummary, restrictions, [lead], chef, edits] = await Promise.all([
     db.select().from(kitchenMenus).where(and(eq(kitchenMenus.eventId, eventId), isNull(kitchenMenus.archivedAt), tabKept(kitchenMenus.eventId, "food"))),
     event.venueId ? db.select({ name: venues.name, address: venues.address }).from(venues).where(eq(venues.id, event.venueId)) : Promise.resolve([]),
     salespeopleOf(db, [eventId]),
@@ -209,6 +232,7 @@ export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: str
     guestRestrictionsOf(db, event),
     event.productionLeadId ? db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, event.productionLeadId)) : Promise.resolve([]),
     chefsOf(db, eventId),
+    kitchenEditsOf(db, eventId),
   ]);
   const lines = menu
     ? await db
@@ -257,6 +281,7 @@ export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: str
     })),
     drinks: kitchenDrinks(drinks.packages, notes.drink),
     kitchenNotes: removed.has("food") ? [] : notes.groups,
+    edits,
   };
 }
 

@@ -2297,6 +2297,10 @@
       "tab"
     ],
     "event-history.empty": [],
+    "event-history.field-of": [
+      "field",
+      "name"
+    ],
     "event-history.filter": [],
     "event-history.filter-all": [],
     "event-history.filter-details": [],
@@ -2306,6 +2310,24 @@
     "event-history.filter-staffing": [],
     "event-history.flowbase": [
       "crmName"
+    ],
+    "event-history.kitchen-beo": [],
+    "event-history.kitchen-beo-added": [
+      "name"
+    ],
+    "event-history.kitchen-beo-course-order": [],
+    "event-history.kitchen-beo-hid": [
+      "name"
+    ],
+    "event-history.kitchen-beo-line-order": [
+      "name"
+    ],
+    "event-history.kitchen-beo-menu-order": [],
+    "event-history.kitchen-beo-removed": [
+      "name"
+    ],
+    "event-history.kitchen-beo-showed": [
+      "name"
     ],
     "event-history.no": [],
     "event-history.on": [
@@ -4309,8 +4331,27 @@
     "item-picker.restore": [
       "name"
     ],
+    "kitchen-event-menu.add-dish": [],
+    "kitchen-event-menu.add-dish.typed": [],
+    "kitchen-event-menu.add-drink": [],
+    "kitchen-event-menu.add-drink.typed": [],
+    "kitchen-event-menu.allergen-removed": [
+      "allergens"
+    ],
+    "kitchen-event-menu.allergen-removed-by": [
+      "allergens",
+      "name"
+    ],
     "kitchen-event-menu.back": [],
+    "kitchen-event-menu.change-restrictions": [],
     "kitchen-event-menu.drinks.title": [],
+    "kitchen-event-menu.edit.course-name": [],
+    "kitchen-event-menu.edit.drink-quantity": [],
+    "kitchen-event-menu.edit.kitchen-note": [],
+    "kitchen-event-menu.edit.no-quantity": [],
+    "kitchen-event-menu.event-value": [
+      "value"
+    ],
     "kitchen-event-menu.facts.captain": [],
     "kitchen-event-menu.facts.chef": [],
     "kitchen-event-menu.facts.date": [],
@@ -4318,6 +4359,10 @@
     "kitchen-event-menu.facts.food-ready-by": [],
     "kitchen-event-menu.facts.sales-manager": [],
     "kitchen-event-menu.facts.servings": [],
+    "kitchen-event-menu.food-ready-by.note": [],
+    "kitchen-event-menu.mark.added": [],
+    "kitchen-event-menu.mark.edited": [],
+    "kitchen-event-menu.mark.hidden": [],
     "kitchen-event-menu.menu.kitchen-note": [
       "group"
     ],
@@ -4344,6 +4389,24 @@
       "page",
       "pages"
     ],
+    "kitchen-event-menu.remove-allergen.body": [],
+    "kitchen-event-menu.remove-allergen.confirm": [],
+    "kitchen-event-menu.remove-allergen.title": [
+      "allergen",
+      "dish"
+    ],
+    "kitchen-event-menu.removed-dishes.one": [
+      "names"
+    ],
+    "kitchen-event-menu.removed-dishes.other": [
+      "names"
+    ],
+    "kitchen-event-menu.reset": [],
+    "kitchen-event-menu.reset-all": [],
+    "kitchen-event-menu.reset-all.body": [],
+    "kitchen-event-menu.reset-all.confirm": [],
+    "kitchen-event-menu.reset-all.title": [],
+    "kitchen-event-menu.saved": [],
     "kitchen-overview.search.placeholder": [],
     "kitchen-overview.table.events": [],
     "kitchen-overview.table.events-one": [],

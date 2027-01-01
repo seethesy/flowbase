@@ -83,7 +83,9 @@
 .kitchen-paper__page .kitchen-lines--uncounted > .kitchen-line { grid-template-columns: minmax(0, 1fr) minmax(0, 190px); }
 .kitchen-paper__page .kitchen-line__quantity > strong { font-size: 18px; }
 .kitchen-paper__page .kitchen-line__quantity > small,
-.kitchen-paper__page .kitchen-line__facts { color: var(--paper-doc-muted); }
+.kitchen-paper__page .kitchen-line__facts,
+.kitchen-paper__page .kitchen-event-value { color: var(--paper-doc-muted); }
+.kitchen-paper__page .kitchen-mark { border-color: var(--paper-ink); color: var(--paper-ink); }
 .kitchen-paper__page .kitchen-line + .kitchen-line,
 .kitchen-paper__page .kitchen-drink + .kitchen-drink { border-top: 1px solid var(--paper-rule); }
 .kitchen-paper__page .kitchen-group-note { margin: 0; padding: var(--space-2) var(--space-3); border-radius: 0; background: none; break-inside: avoid; }

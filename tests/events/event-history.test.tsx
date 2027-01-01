@@ -44,6 +44,10 @@ test.each<[string, Partial<EventActivity>, string]>([
   ["a removed menu item", { record: "dish", action: "archive", subject: "Lemon tart" }, "Ash Lane removed Lemon tart from the menu"],
   ["a changed menu item", { record: "dish", subject: "Lemon tart", changes: { plannedQuantity: { before: 40, after: 60 } } },
     "Ash Lane changed Quantity from 40 to 60 on Lemon tart"],
+  ["a Kitchen BEO changed by hand", { record: "kitchen_beo", changes: {
+    "amount:Short rib": { before: "240 servings", after: "260 servings" }, "hidden:Pear tart": { before: false, after: true }, "courseTime:Dinner": { before: null, after: "18:30" },
+    "added:Nut tart": { before: null, after: true }, "courseOrder:": { before: null, after: true }, "foodReadyBy:": { before: "16:30", after: "16:45" }, "kitchenBeoNotes:": { before: "Long", after: "Longer" },
+  } }, "Ash Lane changed Quantity of Short rib from 240 servings to 260 servings, hid Pear tart, set Course Time of Dinner to 6:30 PM, added Nut tart, changed the order of the courses, changed Food Ready By from 4:30 PM to 4:45 PM, changed Notes on Kitchen BEO"],
   ["a person assigned", { record: "position", subject: "Server", changes: { person: { before: null, after: "Bo Reed" } } }, "Ash Lane assigned Bo Reed to Server"],
   ["a person taken off", { record: "position", subject: "Server", changes: { person: { before: "Bo Reed", after: null } } }, "Ash Lane took Bo Reed off Server"],
   ["a recorded payment", { record: "payment", action: "create", amountCents: 50_000 }, "Ash Lane recorded a payment of $500.00"],

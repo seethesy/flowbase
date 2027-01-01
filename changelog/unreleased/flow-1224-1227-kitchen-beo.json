@@ -12,5 +12,12 @@
     "area": "Kitchen",
     "link": "/kitchen/overview",
     "keys": ["FLOW-1226"]
+  },
+  {
+    "kind": "New",
+    "text": "The kitchen can edit a Kitchen BEO by hand: quantities, names, notes, tags, courses, drinks and dishes of its own. Edited lines are marked, and the event, its BEO and its orders stay as they are.",
+    "area": "Kitchen",
+    "link": "/kitchen/overview",
+    "keys": ["FLOW-1227"]
   }
 ]

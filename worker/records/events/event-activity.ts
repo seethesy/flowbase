@@ -14,6 +14,7 @@ import {
   eventShifts,
   eventStaffSlots,
   eventStatusHistory,
+  kitchenBeoEdits,
   kitchenMenuLines,
   kitchenMenus,
   payments,
@@ -42,6 +43,7 @@ type Row = { id: string; at: Date; actorName: string | null; actorEmail: string 
 const recordOf = {
   event: "event",
   kitchen_menu_line: "dish",
+  kitchen_beo: "kitchen_beo",
   event_shift: "shift",
   event_staff_slot: "position",
   payment: "payment",
@@ -51,6 +53,7 @@ const recordOf = {
 type ActivityEntity = keyof typeof recordOf;
 const kindOfEntity: Record<Exclude<ActivityEntity, "event">, EventActivityKind> = {
   kitchen_menu_line: "menu",
+  kitchen_beo: "menu",
   event_shift: "staffing",
   event_staff_slot: "staffing",
   payment: "payments",
@@ -92,6 +95,7 @@ export async function eventActivity(
       sql`${auditLog.entityId}::text in (select jsonb_array_elements_text(gone.changes->'deletedDishIds'->'after') from audit_log gone
         where gone.entity_type = 'event' and gone.entity_id = ${eventId} and gone.changes ? 'deletedDishIds')`,
     ),
+    kitchen_beo: inArray(auditLog.entityId, db.select({ id: kitchenBeoEdits.id }).from(kitchenBeoEdits).where(eq(kitchenBeoEdits.eventId, eventId))),
     event_shift: inArray(auditLog.entityId, shiftIds),
     event_staff_slot: inArray(auditLog.entityId, db.select({ id: eventStaffSlots.id }).from(eventStaffSlots).where(inArray(eventStaffSlots.shiftId, shiftIds))),
     payment: inArray(auditLog.entityId, db.select({ id: payments.id }).from(payments).where(eq(payments.eventId, eventId))),
@@ -230,6 +234,7 @@ async function namesOf(db: DbLike, entries: AuditRow[]) {
           return { subject: found?.label || found?.kind || "", amountCents: found?.amountCents ?? null };
         }
         case "event":
+        case "kitchen_beo": // its changes name what they are of
         case "attachment": // its file says it all
         default:
           return { subject: "", amountCents: null };

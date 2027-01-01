@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { KitchenEventMenuPage, KitchenEventMenuPrint } from "../../src/features/kitchen/kitchen-event-menu";
 import { queryClient } from "../../src/app/queryClient";
+import { noKitchenChanges } from "../../shared/kitchen-beo-changes";
 import { kitchenDrinks, type KitchenDrinkLine, type KitchenEventMenu } from "../../shared/kitchen-overview";
 
 // The Kitchen BEO of one event. Invented data only.
@@ -40,6 +41,7 @@ const menu = (eventNotes: KitchenEventMenu["eventNotes"]): KitchenEventMenu => (
   }],
   drinks: [{ key: "sodas:bar:lemonade", name: "Synthetic lemonade", amount: "24 each", beoNote: "" }],
   kitchenNotes: [],
+  edits: { changes: noKitchenChanges, updatedAt: null },
 });
 
 beforeEach(() => queryClient.clear());
@@ -94,7 +96,7 @@ describe("the Kitchen BEO page", () => {
     expect(within(line).getByRole("img", { name: "Guest Allergy" })).toBeTruthy();
     expect(line.querySelector(".guest-tag--large")).toBeNull();
     expect(within(line).getByRole("link", { name: "Synthetic short rib" }).getAttribute("href")).toBe(`/recipes/${recipeId}`);
-    expect(screen.getByRole("list", { name: "Non-Alcoholic Drinks" }).textContent).toBe("Synthetic lemonade24 each");
+    expect(screen.getByRole("list", { name: "Non-Alcoholic Drinks" }).textContent).toBe("Synthetic lemonade 24 each");
     // Print is the main action; Print preview is under More and
     // opens the print page.
     expect(screen.getByRole("button", { name: "Print" })).toBeTruthy();

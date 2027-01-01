@@ -116,6 +116,8 @@ export type AuditEntity =
   | "pull_list_line"
   | "kitchen_menu"
   | "kitchen_menu_line"
+  // What the kitchen changed by hand on an event's Kitchen BEO: one row per save.
+  | "kitchen_beo"
   | "event_planning"
   | "truck"
   | "truck_assignment"

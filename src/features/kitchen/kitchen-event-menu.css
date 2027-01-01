@@ -22,9 +22,15 @@
 .kitchen-line__quantity > strong { font-size: 21px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .kitchen-line__quantity > small { color: var(--muted); font-size: 14px; }
 .kitchen-line__dish { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.kitchen-line__name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); max-width: 100%; }
+.kitchen-line__name > :first-child { min-width: 0; }
 .kitchen-line__facts { color: var(--muted); }
 .kitchen-line__note { margin: 0; font-size: 14px; white-space: pre-wrap; }
 .kitchen-line__tags { padding-top: 2px; }
+/* That the kitchen changed it, in a word; what the event says now, or who took an
+   allergen off, in a line. */
+.kitchen-mark { flex: none; padding: 1px 6px; border: 1px solid var(--border-dark); border-radius: 4px; color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.4; }
+.kitchen-event-value { display: block; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
 .kitchen-lines--uncounted > .kitchen-line { grid-template-columns: minmax(0, 1fr) minmax(0, 200px); }
 .kitchen-lines--uncounted > .kitchen-line > .kitchen-line__quantity { display: none; }
 .kitchen-group-note {

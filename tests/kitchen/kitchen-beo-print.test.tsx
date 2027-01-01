@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { noKitchenChanges } from "../../shared/kitchen-beo-changes";
 import { queryClient } from "../../src/app/queryClient";
 import { KitchenBeoPaper, noteParts } from "../../src/features/kitchen/kitchen-beo-print";
 import type { KitchenEventDish, KitchenEventMenu } from "../../shared/kitchen-overview";
@@ -23,6 +24,7 @@ const menu = (more: Partial<KitchenEventMenu> = {}): KitchenEventMenu => ({
   dishes: [1, 2].map((index) => dish(index)), drinks: [{ key: "a", name: "Synthetic cola", amount: "24 cans", beoNote: "" }], kitchenNotes: [],
   eventNotes: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Use the side door" }] }] },
   notesSummary: { count: 1, updatedAt: null },
+  edits: { changes: noKitchenChanges, updatedAt: null },
   ...more,
 });
 const heights: [string, number][] = [

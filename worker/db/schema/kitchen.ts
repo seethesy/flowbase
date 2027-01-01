@@ -1,6 +1,7 @@
 // Recipes and kitchen menus.
 import { sql } from "drizzle-orm";
 import { boolean, check, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import type { KitchenBeoChanges } from "../../../shared/kitchen-beo-changes";
 import { kitchenDisplays } from "../../../shared/kitchen-menu";
 import { kitchenProgresses } from "../../../shared/kitchen-overview";
 import { recipeKinds, type MenuCategory } from "../../../shared/recipes";
@@ -85,6 +86,17 @@ export const kitchenMenus = pgTable("kitchen_menus", {
     .references(() => events.id),
   leavesKitchenAt: timestamptz("leaves_kitchen_at"),
   generatedAt: timestamptz("generated_at"),
+}).enableRLS();
+// What the kitchen changed by hand on an event's Kitchen BEO
+// (shared/kitchen-beo-changes.ts): only the changed values, laid over the page made
+// from the event. One per event; `updated_at` is the version a save is checked against.
+export const kitchenBeoEdits = pgTable("kitchen_beo_edits", {
+  ...baseColumns(),
+  eventId: uuid("event_id")
+    .notNull()
+    .unique()
+    .references(() => events.id),
+  changes: jsonb("changes").$type<KitchenBeoChanges>().notNull(),
 }).enableRLS();
 export const kitchenMenuLines = pgTable(
   "kitchen_menu_lines",

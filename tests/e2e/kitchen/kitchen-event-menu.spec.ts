@@ -345,6 +345,95 @@ test("Print Preview and Print show only the printout, which says what the page s
   await expect(page.getByRole("button", { name: "Print", exact: true })).toBeHidden();
 });
 
+// The kitchen's own changes: typed on the page, marked on it and on the printout,
+// and never on the event.
+const quantityBox = (page: Page) => page.getByRole("textbox", { name: "Quantity of Synthetic short rib" });
+const header = (page: Page) => page.locator('[data-page-header="kitchen.event-menu"]');
+const button = (at: Page | Locator, name: string) => at.getByRole("button", { name, exact: true });
+
+test("a quantity changed by hand is marked as edited on the page and the printout until it is reset, and the event keeps its own", async ({ page, isMobile }) => {
+  test.skip(isMobile, "One viewport is enough.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  const open = async () => {
+    await page.goto(`/#/kitchen/events/${fallGala().id}`);
+    await expect(line(page, "Synthetic short rib")).toBeVisible();
+  };
+  await open();
+  await button(header(page), "Edit").click();
+  await expect(quantityBox(page)).toHaveValue("75");
+  await quantityBox(page).fill("80");
+  await button(header(page), "Save").click();
+  await expect(button(header(page), "Edit")).toBeVisible();
+  const rib = line(page, "Synthetic short rib");
+  await expect(rib.locator(".kitchen-line__quantity")).toHaveText("80servings");
+  await expect(rib.getByText("Edited", { exact: true })).toBeVisible();
+  expect((await browserDb((db) => db.select({ servings: s.kitchenMenuLines.plannedQuantity }).from(s.kitchenMenuLines))).map((row) => Number(row.servings))).toEqual([75]);
+
+  // The event comes to another number: the kitchen's stays, the event's is beside it.
+  await browserDb((db) => db.update(s.kitchenMenuLines).set({ plannedQuantity: 90 }));
+  await openPrintout(page);
+  await page.reload();
+  await expect(page.locator('.kitchen-paper[aria-busy="false"]')).toBeAttached();
+  const printed = line(page.locator(".kitchen-sheet"), "Synthetic short rib");
+  await expect(printed.locator(".kitchen-line__quantity")).toHaveText("80servings");
+  await expect(printed.getByText("Edited", { exact: true })).toBeVisible();
+  await expect(printed).toContainText("Event: 90 servings");
+
+  await open();
+  await button(header(page), "Edit").click();
+  await button(page, "Reset Synthetic short rib").click();
+  await expect(quantityBox(page)).toHaveValue("90");
+  await button(header(page), "Save").click();
+  await expect(button(header(page), "Edit")).toBeVisible();
+  await expect(rib.locator(".kitchen-line__quantity")).toHaveText("90servings");
+  await expect(page.getByText("Edited", { exact: true })).toHaveCount(0);
+});
+
+test("Cancel leaves the Kitchen BEO as it was, and asks first when something was changed", async ({ page, isMobile }) => {
+  test.skip(isMobile, "One viewport is enough.");
+  await seed();
+  await page.goto(`/#/kitchen/events/${fallGala().id}`);
+  await button(header(page), "Edit").click();
+  await expect(quantityBox(page)).toHaveValue("75");
+  await button(header(page), "Cancel").click();
+  await expect(button(header(page), "Edit")).toBeVisible();
+
+  await button(header(page), "Edit").click();
+  await quantityBox(page).fill("80");
+  await button(header(page), "Cancel").click();
+  await button(page, "Keep Editing").click();
+  await expect(quantityBox(page)).toHaveValue("80");
+  await button(header(page), "Cancel").click();
+  await button(page, "Discard").click();
+  await expect(button(header(page), "Edit")).toBeVisible();
+  await expect(line(page, "Synthetic short rib").locator(".kitchen-line__quantity")).toHaveText("75servings");
+});
+
+test("the form is in the page's own layout, uncrowded at 1280×800, and fits a phone", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Sets its own sizes.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  await saveRestrictions(fallGala().id);
+  await page.goto(`/#/kitchen/events/${fallGala().id}`);
+  await button(header(page), "Edit").click();
+  const courses = page.getByRole("list", { name: "Courses and Dishes" });
+  await expect(courses).toBeVisible();
+  const [form, facts, drinks, notes] = await Promise.all([courses, course(page, "Event Facts"), drinksList(page), page.getByRole("textbox", { name: "Notes", exact: true })].map(boxOf));
+  expect(facts.x).toBeGreaterThan(form.x + form.width - 1);
+  expect(drinks.y).toBeGreaterThan(facts.y + facts.height - 1);
+  expect(notes.y).toBeGreaterThan(drinks.y + drinks.height - 1);
+  for (const part of [page.locator(".page-header-right").first(), courses, course(page, "Event Facts"), drinksList(page)]) await expectNoCrowding(part);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(quantityBox(page)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  await expectNoCrowding(courses);
+  // The dish's name has its own row, inside the card.
+  const [list, name] = await Promise.all([courses, page.getByRole("textbox", { name: "Name of Synthetic short rib" })].map(boxOf));
+  expect(name.x + name.width).toBeLessThanOrEqual(list.x + list.width);
+});
+
 // The page's breadcrumb says where it lives, not "Page not found".
 test("the Kitchen BEO's breadcrumb is Workspace / Kitchen / the event, and Kitchen opens the Overview", async ({ page, isMobile }) => {
   test.skip(isMobile, "Phones show a back arrow and the page name instead of the breadcrumb.");
@@ -389,10 +478,9 @@ test("the Kitchen BEO with the editor open at 1280×800 is uncrowded", async ({ 
   await saveRestrictions(fallGala().id);
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
-  // Print as the main action and More, which lists Print preview.
-  const header = page.locator('[data-page-header="kitchen.event-menu"]');
-  expect(await header.locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action"))))
-    .toEqual(["kitchen-event-menu.print", "record-header.more"]);
+  // Print as the main action, then Edit and More, which lists Print Preview.
+  expect(await header(page).locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action"))))
+    .toEqual(["kitchen-event-menu.print", "kitchen.event-menu.edit", "record-header.more"]);
   expect(await optionTexts(page.locator('[data-page-header="kitchen.event-menu"]').getByRole("combobox", { name: "More", exact: true }))).toEqual(["Print Preview"]);
   await startEditing(page);
   await expect(page.getByRole("button", { name: "Print", exact: true })).toBeVisible();

@@ -5,13 +5,12 @@ import type { JSONContent } from "@tiptap/core";
 import { kitchenBeo, placeOf } from "../../../shared/kitchen-beo";
 import { restrictionsLine } from "../../../shared/guest-restrictions";
 import type { KitchenEventMenu } from "../../../shared/kitchen-overview";
-import { isRichTextEmpty } from "../../../shared/rich-text-plain";
 import { T } from "../../app/copy";
 import { PrintToolbar } from "../../components/print/PrintLayout";
 import { RichTextView } from "../../components/rich-text/RichTextView";
 import { useBusinessSettings } from "../../services/settings";
 import { GuestRestrictionsBlock } from "../common/guest-restrictions";
-import { CourseFacts, CourseName, DishLine, DrinkLine, DrinksTitle, eventFacts, FoodReadyLabel, FoodReadyTime, GroupNote, NotesSummary, NotesTitle } from "./kitchen-beo-parts";
+import { CourseFacts, CourseName, DishLine, DrinkLine, DrinksTitle, eventFacts, EventValues, FoodReadyLabel, FoodReadyTime, GroupNote, NotesSummary, NotesTitle } from "./kitchen-beo-parts";
 import { paperPages, type PaperLayout, type PaperPage, type PaperPart, type PaperSection } from "./kitchen-beo-pages";
 import "./kitchen-event-menu.css";
 import "./kitchen-beo-print.css";
@@ -47,7 +46,7 @@ export function noteParts(doc: JSONContent | null | undefined): JSONContent[] {
 
 function paperOf(data: KitchenEventMenu, company: string): Paper {
   const beo = kitchenBeo(data);
-  const notes = (from: (typeof beo)["notes"]): Piece[] => from.map((note) => ({ key: `note:${note.group}`, row: false, node: <GroupNote note={note} /> }));
+  const notes = (from: (typeof beo)["groupNotes"]): Piece[] => from.map((note) => ({ key: `note:${note.group}`, row: false, node: <GroupNote note={note} /> }));
   const sections = beo.courses.map((course): Section => ({
     key: course.key,
     label: course.name || "Menu",
@@ -57,16 +56,19 @@ function paperOf(data: KitchenEventMenu, company: string): Paper {
     pieces: [...course.lines.map((line): Piece => ({ key: line.key, row: true, node: <DishLine line={line} links={false} /> })), ...notes(course.notes)],
   }));
   const ends: Section[] = [];
-  if (beo.notes.length) sections.push({ key: "kitchen-notes", label: "Kitchen Notes", pieces: notes(beo.notes) });
-  if (data.drinks.length) ends.push({
+  if (beo.groupNotes.length) sections.push({ key: "kitchen-notes", label: "Kitchen Notes", pieces: notes(beo.groupNotes) });
+  if (beo.drinks.length) ends.push({
     key: "drinks", label: "Non-Alcoholic Drinks", title: <DrinksTitle />, list: "kitchen-drinks",
-    pieces: data.drinks.map((drink, index) => ({ key: drink.key || String(index), row: true, node: <DrinkLine drink={drink} /> })),
+    pieces: beo.drinks.map((drink) => ({ key: drink.key, row: true, node: <DrinkLine drink={drink} /> })),
   });
-  if (!isRichTextEmpty(data.eventNotes)) ends.push({
-    key: "notes", label: "Notes", title: <NotesTitle />, facts: <NotesSummary data={data} />,
-    pieces: noteParts(data.eventNotes).map((node, index) => ({
-      key: String(index), row: false, node: <div className="kitchen-paper__text"><RichTextView doc={{ type: "doc", content: [node] }} /></div>,
-    })),
+  if (beo.notes.doc) ends.push({
+    key: "notes", label: "Notes", title: <NotesTitle />, facts: <NotesSummary data={data} notes={beo.notes} />,
+    pieces: [
+      ...noteParts(beo.notes.doc).map((node, index) => ({
+        key: String(index), row: false, node: <div className="kitchen-paper__text"><RichTextView doc={{ type: "doc", content: [node] }} /></div>,
+      })),
+      ...(beo.notes.event === null ? [] : [{ key: "event", row: false, node: <div className="kitchen-paper__text"><EventValues values={[beo.notes.event]} /></div> }]),
+    ],
   });
   return { data, company, sections, ends };
 }

@@ -3,6 +3,7 @@ import { guestRestrictionsSchema } from "./guest-restrictions";
 import { id } from "./schema-primitives";
 import { sopContentSchema } from "./sops";
 import type { DrinkType } from "./drinks";
+import { kitchenBeoEditsSchema, noKitchenChanges } from "./kitchen-beo-changes";
 import { kitchenDisplaySchema } from "./kitchen-menu";
 import { linePiecesSchema } from "./pieces";
 import { units, unitLabel, type Unit } from "./units";
@@ -128,6 +129,9 @@ export const kitchenEventMenuSchema = z.object({
   // The recipes of the group's dishes on the BEO place the note after the
   // group's last dish on the sheet.
   kitchenNotes: z.array(z.object({ group: z.string(), note: z.string(), recipeIds: z.array(z.string()).default([]) })).default([]),
+  // What the kitchen changed by hand. Everything above is the event's own;
+  // shared/kitchen-beo.ts lays the changes over it.
+  edits: kitchenBeoEditsSchema.default({ changes: noKitchenChanges, updatedAt: null }),
 });
 export type KitchenEventMenu = z.infer<typeof kitchenEventMenuSchema>;
 
