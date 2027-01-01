@@ -71,7 +71,8 @@ const tablePages: Record<string, string> = {
 
 const fieldCardPages: Record<string, string> = {
   "settings.company/company": "/#/company-settings/company",
-  "settings.defaults/defaults": "/#/company-settings/company?tab=defaults",
+  "settings.company/invoices": "/#/company-settings/company",
+  ...Object.fromEntries(settingsFieldCards["settings.defaults"].map((card) => [`settings.defaults/${card}`, "/#/company-settings/company?tab=defaults"])),
   "settings.sms/sms-settings": "/#/company-settings/company?tab=sms",
   "settings.inventory/ratio-defaults": "/#/company-settings/setup?tab=inventory",
   "settings.inventory/pull-list-buffer": "/#/company-settings/setup?tab=inventory",
@@ -144,7 +145,7 @@ test("hiding Logo keeps its saved value when Company profile is saved", async ({
   test.skip(isMobile, "Live edit is a desktop tool.");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/company-settings/company");
-  await page.getByLabel("Logo").setInputFiles({
+  await page.getByLabel("Logo File").setInputFiles({
     name: "logo.png", mimeType: "image/png",
     buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==", "base64"),
   });
@@ -159,12 +160,12 @@ test("hiding Logo keeps its saved value when Company profile is saved", async ({
   await opened(page, "/#/company-settings/company");
   await (await tool(page, "Logo", "Hide Logo")).click();
   await saveAndExit(page);
-  await expect(page.getByLabel("Logo")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Logo" })).toHaveCount(0);
   await page.getByLabel("Website").fill("https://example.test");
   await page.getByRole("button", { name: "Save Company Profile" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Company profile saved." })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Logo")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Logo" })).toHaveCount(0);
   const saved = await readCompany();
   expect(saved.logo).toBe(originalLogo);
   expect(saved.website).toBe("https://example.test");

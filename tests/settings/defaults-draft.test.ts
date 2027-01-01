@@ -1,20 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { businessDefaultsSchema, defaultBusinessDefaults } from "../../shared/settings";
-import { cardChanged, cardFields, draftOf, mergeCard, valuesOf } from "../../src/features/settings/defaults-draft";
+import { cardChanged, cardFields, defaultsCards, draftOf, mergeCard, valuesOf } from "../../src/features/settings/defaults-draft";
 
 // Each defaults card saves only its own fields.
 describe("defaults cards", () => {
   const saved = defaultBusinessDefaults;
 
-  it("gives each field to one card, and the Pull list buffer to none of them", () => {
-    const sms = cardFields("sms", saved);
-    const textLimit = cardFields("text-limit", saved);
-    const ratios = cardFields("ratios", saved);
-    const defaults = cardFields("defaults", saved);
-    expect(sms).toEqual(["urgentNotificationTypes"]);
-    expect(textLimit).toEqual(["monthlySmsCap"]);
-    expect(ratios).toEqual(["ratioDefaults"]);
-    expect([...defaults, ...sms, ...textLimit, ...ratios, "pullListBufferPercent"].sort()).toEqual(Object.keys(saved).sort());
+  it("gives each setting to exactly one card, all but the usage limits", () => {
+    expect(defaultsCards.flatMap((card) => [...cardFields(card)]).sort())
+      .toEqual(Object.keys(saved).filter((key) => key !== "freeTierLimits").sort());
+    // The server takes the text limit from a Software Engineer only, so it is
+    // never in a card an Admin saves.
+    expect(cardFields("text-limit")).toEqual(["monthlySmsCap"]);
   });
 
   it("saves one card's edits over the latest values, keeping another card's newer save", () => {
@@ -34,9 +31,6 @@ describe("defaults cards", () => {
 
   it("reports a change only in the card's own fields", () => {
     const after = { ...saved, monthlySmsCap: saved.monthlySmsCap + 1 };
-    expect(cardChanged("text-limit", saved, after)).toBe(true);
-    expect(cardChanged("sms", saved, after)).toBe(false);
-    expect(cardChanged("defaults", saved, after)).toBe(false);
-    expect(cardChanged("ratios", saved, after)).toBe(false);
+    expect(defaultsCards.filter((card) => cardChanged(card, saved, after))).toEqual(["text-limit"]);
   });
 });

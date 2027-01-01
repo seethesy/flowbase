@@ -113,7 +113,7 @@ describe("the name in this tab", () => {
 });
 
 describe("the CRM Name field", () => {
-  const field = () => screen.findByRole("textbox", { name: "CRM Name *" });
+  const field = () => screen.findByRole("textbox", { name: "CRM Name" });
   const save = () => fireEvent.click(screen.getByRole("button", { name: "Save Company Profile" }));
 
   it("saves with the card, apart from the company's name, and renames the tab at once", async () => {
@@ -152,18 +152,18 @@ describe("the CRM Name field", () => {
     show(<CompanyProfileTab />);
     await waitFor(() => expect(document.querySelector("[data-field-card='company']")).not.toBeNull());
     const card = () => document.querySelector<HTMLElement>("[data-field-card='company']")!;
-    expect(within(card()).getAllByRole("textbox", { name: "CRM Name *" })).toHaveLength(1);
+    expect(within(card()).getAllByRole("textbox", { name: "CRM Name" })).toHaveLength(1);
     // Other fields the Admin left out stay out.
     expect(within(card()).queryByRole("textbox", { name: "Phone" })).toBeNull();
     startEditing();
     await waitFor(() => expect(card()).toHaveClass("editing"));
-    expect(within(card()).getAllByLabelText("CRM Name *")).toHaveLength(1);
+    expect(within(card()).getAllByLabelText("CRM Name")).toHaveLength(1);
   });
 
   it("shows in the saved grid when it has a box for it", async () => {
     layout = { ...emptyLayout(), fieldBoxes: { company: defaultBoxGrid(["crm-name", "company-name"]) } };
     show(<CompanyProfileTab />);
     await waitFor(() => expect(document.querySelector(".layout-boxes [aria-required='true']")).not.toBeNull());
-    expect(screen.getAllByRole("textbox", { name: "CRM Name *" })).toHaveLength(1);
+    expect(screen.getAllByRole("textbox", { name: "CRM Name" })).toHaveLength(1);
   });
 });

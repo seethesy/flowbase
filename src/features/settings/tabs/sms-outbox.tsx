@@ -8,7 +8,7 @@ import type { CodeColumns } from "../../../app/live-edit/layout-state";
 import { useResource } from "../../../app/useResource";
 import { EmptyState, Section } from "../../../components/shared";
 import { request } from "../../../services/core";
-import { TextLimitCard } from "./defaults";
+import { TextLimitCard } from "./text-messages";
 
 const smsSchema = z.object({ id: z.string(), mobile: z.string(), body: z.string(),
   status: z.string(), provider: z.string(), createdAt: z.string() });

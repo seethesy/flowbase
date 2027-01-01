@@ -1,334 +1,175 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { AlarmClock, CircleCheckBig, ClipboardList, CreditCard, ListTodo, Package, Timer, type LucideIcon } from "lucide-react";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { PeoplePicker } from "../../../components/ui/people-picker";
-import { RoundCheck } from "../../../components/ui/round-check";
-import { Button, FormField, Section, UnsavedLeaveGuard } from "../../../components/shared";
-import { usePermissions } from "../../../app/permissions";
+import { FormField, Section, type Tone } from "../../../components/shared";
 import { useResource } from "../../../app/useResource";
-import { LabelT, T, useCopy } from "../../../app/copy";
-import { businessDefaultsSchema, timeIntervalChoices, type BusinessDefaults } from "../../../../shared/settings";
-import { ratioBasisLabels, ratioBasisSchema } from "../../../../shared/inventory";
-import { readinessKindLabels } from "../../../../shared/recent-changes";
-import { notificationCatalog, offeredNotificationTypes } from "../../../../shared/notifications";
-import { settingsApi, useBusinessSettings } from "../../../services/settings";
+import { T, useCopy } from "../../../app/copy";
+import { timeIntervalChoices } from "../../../../shared/settings";
+import type { ReadinessKind } from "../../../../shared/readiness";
 import { staffApi } from "../../../services/staff";
-import { cardFields, cardChanged, draftOf, mergeCard, valuesOf, type DefaultsCard, type DefaultsDraft, type NumberKey } from "../defaults-draft";
-import { SaveMessages, useSaveState } from "./common";
+import { ReadinessKindChip } from "../../common/readiness-kind";
+import type { NumberKey } from "../defaults-draft";
+import { SettingsForm, UnitField } from "../settings-form";
 import { SettingsFieldBox, SettingsFields } from "../settings-fields";
-import { LayoutRow } from "../../../app/live-edit/layout-row";
+import { useDefaultsCard } from "../use-defaults-card";
 
-// The business defaults as four cards: Defaults and SMS Settings, each its own
-// sub-tab of Company, Per-Guest Ratio Defaults on Setup › Inventory, and the
-// Monthly Text Limit on Developer › Connections. Each keeps its
-// own draft and saves only its own fields onto the latest saved defaults
-// (defaults-draft.ts), so saving one never saves, wipes or overwrites another's.
+// Company settings › Company › Defaults: one card per subject, each with its own
+// draft and Save (use-defaults-card.ts). A card's icon is in a colour of its own,
+// so the page isn't one grey block; the title says the same in words.
+export const defaultsCardIcons = {
+  tasks: { icon: ListTodo, tone: { text: "--success", fill: "--tone-success-bg" } },
+  rentals: { icon: Package, tone: { text: "--warning", fill: "--tone-warning-bg" } },
+  "time-tracking": { icon: Timer, tone: { text: "--info", fill: "--tone-info-bg" } },
+  reminders: { icon: AlarmClock, tone: { text: "--guide-badge-fg", fill: "--guide-badge-bg" } },
+  readiness: { icon: CircleCheckBig, tone: { text: "--status-p_creation-fg", fill: "--status-p_creation-bg" } },
+  beo: { icon: ClipboardList, tone: { text: "--doc-beo-fg", fill: "--doc-beo-bg" } },
+  "payment-terms": { icon: CreditCard, tone: { text: "--lead-source-knot-fg", fill: "--lead-source-knot-bg" } },
+} as const satisfies Record<string, { icon: LucideIcon; tone: Tone }>;
 
-const messageOf = (issue: { code: string; path: PropertyKey[]; message: string }) =>
-  issue.code === "invalid_type" || issue.code === "too_small" || issue.code === "too_big"
-    ? `Check ${String(issue.path[0] ?? "the values")
-        .replace(/([A-Z])/g, " $1")
-        .toLowerCase()}: ${issue.message}`
-    : issue.message;
+const days = <T id="settings.default-settings.unit-days">days</T>;
+const hours = <T id="settings.default-settings.unit-hours">hours</T>;
+const minutes = <T id="settings.default-settings.unit-minutes">minutes</T>;
 
-const own = (card: DefaultsCard, draft: DefaultsDraft, defaults: BusinessDefaults) =>
-  JSON.stringify(cardFields(card, defaults).map((key) => draft[key]));
+type DefaultsForm = ReturnType<typeof useDefaultsCard>;
+const number = ({ draft, set }: DefaultsForm, key: NumberKey) =>
+  ({ value: draft[key], onChange: (value: string) => set(key, value) });
 
-// A card's draft of the defaults. It follows what is saved while the card has
-// no unsaved edits of its own; its edits stay through other cards' saves.
-function useCardDraft(card: DefaultsCard) {
-  const settings = useBusinessSettings();
-  const [draft, setDraft] = useState(() => draftOf(settings.defaults));
-  const shown = useRef(settings.defaults);
-  useEffect(() => {
-    const before = shown.current;
-    shown.current = settings.defaults;
-    if (!cardChanged(card, before, settings.defaults)) return;
-    setDraft((current) =>
-      own(card, current, before) === own(card, draftOf(before), before) ? draftOf(settings.defaults) : current,
-    );
-  }, [card, settings.defaults]);
-  const save = useSaveState();
-  const set = <K extends keyof DefaultsDraft>(key: K, value: DefaultsDraft[K]) =>
-    setDraft((current) => ({ ...current, [key]: value }));
-  const submit = (event: FormEvent, notice: string) => {
-    event.preventDefault();
-    void save.run(async () => {
-      // The latest saved defaults, so a value another card or tab saved stays.
-      const latest = (await settingsApi.load()).defaults;
-      const parsed = businessDefaultsSchema.safeParse(mergeCard(latest, card, valuesOf(draft)));
-      if (!parsed.success) throw new Error(messageOf(parsed.error.issues[0]));
-      await settingsApi.saveDefaults(parsed.data);
-    }, notice);
-  };
-  // The card's own fields differ from what is saved.
-  const dirty = own(card, draft, settings.defaults) !== own(card, draftOf(settings.defaults), settings.defaults);
-  return { settings, draft, set, save, submit, dirty };
+export function DefaultsCards() {
+  return <div className="settings-cards">
+    <TasksCard />
+    <RentalsCard />
+    <TimeTrackingCard />
+    <RemindersCard />
+    <ReadinessCard />
+    <BeoCard />
+    <PaymentTermsCard />
+  </div>;
 }
 
-function NumberField({ value, onChange, label, hint, min = 0 }: {
-  value: string; onChange: (value: string) => void; label: ReactNode; hint: ReactNode; min?: number;
-}) {
-  return (
-    <FormField label={label} hint={hint}>
-      <input type="number" min={min} step={1} value={value} onChange={(e) => onChange(e.target.value)} />
-    </FormField>
-  );
-}
-
-export function DefaultsCard() {
-  const specificManagersLabel = useCopy("settings.default-settings.specific-task-managers", "Specific Task Managers");
+function TasksCard() {
+  const form = useDefaultsCard("tasks");
+  const { draft, set } = form;
   const staff = useResource(["staff"], () => staffApi.list(), { reference: true });
-  const { draft, set, save, submit, dirty } = useCardDraft("defaults");
-  const number = (key: NumberKey) => ({ value: draft[key], onChange: (value: string) => set(key, value) });
-  return (
-    <Section title={<T id="settings.default-settings.defaults">Defaults</T>} collapsible>
-      <form className="settings-form" noValidate onSubmit={(e) => submit(e, "Defaults saved.")}>
-        {dirty && <UnsavedLeaveGuard dirty />}
-        <SaveMessages error={save.error} notice={save.notice} />
-        <SettingsFields cardKey="defaults"><div className="form-grid">
-          <SettingsFieldBox id="default-task-managers"><FormField label={<T id="settings.default-settings.default-task-managers">Default Task Managers</T>}
-            hint={<T id="settings.default-settings.default-task-managers-hint">Who manages a new task when nobody else is chosen for it.</T>}>
-            <Dropdown value={draft.defaultTaskManagers.mode} onChange={(e) => set("defaultTaskManagers", e.target.value === "all_admins" ? { mode: "all_admins", userIds: [] } : { mode: "people", userIds: [] })}>
-              <option value="all_admins"><T id="settings.default-settings.all-admins">All Admins</T></option>
-              <option value="people"><T id="settings.default-settings.specific-people">Specific People</T></option>
-            </Dropdown>
-          </FormField></SettingsFieldBox>
-          {draft.defaultTaskManagers.mode === "people" && (
-            <SettingsFieldBox id="choose-task-managers"><FormField label={<T id="settings.default-settings.choose-task-managers">Choose Task Managers</T>}
-              hint={<T id="settings.default-settings.choose-task-managers-hint">The Admins who manage new tasks by default.</T>}>
-              <PeoplePicker staff={staff.data ?? []} kind="managers" label={specificManagersLabel}
-                value={draft.defaultTaskManagers.userIds}
-                onChange={(userIds) => set("defaultTaskManagers", { mode: "people", userIds })} />
-            </FormField></SettingsFieldBox>
-          )}
-          <SettingsFieldBox id="rental-buffer-before"><NumberField {...number("rentalBufferDaysBefore")}
-            label={<T id="settings.default-settings.rental-buffer-days-before">Rental Buffer Days Before</T>}
-            hint={<T id="settings.default-settings.rental-buffer-days-before-hint">Days a rental is held before its event.</T>} /></SettingsFieldBox>
-          <SettingsFieldBox id="rental-buffer-after"><NumberField {...number("rentalBufferDaysAfter")}
-            label={<T id="settings.default-settings.rental-buffer-days-after">Rental Buffer Days After</T>}
-            hint={<T id="settings.default-settings.rental-buffer-days-after-hint">Days a rental is held after its event.</T>} /></SettingsFieldBox>
-          <SettingsFieldBox id="hide-completed-tasks"><NumberField {...number("hideCompletedTasksAfterDays")}
-            label={<T id="settings.default-settings.hide-completed-tasks">Hide Completed Tasks After N Days</T>}
-            hint={<T id="settings.default-settings.hide-completed-tasks-hint">Completed tasks stay on the dashboard for this many days, from 0 to 90.</T>} /></SettingsFieldBox>
-          <SettingsFieldBox id="idle-cutoff"><NumberField {...number("idleCutoffMinutes")} min={1}
-            label={<T id="settings.default-settings.idle-cutoff">Time Tracking Idle Cutoff (Minutes)</T>}
-            hint={<T id="settings.default-settings.idle-cutoff-hint">Time stops after this long without typing or clicking.</T>} /></SettingsFieldBox>
-          <SettingsFieldBox id="time-interval"><FormField label={<T id="settings.default-settings.time-interval">Time Suggestions Every</T>}
-            hint={<T id="settings.default-settings.time-interval-hint">Time boxes suggest times this far apart. Any other time can still be typed.</T>}>
-            <Dropdown aria-label="Time Suggestions Every" value={String(draft.timeIntervalMinutes)}
-              onChange={(e) => set("timeIntervalMinutes", Number(e.target.value))}>
-              {timeIntervalChoices.map((minutes) => <option key={minutes} value={String(minutes)}>{minutes} min</option>)}
-            </Dropdown>
-          </FormField></SettingsFieldBox>
-          <SettingsFieldBox id="addendum-reminder"><NumberField {...number("addendumReminderDays")} min={1}
-            label={<T id="settings.default-settings.addendum-reminder-days">Addendum Reminder Days</T>}
-            hint={<T id="settings.default-settings.addendum-reminder-days-hint">Remind the salesperson when an addendum remains unsigned.</T>} /></SettingsFieldBox>
-          <SettingsFieldBox id="payment-reminder"><NumberField {...number("paymentReminderDays")}
-            label={<T id="settings.default-settings.payment-reminder-days">Payment Reminder Days</T>}
-            hint={<T id="settings.default-settings.payment-reminder-days-hint">Days before a payment is due that the assigned salesperson is reminded.</T>} /></SettingsFieldBox>
-          <SettingsFieldBox id="production-escalation"><NumberField {...number("productionEscalationHours")} min={1}
-            label={<T id="settings.default-settings.production-escalation-hours">Production Escalation Hours</T>}
-            hint={<T id="settings.default-settings.production-escalation-hours-hint">Hours before an unaddressed production alert reaches the Sales Manager.</T>} /></SettingsFieldBox>
-          <SettingsFieldBox id="balance-warning"><NumberField {...number("balanceWarningDays")}
-            label={<T id="settings.default-settings.balance-warning-days">Balance Warning Days</T>}
-            hint={<T id="settings.default-settings.balance-warning-days-hint">Days before an event that an unpaid scheduled balance raises a production alert.</T>} /></SettingsFieldBox>
-        </div>
-        <SettingsFieldBox id="readiness"><fieldset className="settings-urgent"><legend><T id="settings.default-settings.readiness-checks-start-days-before">Readiness Checks Start (Days Before Event)</T></legend>
-          {(Object.keys(draft.readinessStartDays) as (keyof BusinessDefaults["readinessStartDays"])[]).map((kind) =>
-            <FormField key={kind} label={<LabelT id="settings.default-settings.readiness-kind" value={kind}>{readinessKindLabels[kind]}</LabelT>}
-              hint={<T id="settings.default-settings.readiness-hint">Days before the event that this kind of readiness check starts showing.</T>}>
-              <input type="number" min="0" max="30" value={draft.readinessStartDays[kind]}
-                onChange={(event) => set("readinessStartDays", { ...draft.readinessStartDays, [kind]: Number(event.target.value) })} />
-            </FormField>)}
-        </fieldset></SettingsFieldBox>
-        <SettingsFieldBox id="payment-terms"><FormField label={<T id="settings.default-settings.default-payment-terms">Default Payment Terms</T>}
-          hint={<T id="settings.default-settings.default-payment-terms-hint">The business's standard payment terms, kept as the default wording.</T>}>
-          <textarea
-            rows={3}
-            maxLength={2000}
-            value={draft.paymentTerms}
-            onChange={(e) => set("paymentTerms", e.target.value)}
-          />
+  const specificManagersLabel = useCopy("settings.default-settings.specific-task-managers", "Specific Task Managers");
+  return <Section title={<T id="settings.defaults.tasks">Tasks</T>} icon={defaultsCardIcons.tasks} collapsible>
+    <SettingsForm name="Tasks" rowKey="defaults-tasks" save={form.save} dirty={form.dirty} onSubmit={(event) => form.submit(event, "Task defaults saved.")}>
+      <SettingsFields cardKey="tasks"><div className="settings-grid settings-grid--short">
+        <SettingsFieldBox id="default-task-managers"><FormField label={<T id="settings.default-settings.default-task-managers">Default Task Managers</T>}
+          hint={<T id="settings.default-settings.default-task-managers-hint">Who manages a new task when nobody else is chosen for it.</T>}>
+          <Dropdown value={draft.defaultTaskManagers.mode} onChange={(event) => set("defaultTaskManagers", event.target.value === "all_admins" ? { mode: "all_admins", userIds: [] } : { mode: "people", userIds: [] })}>
+            <option value="all_admins"><T id="settings.default-settings.all-admins">All Admins</T></option>
+            <option value="people"><T id="settings.default-settings.specific-people">Specific People</T></option>
+          </Dropdown>
         </FormField></SettingsFieldBox>
-        <SettingsFieldBox id="cleanup-template"><FormField label={<T id="settings.default-settings.beo-cleanup-checklist-template">BEO Cleanup Checklist Template</T>} hint={<T id="settings.default-settings.one-section-per-line-items">One section per line, items separated by semicolons (Kitchen: wipe counters; empty fridge). Copied into each new BEO.</T>}>
-          <textarea
-            rows={5}
-            value={draft.cleanupTemplate}
-            onChange={(e) => set("cleanupTemplate", e.target.value)}
-          />
-        </FormField></SettingsFieldBox></SettingsFields>
-        <div className="form-actions">
-          <LayoutRow rowKey="defaults.actions"><Button shortcut="save" type="submit" disabled={save.busy}>
-            <T id="settings.default-settings.save-defaults">Save Defaults</T>
-          </Button></LayoutRow>
-        </div>
-      </form>
-    </Section>
-  );
+        {draft.defaultTaskManagers.mode === "people" && (
+          <SettingsFieldBox id="choose-task-managers"><FormField label={<T id="settings.default-settings.choose-task-managers">Choose Task Managers</T>}
+            hint={<T id="settings.default-settings.choose-task-managers-hint">The Admins who manage new tasks by default.</T>}>
+            <PeoplePicker staff={staff.data ?? []} kind="managers" label={specificManagersLabel}
+              value={draft.defaultTaskManagers.userIds}
+              onChange={(userIds) => set("defaultTaskManagers", { mode: "people", userIds })} />
+          </FormField></SettingsFieldBox>
+        )}
+        <SettingsFieldBox id="hide-completed-tasks"><UnitField {...number(form, "hideCompletedTasksAfterDays")} max={90} unit={days}
+          label={<T id="settings.default-settings.hide-completed-tasks">Hide Completed Tasks After</T>}
+          hint={<T id="settings.default-settings.hide-completed-tasks-hint">Completed tasks stay on the dashboard for this many days, from 0 to 90.</T>} /></SettingsFieldBox>
+      </div></SettingsFields>
+    </SettingsForm>
+  </Section>;
 }
 
-// Company settings › Company › Text Messages: which notifications also go out as
-// texts. How many may go out is TextLimitCard, below.
-export function SmsSettingsCard() {
-  const { draft, set, save, submit, dirty } = useCardDraft("sms");
-  // The Developer notifications show only to a Software Engineer; for anyone
-  // else their setting stays as it was saved.
-  const maintains = usePermissions().can("developer.read");
-  const types = offeredNotificationTypes.filter((type) => maintains || notificationCatalog[type].section !== "developer");
-  return (
-    <Section title={<T id="settings.sms-settings.sms-settings">SMS Settings</T>} collapsible>
-      <form className="settings-form" noValidate onSubmit={(e) => submit(e, "SMS settings saved.")}>
-        {dirty && <UnsavedLeaveGuard dirty />}
-        <SaveMessages error={save.error} notice={save.notice} />
-        <SettingsFields cardKey="sms-settings"><SettingsFieldBox id="urgent-types"><fieldset className="settings-urgent">
-          <legend><T id="settings.default-settings.urgent-notification-types-sms">Urgent Notification Types (SMS)</T></legend>
-          <p className="settings-hint"><T id="settings.default-settings.recorded-in-the-sms-outbox">Recorded in the SMS Outbox for staff who opted in. No text is sent by the stub provider.</T></p>
-          {types.map((type) => (
-            <label key={type}>
-              <RoundCheck
-                checked={draft.urgentNotificationTypes.includes(type)}
-                onChange={(e) =>
-                  set(
-                    "urgentNotificationTypes",
-                    e.target.checked
-                      ? [...draft.urgentNotificationTypes, type]
-                      : draft.urgentNotificationTypes.filter((t) => t !== type),
-                  )
-                }
-              />
-              {notificationCatalog[type].label}
-            </label>
-          ))}
-        </fieldset></SettingsFieldBox></SettingsFields>
-        <div className="form-actions">
-          <LayoutRow rowKey="sms-settings.actions"><Button shortcut="save" type="submit" disabled={save.busy}>
-            <T id="settings.sms-settings.save">Save SMS Settings</T>
-          </Button></LayoutRow>
-        </div>
-      </form>
-    </Section>
-  );
+function RentalsCard() {
+  const form = useDefaultsCard("rentals");
+  return <Section title={<T id="settings.defaults.rentals">Rentals</T>} icon={defaultsCardIcons.rentals} collapsible>
+    <SettingsForm name="Rentals" rowKey="defaults-rentals" save={form.save} dirty={form.dirty} onSubmit={(event) => form.submit(event, "Rental defaults saved.")}>
+      <SettingsFields cardKey="rentals"><div className="settings-grid settings-grid--short">
+        <SettingsFieldBox id="rental-buffer-before"><UnitField {...number(form, "rentalBufferDaysBefore")} max={30} unit={days}
+          label={<T id="settings.default-settings.rental-buffer-days-before">Hold Before the Event</T>}
+          hint={<T id="settings.default-settings.rental-buffer-days-before-hint">Days a rental is held before its event.</T>} /></SettingsFieldBox>
+        <SettingsFieldBox id="rental-buffer-after"><UnitField {...number(form, "rentalBufferDaysAfter")} max={30} unit={days}
+          label={<T id="settings.default-settings.rental-buffer-days-after">Hold After the Event</T>}
+          hint={<T id="settings.default-settings.rental-buffer-days-after-hint">Days a rental is held after its event.</T>} /></SettingsFieldBox>
+      </div></SettingsFields>
+    </SettingsForm>
+  </Section>;
 }
 
-// Developer › Connections › SMS Outbox: how many texts may go out in a calendar
-// month. Urgent notifications past it go by email.
-export function TextLimitCard() {
-  const { draft, set, save, submit, dirty } = useCardDraft("text-limit");
-  return (
-    <Section title={<T id="settings.text-limit.title">Monthly Text Limit</T>} collapsible>
-      <form className="settings-form" noValidate onSubmit={(e) => submit(e, "Monthly text limit saved.")}>
-        {dirty && <UnsavedLeaveGuard dirty />}
-        <SaveMessages error={save.error} notice={save.notice} />
-        <SettingsFields cardKey="text-limit"><SettingsFieldBox id="text-limit"><NumberField value={draft.monthlySmsCap} onChange={(value) => set("monthlySmsCap", value)}
-          label={<T id="settings.text-limit.texts">Texts Per Calendar Month</T>}
-          hint={<T id="settings.text-limit.hint">Urgent notifications past the limit go by email. 0 sends no texts.</T>} /></SettingsFieldBox></SettingsFields>
-        <div className="form-actions">
-          <LayoutRow rowKey="text-limit.actions"><Button shortcut="save" type="submit" disabled={save.busy || !dirty}>
-            <T id="settings.text-limit.save">Save</T>
-          </Button></LayoutRow>
-        </div>
-      </form>
-    </Section>
-  );
+function TimeTrackingCard() {
+  const form = useDefaultsCard("time-tracking");
+  return <Section title={<T id="settings.defaults.time-tracking">Time Tracking</T>} icon={defaultsCardIcons["time-tracking"]} collapsible>
+    <SettingsForm name="Time Tracking" rowKey="defaults-time-tracking" save={form.save} dirty={form.dirty} onSubmit={(event) => form.submit(event, "Time defaults saved.")}>
+      <SettingsFields cardKey="time-tracking"><div className="settings-grid settings-grid--short">
+        <SettingsFieldBox id="idle-cutoff"><UnitField {...number(form, "idleCutoffMinutes")} min={1} max={60} unit={minutes}
+          label={<T id="settings.default-settings.idle-cutoff">Idle Cutoff</T>}
+          hint={<T id="settings.default-settings.idle-cutoff-hint">Time stops after this long without typing or clicking.</T>} /></SettingsFieldBox>
+        <SettingsFieldBox id="time-interval"><FormField label={<T id="settings.default-settings.time-interval">Time Suggestions Every</T>}
+          hint={<T id="settings.default-settings.time-interval-hint">Time boxes suggest times this far apart. Any other time can still be typed.</T>}>
+          <Dropdown aria-label="Time Suggestions Every" value={String(form.draft.timeIntervalMinutes)}
+            onChange={(event) => form.set("timeIntervalMinutes", Number(event.target.value))}>
+            {timeIntervalChoices.map((choice) => <option key={choice} value={String(choice)}>{choice} min</option>)}
+          </Dropdown>
+        </FormField></SettingsFieldBox>
+      </div></SettingsFields>
+    </SettingsForm>
+  </Section>;
 }
 
-// Setup › Inventory: the quantity a new inventory item in a category starts with.
-export function RatioDefaultsCard() {
-  const categoryPlaceholder = useCopy("settings.default-settings.category.placeholder", "Category");
-  const quantityPlaceholder = useCopy("settings.default-settings.quantity.placeholder", "Quantity");
-  const { settings, draft, set, save, submit } = useCardDraft("ratios");
-  const setRatio = (index: number, field: "category" | "quantity" | "basis", value: string) =>
-    set(
-      "ratioDefaults",
-      draft.ratioDefaults.map((row, i) => (i === index ? { ...row, [field]: value } : row)),
-    );
-  const categories = [
-    ...new Set(
-      (
-        [
-          "rental_category",
-          "decor_category",
-          "kitchen_equipment_category",
-          "ingredient_category",
-          "supply_category",
-        ] as const
-      ).flatMap((key) =>
-        (settings.lists[key] ?? []).filter((v) => !v.archived).map((v) => v.label),
-      ),
-    ),
-  ];
-  return (
-    <Section title={<T id="settings.ratio-defaults.per-guest-ratio-defaults">Per-Guest Ratio Defaults</T>} collapsible>
-      <form className="settings-form" noValidate onSubmit={(e) => submit(e, "Ratio defaults saved.")}>
-        <SaveMessages error={save.error} notice={save.notice} />
-        <LayoutRow rowKey="ratio-defaults.hint"><p className="settings-hint"><T id="settings.default-settings.a-new-inventory-item-in">A new inventory item in the category starts with this ratio.</T></p></LayoutRow>
-        <datalist id="ratio-categories">
-          {categories.map((category) => (
-            <option key={category} value={category} />
-          ))}
-        </datalist>
-        <SettingsFields cardKey="ratio-defaults"><SettingsFieldBox id="ratio-rows">{draft.ratioDefaults.map((row, index) => (
-          <div className="settings-inline" key={index}>
-            <input
-              aria-label={`Ratio ${index + 1} Category`}
-              list="ratio-categories"
-              placeholder={categoryPlaceholder} data-copy-id="settings.default-settings.category.placeholder"
-              value={row.category}
-              onChange={(e) => setRatio(index, "category", e.target.value)}
-            />
-            <input
-              aria-label={`Ratio ${index + 1} Quantity`}
-              type="number"
-              min={0}
-              step="any"
-              placeholder={quantityPlaceholder} data-copy-id="settings.default-settings.quantity.placeholder"
-              value={row.quantity}
-              onChange={(e) => setRatio(index, "quantity", e.target.value)}
-            />
-            <Dropdown
-              aria-label={`Ratio ${index + 1} Basis`}
-              value={row.basis}
-              onChange={(e) => setRatio(index, "basis", e.target.value)}
-            >
-              {ratioBasisSchema.options.map((basis) => (
-                <option key={basis} value={basis}>
-                  {ratioBasisLabels[basis]}
-                </option>
-              ))}
-            </Dropdown>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                set(
-                  "ratioDefaults",
-                  draft.ratioDefaults.filter((_, i) => i !== index),
-                )
-              }
-            >
-              <T id="settings.default-settings.remove">Remove</T>
-            </Button>
-          </div>
-        ))}</SettingsFieldBox></SettingsFields>
-        <div className="form-actions">
-          <LayoutRow rowKey="ratio-defaults.actions"><Button
-            type="button"
-            variant="outline"
-            onClick={() =>
-              set("ratioDefaults", [
-                ...draft.ratioDefaults,
-                { category: "", quantity: "", basis: "per_guest" },
-              ])
-            }
-          >
-            <T id="settings.default-settings.add-ratio-default">Add Ratio Default</T>
-          </Button>
-          <Button shortcut="save" type="submit" disabled={save.busy}>
-            <T id="settings.ratio-defaults.save">Save Ratio Defaults</T>
-          </Button>
-          </LayoutRow>
-        </div>
-      </form>
-    </Section>
-  );
+function RemindersCard() {
+  const form = useDefaultsCard("reminders");
+  return <Section title={<T id="settings.defaults.reminders">Reminders and Alerts</T>} icon={defaultsCardIcons.reminders} collapsible>
+    <SettingsForm name="Reminders and Alerts" rowKey="defaults-reminders" save={form.save} dirty={form.dirty} onSubmit={(event) => form.submit(event, "Reminders and alerts saved.")}>
+      <SettingsFields cardKey="reminders"><div className="settings-grid settings-grid--short">
+        <SettingsFieldBox id="addendum-reminder"><UnitField {...number(form, "addendumReminderDays")} min={1} max={30} unit={days}
+          label={<T id="settings.default-settings.addendum-reminder-days">Addendum Reminder</T>}
+          hint={<T id="settings.default-settings.addendum-reminder-days-hint">Remind the salesperson when an addendum remains unsigned.</T>} /></SettingsFieldBox>
+        <SettingsFieldBox id="payment-reminder"><UnitField {...number(form, "paymentReminderDays")} max={30} unit={days}
+          label={<T id="settings.default-settings.payment-reminder-days">Payment Reminder</T>}
+          hint={<T id="settings.default-settings.payment-reminder-days-hint">Days before a payment is due that the assigned salesperson is reminded.</T>} /></SettingsFieldBox>
+        <SettingsFieldBox id="production-escalation"><UnitField {...number(form, "productionEscalationHours")} min={1} max={720} unit={hours}
+          label={<T id="settings.default-settings.production-escalation-hours">Production Escalation</T>}
+          hint={<T id="settings.default-settings.production-escalation-hours-hint">Hours before an unaddressed production alert reaches the Sales Manager.</T>} /></SettingsFieldBox>
+        <SettingsFieldBox id="balance-warning"><UnitField {...number(form, "balanceWarningDays")} max={30} unit={days}
+          label={<T id="settings.default-settings.balance-warning-days">Payment Warning</T>}
+          hint={<T id="settings.default-settings.balance-warning-days-hint">Days before an event that an unpaid scheduled balance raises a production alert.</T>} /></SettingsFieldBox>
+      </div></SettingsFields>
+    </SettingsForm>
+  </Section>;
+}
+
+function ReadinessCard() {
+  const form = useDefaultsCard("readiness");
+  const start = form.draft.readinessStartDays;
+  return <Section title={<T id="settings.default-settings.readiness-checks-start-days-before">Readiness Checks</T>} icon={defaultsCardIcons.readiness} collapsible
+    hint={<T id="settings.default-settings.readiness-hint">Days before the event that each kind of readiness check starts showing.</T>}>
+    <SettingsForm name="Readiness Checks" rowKey="defaults-readiness" save={form.save} dirty={form.dirty} onSubmit={(event) => form.submit(event, "Readiness checks saved.")}>
+      <SettingsFields cardKey="readiness"><SettingsFieldBox id="readiness"><div className="settings-grid settings-grid--short">
+        {(Object.keys(start) as ReadinessKind[]).map((kind) =>
+          <UnitField key={kind} label={<ReadinessKindChip kind={kind} />} max={30} unit={days} value={String(start[kind])}
+            onChange={(value) => form.set("readinessStartDays", { ...start, [kind]: Number(value) })} />)}
+      </div></SettingsFieldBox></SettingsFields>
+    </SettingsForm>
+  </Section>;
+}
+
+function BeoCard() {
+  const form = useDefaultsCard("beo");
+  return <Section title={<T id="settings.defaults.beo">BEO</T>} icon={defaultsCardIcons.beo} collapsible>
+    <SettingsForm name="BEO" rowKey="defaults-beo" save={form.save} dirty={form.dirty} onSubmit={(event) => form.submit(event, "BEO defaults saved.")}>
+      <SettingsFields cardKey="beo"><SettingsFieldBox id="cleanup-template"><FormField label={<T id="settings.default-settings.beo-cleanup-checklist-template">Cleanup Checklist Template</T>}
+        hint={<T id="settings.default-settings.one-section-per-line-items">One section per line, items separated by semicolons (Kitchen: wipe counters; empty fridge). Copied into each new BEO.</T>}>
+        <textarea rows={5} value={form.draft.cleanupTemplate} onChange={(event) => form.set("cleanupTemplate", event.target.value)} />
+      </FormField></SettingsFieldBox></SettingsFields>
+    </SettingsForm>
+  </Section>;
+}
+
+function PaymentTermsCard() {
+  const form = useDefaultsCard("payment-terms");
+  return <Section title={<T id="settings.defaults.payment-terms">Payment Terms</T>} icon={defaultsCardIcons["payment-terms"]} collapsible>
+    <SettingsForm name="Payment Terms" rowKey="defaults-payment-terms" save={form.save} dirty={form.dirty} onSubmit={(event) => form.submit(event, "Payment terms saved.")}>
+      <SettingsFields cardKey="payment-terms"><SettingsFieldBox id="payment-terms"><FormField label={<T id="settings.default-settings.default-payment-terms">Default Payment Terms</T>}
+        hint={<T id="settings.default-settings.default-payment-terms-hint">The business's standard payment terms, kept as the default wording.</T>}>
+        <textarea rows={5} maxLength={2000} value={form.draft.paymentTerms} onChange={(event) => form.set("paymentTerms", event.target.value)} />
+      </FormField></SettingsFieldBox></SettingsFields>
+    </SettingsForm>
+  </Section>;
 }

@@ -13,6 +13,7 @@ import { StaffTab, useAddPeople } from "./tabs/staff";
 import { EventsSettingsTab, InventorySettingsTab, ListsTab } from "./tabs/records";
 import { HistoryTab } from "./tabs/history";
 import { TemplatesTab } from "./tabs/templates";
+import { SettingsCards } from "./settings-form";
 import { SubTabs } from "./tabs/sub-tabs";
 import "./settings.css";
 
@@ -27,19 +28,6 @@ const titles: Record<CompanySettingsView, ReactNode> = {
   history: <T id="settings.history.title">History</T>,
 };
 
-const pages: Record<CompanySettingsPageName, ReactNode> = {
-  company: <CompanyProfileTab />,
-  defaults: <DefaultsTab />,
-  sms: <TextMessagesTab />,
-  templates: <TemplatesTab />,
-  staff: <StaffTab />,
-  lists: <ListsTab />,
-  events: <EventsSettingsTab />,
-  inventory: <InventorySettingsTab />,
-  compensation: <CompensationTab />,
-  history: <HistoryTab />,
-};
-
 // The page whose header settings (its saved layout) the title row uses: each
 // Setup page and Templates keep their own, Company's other sub-tabs share one.
 const headerPage = (page: CompanySettingsPageName) => (page === "defaults" || page === "sms" ? "company" : page);
@@ -48,6 +36,18 @@ export function CompanySettingsPage() {
   const { actor } = usePermissions();
   const addPeople = useAddPeople();
   const { view: requested } = useParams();
+  const pages: Record<CompanySettingsPageName, ReactNode> = {
+    company: <CompanyProfileTab />,
+    defaults: <DefaultsTab />,
+    sms: <TextMessagesTab />,
+    templates: <TemplatesTab />,
+    staff: <StaffTab />,
+    lists: <ListsTab />,
+    events: <EventsSettingsTab />,
+    inventory: <InventorySettingsTab />,
+    compensation: <CompensationTab />,
+    history: <HistoryTab />,
+  };
   const location = useLocation();
   const moved = movedSettingsAddress(requested, location.search);
   if (moved) return <Navigate replace to={moved} state={location.state} />;
@@ -72,15 +72,14 @@ export function CompanySettingsPage() {
     return <NoAccess backTo={mySettingsLink} title={<T id="settings.company-settings.no-access">You don't have access to this part of Company Settings.</T>} />;
   const subTabs = open.map((each) => ({ tab: each, name: settingsPages[each].name, page: pages[each] }));
   return <>
-    <PageHeader key={headerPage(page)} pageKey={`settings.${headerPage(page)}`} title={titles[view]}
-      subtitle={<T id="settings.settings-page.how-flowbase-works-for-the">{"How {crmName} works for the business. Changes apply without a deploy."}</T>}>
+    <PageHeader key={headerPage(page)} pageKey={`settings.${headerPage(page)}`} title={titles[view]}>
       {view === "staff" && addPeople.buttons}
     </PageHeader>
-    <div id="record-panel">
+    <SettingsCards><div id="record-panel">
       {view === "company" ? <SubTabs copyKey="settings.company" tabs={subTabs} />
         : view === "setup" ? <SubTabs copyKey="settings.setup" tabs={subTabs} />
         : pages[page]}
-    </div>
+    </div></SettingsCards>
     {view === "staff" && addPeople.form}
   </>;
 }

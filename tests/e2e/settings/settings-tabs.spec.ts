@@ -27,11 +27,14 @@ test("an Admin's Company settings has four tabs, whose sub-tabs keep their addre
   await expect(tabRow(page).getByRole("link")).toHaveText(companyTabs);
   const cards = cardTitles(page);
   await expect(sections(page).getByRole("tab")).toHaveText(["Company", "Defaults", "Text Messages", "Templates"]);
-  await expect(cards).toHaveText(["Company Profile"]);
-  for (const [name, address, card] of [["Defaults", "defaults", "Defaults"], ["Text Messages", "sms", "SMS Settings"]]) {
+  await expect(cards).toHaveText(["Company Profile", "Invoices"]);
+  for (const [name, address, titles] of [
+    ["Defaults", "defaults", ["Tasks", "Rentals", "Time Tracking", "Reminders and Alerts", "Readiness Checks", "BEO", "Payment Terms"]],
+    ["Text Messages", "sms", ["Urgent Notifications By Text"]],
+  ] as const) {
     await section(page, name).click();
     await expect(page).toHaveURL(new RegExp(`tab=${address}$`));
-    await expect(cards).toHaveText([card]);
+    await expect(cards).toHaveText([...titles]);
   }
   await expect(page.getByText("Monthly Text Limit")).toHaveCount(0);
 
@@ -241,24 +244,22 @@ test("moving a Company card saves only the Company layout", async ({ page }) => 
 // A notification that can also go out as a text.
 const textWhen = (page: Page, name: string) => page.locator("#sub-panel").getByRole("checkbox", { name, exact: true });
 
-// Each Company sub-tab has its one Save.
 test("Company profile, Defaults, Text Messages and My notifications each save on their own", async ({ page }) => {
   await page.goto("/#/company-settings/company");
-  await page.getByLabel("Company Name *").fill("Example Catering");
-  await expect(page.locator("#sub-panel").getByRole("button", { name: /^Save\b/ })).toHaveCount(1);
+  await page.getByRole("textbox", { name: "Company Name" }).fill("Example Catering");
   await page.getByRole("button", { name: "Save Company Profile" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Company profile saved." })).toBeVisible();
   await section(page, "Defaults").click();
-  await expect(page.locator("#sub-panel").getByRole("button", { name: /^Save\b/ })).toHaveCount(1);
-  await page.getByRole("button", { name: "Save Defaults" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Defaults saved." })).toBeVisible();
+  await page.getByRole("spinbutton", { name: "Hold Before the Event" }).fill("3");
+  await page.getByRole("button", { name: "Save Rentals" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Rental defaults saved." })).toBeVisible();
   // Text messages save on their own.
   await section(page, "Text Messages").click();
   await expect(page.locator("#sub-panel").getByRole("button", { name: /^Save\b/ })).toHaveCount(1);
   await expect(textWhen(page, "Task Assigned")).not.toBeChecked();
   await textWhen(page, "Task Assigned").click();
-  await page.getByRole("button", { name: "Save SMS Settings" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "SMS settings saved." })).toBeVisible();
+  await page.getByRole("button", { name: "Save Urgent Notifications By Text" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Text message settings saved." })).toBeVisible();
   await page.goto("/#/settings");
   // My notifications has no Save: a tick saves itself.
   const overdue = page.getByRole("checkbox", { name: "Task Overdue Email" });
@@ -268,7 +269,7 @@ test("Company profile, Defaults, Text Messages and My notifications each save on
   await expect(page.getByRole("status").filter({ hasText: "Task Overdue" })).toBeVisible();
   await expect(page.locator("#record-panel").getByRole("button", { name: /^Save\b/ })).toHaveCount(0);
   await page.goto("/#/company-settings/company");
-  await expect(page.getByLabel("Company Name *")).toHaveValue("Example Catering");
+  await expect(page.getByRole("textbox", { name: "Company Name" })).toHaveValue("Example Catering");
   await page.goto("/#/company-settings/company?tab=sms");
   await expect(textWhen(page, "Task Assigned")).toBeChecked();
 });
@@ -288,30 +289,23 @@ test("leaving a Company sub-tab with unsaved changes asks first", async ({ page 
   await expect(section(page, "Text Messages")).toHaveAttribute("aria-selected", "true");
   await section(page, "Defaults").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click();
-  await expect(page.getByRole("button", { name: "Save Defaults" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save Rentals" })).toBeVisible();
   await section(page, "Text Messages").click();
   await expect(assigned).not.toBeChecked();
 });
 
 // Staff is under 2,000px with seeded data (the clearance kept below the page for
-// the action bar doesn't count), and it and every Company sub-tab fit at 1280×800
-// with the editor open.
-test("Staff stays compact, and it and every Company sub-tab fit with the editor open", async ({ page }) => {
+// the action bar doesn't count). Every page with the editor open:
+// company-settings-cards.spec.ts.
+test("Staff stays compact", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  for (const path of ["company", "company?tab=defaults", "company?tab=sms", "company?tab=templates", "staff"]) {
-    await page.goto(`/#/company-settings/${path}`);
-    const panel = page.locator("#record-panel");
-    await expect(panel.locator("section.panel").first()).toBeVisible();
-    // Measure the loaded content, not a first-load placeholder.
-    await expect(panel.locator("[aria-busy='true'], .placeholder-body")).toHaveCount(0);
-    const height = await page.evaluate(() => document.documentElement.scrollHeight
-      - parseFloat(getComputedStyle(document.querySelector(".app-main")!).paddingBottom));
-    expect(path === "staff" ? height : 0, path).toBeLessThan(2000);
-    await startEditing(page);
-    for (const card of await panel.locator("section.panel h2").all()) await expect(card).toBeVisible();
-    await expectNoCrowding(path === "staff" ? page.locator(".fixed-page-header") : sections(page));
-    await page.getByRole("toolbar", { name: "Page Editor" }).getByRole("button", { name: "Cancel", exact: true }).click();
-  }
+  await page.goto("/#/company-settings/staff");
+  const panel = page.locator("#record-panel");
+  await expect(panel.getByRole("table")).toBeVisible();
+  // Measure the loaded content, not a first-load placeholder.
+  await expect(panel.locator("[aria-busy='true'], .placeholder-body")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight
+    - parseFloat(getComputedStyle(document.querySelector(".app-main")!).paddingBottom))).toBeLessThan(2000);
 });
 
 // ---- A saved layout never leaves a page blank ---------------------------------
@@ -326,9 +320,9 @@ test("a page whose saved layout hides every card offers Show All Cards, and the 
   await expect(panel.getByRole("heading", { name: "Every card on this page is hidden." })).toBeVisible();
   await expectNoCrowding(panel.locator(".empty-state"));
   await panel.getByRole("button", { name: "Show All Cards" }).click();
-  await expect(panel.getByRole("heading", { name: "Defaults", exact: true })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Rentals", exact: true })).toBeVisible();
   await page.reload();
-  await expect(panel.getByLabel("Rental Buffer Days Before")).toBeVisible();
+  await expect(panel.getByRole("spinbutton", { name: "Hold Before the Event" })).toBeVisible();
   await expect(page.getByText("Every card on this page is hidden.")).toHaveCount(0);
 });
 
@@ -348,14 +342,13 @@ test("someone who can't edit layouts is told to ask an Admin when every card is 
   }
 });
 
-test("Defaults fits at 1280×800 with the editor open, and its only card can't be hidden or deleted", async ({ page }) => {
+test("Defaults fits at 1280×800 with the editor open, and its only block can't be hidden or deleted", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/company?tab=defaults");
-  await expect(page.getByRole("button", { name: "Save Defaults" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save Rentals" })).toBeVisible();
   await startEditing(page);
-  const card = page.locator('[data-field-card="defaults"]');
-  for (const label of ["Rental Buffer Days Before", "Payment Reminder Days"]) {
-    const field = card.getByRole("spinbutton", { name: label });
+  for (const [card, label] of [["rentals", "Hold Before the Event"], ["reminders", "Payment Reminder"]]) {
+    const field = page.locator(`[data-field-card="${card}"]`).getByRole("spinbutton", { name: label });
     await field.scrollIntoViewIfNeeded();
     await expectNoCrowding(field.locator("xpath=ancestor::*[contains(@class,'form-field')][1]"));
   }

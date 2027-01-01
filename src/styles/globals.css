@@ -968,9 +968,28 @@ button.kpi-card:hover {
   margin-left: auto;
   max-width: 100%;
 }
-.section-heading > h2 {
+.section-heading > h2,
+.section-title > h2 {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+/* A card's title with its icon before it, in the card's own tone, and its ⓘ
+   after it. */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-control);
+  min-width: 0;
+}
+.section-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--pill-fg);
+  background: var(--pill-bg);
 }
 .section-fold {
   display: inline-flex;
@@ -2173,6 +2192,7 @@ tbody tr.table-row-openable {
    caps, so labels read as labels; the value under it, 4 px down, reads as the
    value. Page defaults' Field labels "Plain" turns the caps off for a page. */
 .form-field > span,
+.settings-card-form .add-field__label > label,
 .layout-box > small,
 .layout-box-input > small,
 .panel-details dt,

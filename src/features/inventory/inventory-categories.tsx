@@ -60,8 +60,8 @@ export function CategoriesCard() {
     </span> },
   ];
   if (!can("inventory.sections")) return <p role="alert"><T id="inventory-categories.forbidden">Only Admins can manage inventory categories.</T></p>;
-  return <Section title={<T id="inventory-categories.categories-and-types">Categories and Types</T>} collapsible>
-    <LayoutRow rowKey="categories.hint"><p className="settings-hint"><T id="inventory-categories.subtitle">Manage categories and their types. Move items before archiving an entry in use.</T></p></LayoutRow>
+  return <Section title={<T id="inventory-categories.categories-and-types">Categories and Types</T>} collapsible
+    hint={<T id="inventory-categories.subtitle">Manage categories and their types. Move items before archiving an entry in use.</T>}>
     <ErrorText message={error} />
     <div className="form-grid"><LayoutRow rowKey="categories.controls">
       <LayoutItem id="settings.categories.kind" name="Kind"><Dropdown aria-label="Kind" value={kind} onValueChange={setKind}>

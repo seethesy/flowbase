@@ -50,6 +50,8 @@ export { ToastHost, showToast, dismissToast, TOAST_MS, type ToastMessage } from 
 export { ErrorText };
 export { FactDot, Facts, FactText } from "./facts";
 import { AddFormScope, HintTip, useInAddForm } from "./add-form";
+import { pillTone, type Tone } from "./tones";
+export { pillTone, type Tone } from "./tones";
 export { AddField, AddFormScope, HintTip, MissingBanner, OptionalGroup, PickedBubble, RequiredGroup, RequiredStatus, RequiredTag, useInAddForm, useRequiredFields } from "./add-form";
 export { NoAccess, RecordLoadError } from "./no-access";
 export { InfoItem, UnsavedLeaveGuard } from "./record-edit";
@@ -1240,8 +1242,8 @@ export function FormField({
   children: ReactNode;
   hint?: ReactNode;
 }) {
-  // In an add form the hint sits behind ⓘ beside the label, outside the
-  // <label> so the field's name stays the label alone.
+  // In an add form and in a Company Settings card the hint sits behind ⓘ beside
+  // the label, outside the <label> so the field's name stays the label alone.
   if (useInAddForm() && hint)
     return (
       <div className="form-field form-field--tipped">
@@ -1332,6 +1334,8 @@ export function Section({
   collapsible: collapsibleProp,
   defaultOpen: defaultOpenProp,
   titleAside,
+  icon,
+  hint,
   editing = false,
 }: {
   title: ReactNode;
@@ -1339,6 +1343,10 @@ export function Section({
   action?: ReactNode;
   collapsible?: boolean;
   defaultOpen?: boolean;
+  // Before the title, in its own tone: which card this is, at a glance.
+  icon?: { icon: LucideIcon; tone: Tone };
+  // What the card is for, behind the ⓘ after the title.
+  hint?: ReactNode;
   // After the title in its heading, e.g. a count (Marketing › Overview's cards).
   titleAside?: ReactNode;
   // Its fields are boxes of the page's Edit: the card is outlined in green.
@@ -1359,7 +1367,11 @@ export function Section({
   return (
     <section className={folded && !keepSpace ? "panel panel--folded" : "panel"} data-editing={editing || undefined}>
       <LayoutHeader headerKey={headerKey} name={`${label} Header`}>
-        <div className="section-heading"><h2>{title}{titleAside}</h2>{collapsible ? <span className="section-heading-actions">{actions}{arrow}</span> : actions}</div>
+        <div className="section-heading">{icon || hint ? <div className="section-title">
+          {icon && <div className="section-icon" style={pillTone(icon.tone)}><icon.icon size={15} aria-hidden="true" /></div>}
+          <h2>{title}{titleAside}</h2>
+          {hint && <HintTip field={title}>{hint}</HintTip>}
+        </div> : <h2>{title}{titleAside}</h2>}{collapsible ? <span className="section-heading-actions">{actions}{arrow}</span> : actions}</div>
       </LayoutHeader>
       {/* a built-in card's parts are layout items.
           a table in it takes the heading as its name. */}

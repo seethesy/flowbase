@@ -101,8 +101,8 @@ export function DeletedRecordsCard() {
     </span> },
   ];
   return (
-    <Section title={title} collapsible>
-      <LayoutRow rowKey="deleted-records.hint"><p className="settings-hint"><T id="settings.deleted-records.hint">Records deleted from a table. Restore puts one back where it was; Delete Permanently removes it and its files for good.</T></p></LayoutRow>
+    <Section title={title} collapsible
+      hint={<T id="settings.deleted-records.hint">Records deleted from a table. Restore puts one back where it was; Delete Permanently removes it and its files for good.</T>}>
       <SaveMessages error={error || deleted.error || count.error || ""} notice={notice} />
       {!deleted.data ? <LoadingSkeleton /> : !all.length && !editing ? (
         <EmptyState icon={Trash2} title={<T id="settings.deleted-records.empty">Nothing has been deleted.</T>} />

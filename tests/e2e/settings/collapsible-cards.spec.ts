@@ -12,8 +12,8 @@ test("every Settings card folds to its title bar and back, by mouse and keyboard
   for (const [path, titles] of [
     ["/company-settings/company", ["Company Profile"]],
     ["/settings", ["My Notifications"]],
-    ["/company-settings/company?tab=defaults", ["Defaults"]],
-    ["/company-settings/company?tab=sms", ["SMS Settings"]],
+    ["/company-settings/company?tab=defaults", ["Tasks", "Rentals", "Readiness Checks"]],
+    ["/company-settings/company?tab=sms", ["Urgent Notifications By Text"]],
     ["/company-settings/setup?tab=lists", ["Lists"]],
     ["/company-settings/setup?tab=events", ["Fields"]],
     ["/company-settings/setup?tab=inventory", ["Per-Guest Ratio Defaults", "Categories and Types", "Locations"]],

@@ -5,11 +5,7 @@ export const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : "Unable to save. Please retry.";
 
 export function useSaveState() {
-  const [state, setState] = useState<{
-    busy: boolean;
-    error: string;
-    notice: string;
-  }>({ busy: false, error: "", notice: "" });
+  const [state, setState] = useState<SaveState>({ busy: false, error: "", notice: "" });
   const run = async (work: () => Promise<unknown>, notice: string) => {
     setState({ busy: true, error: "", notice: "" });
     try {
@@ -23,6 +19,8 @@ export function useSaveState() {
   };
   return { ...state, run, fail: (error: string) => setState({ busy: false, error, notice: "" }) };
 }
+
+export type SaveState = { busy: boolean; error: string; notice: string };
 
 export function SaveMessages({ error, notice }: { error: string; notice: string }) {
   return (

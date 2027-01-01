@@ -61,7 +61,8 @@ function dataTableKeys(): string[] {
 describe("live-edit editability coverage", () => {
   it("registers every Settings form and record table as editable", () => {
     for (const [page, block, card] of [
-      ["settings.company", "company", "company"], ["settings.defaults", "defaults", "defaults"],
+      ["settings.company", "company", "company"], ["settings.company", "company", "invoices"],
+      ["settings.defaults", "defaults", "tasks"], ["settings.defaults", "defaults", "reminders"],
       ["settings.sms", "sms-settings", "sms-settings"],
       ["settings.inventory", "ratio-defaults", "ratio-defaults"],
     ]) {

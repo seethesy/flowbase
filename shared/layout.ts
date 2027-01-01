@@ -896,11 +896,18 @@ export const recordPages: Record<string, { source: SourceKey; fieldCards: string
 // Settings form grids have field boxes but no record source or generic record
 // endpoint. Their values remain in the Settings forms.
 export const settingsFieldCards: Record<string, string[]> = {
-  "settings.company": ["company"],
-  "settings.defaults": ["defaults"],
+  "settings.company": ["company", "invoices"],
+  "settings.defaults": ["tasks", "rentals", "time-tracking", "reminders", "readiness", "beo", "payment-terms"],
   "settings.sms": ["sms-settings"],
   "settings.sms-outbox": ["text-limit"],
   "settings.inventory": ["ratio-defaults", "pull-list-buffer"],
+};
+
+// Fields another card of the same Settings page holds: a field grid saved for
+// this card that still places one reads without it, and the field shows on the
+// card it belongs to.
+const fieldsOfOtherCards: Record<string, readonly string[]> = {
+  "settings.company/company": ["invoice-payment-text", "invoice-email", "invoice-due-days"],
 };
 
 // Built-in cards whose values the Admin can edit, keyed
@@ -1068,7 +1075,8 @@ export function withoutRemovedFields<D extends Pick<LayoutDoc, "blocks" | "glanc
   // The record's field cards, and those of a Settings tab.
   if (doc.fieldBoxes)
     next.fieldBoxes = Object.fromEntries(Object.entries(doc.fieldBoxes).map(([key, card]) => {
-      const gone = recordSource ? recordGone : settingsFieldCards[pageKey]?.includes(key) ? goneIn("settings-fields") : [];
+      const gone = recordSource ? recordGone : settingsFieldCards[pageKey]?.includes(key)
+        ? [...goneIn("settings-fields"), ...(fieldsOfOtherCards[`${pageKey}/${key}`] ?? [])] : [];
       return [key, gone.length ? { ...card, boxes: withoutFieldBoxes(card.boxes, gone).map((box) => withoutConditions(box, gone)) } : card];
     }));
   // A table's columns and added filters; a column the table draws in code stays.

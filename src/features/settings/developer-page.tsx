@@ -12,6 +12,7 @@ import { AppAnalyticsTab } from "./tabs/app-analytics";
 import { NavigationTab } from "./tabs/navigation";
 import { ImportsTab } from "./tabs/records";
 import { RolesAccessTab } from "./tabs/roles-access";
+import { SettingsCards } from "./settings-form";
 import "./settings.css";
 
 // Developer, for whoever maintains the app (the Software Engineer): one page
@@ -56,6 +57,6 @@ export function DeveloperPage() {
         </p>
         : undefined}
       subtitle={<T id="settings.settings-page.how-flowbase-works-for-the">{"How {crmName} works for the business. Changes apply without a deploy."}</T>} />
-    <div id="record-panel">{pages[view]}</div>
+    <SettingsCards><div id="record-panel">{pages[view]}</div></SettingsCards>
   </>;
 }

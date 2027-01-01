@@ -92,7 +92,7 @@ test.describe("for a Software Engineer", () => {
     const outbox = (await page.getByRole("heading", { name: "SMS Outbox", exact: true }).last().boundingBox())!;
     const card = (await page.getByRole("heading", { name: "Monthly Text Limit", exact: true }).boundingBox())!;
     expect(card.x).toBeGreaterThan(outbox.x + outbox.width);
-    const save = page.locator("section.panel", { has: page.getByRole("heading", { name: "Monthly Text Limit", exact: true }) }).getByRole("button", { name: "Save", exact: true });
+    const save = page.getByRole("button", { name: "Save Monthly Text Limit", exact: true });
     await expect(save).toBeDisabled();
     await limit.fill("321");
     await save.click();

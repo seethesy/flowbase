@@ -84,8 +84,8 @@ export function LocationsCard() {
     } },
   ];
   return (
-    <Section title={<T id="inventory-sections.locations-page.locations">Locations</T>} collapsible>
-      <LayoutRow rowKey="locations.hint"><p className="settings-hint"><T id="inventory-sections.locations-page.where-stock-lives-vendor-holds">Where stock lives. Vendor holds sub-rented items; the kitchen keeps ingredients in its own storage.</T></p></LayoutRow>
+    <Section title={<T id="inventory-sections.locations-page.locations">Locations</T>} collapsible
+      hint={<T id="inventory-sections.locations-page.where-stock-lives-vendor-holds">Where stock lives. Vendor holds sub-rented items; the kitchen keeps ingredients in its own storage.</T>}>
       <ErrorText message={error} />
       {!archived && (
         <Allowed action="inventory.sections">

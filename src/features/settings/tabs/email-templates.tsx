@@ -17,7 +17,7 @@ import type { Action } from "../../../../shared/policy";
 import { companySettingsLink, myTemplatesLink } from "../../../../shared/settings-tabs";
 import { keepsOwnTemplates } from "../../../../shared/visibility";
 import { useResource } from "../../../app/useResource";
-import { Button, DetailDrawer, ErrorText, LoadingSkeleton, confirmDialog } from "../../../components/shared";
+import { Button, DetailDrawer, ErrorText, HintTip, LoadingSkeleton, confirmDialog } from "../../../components/shared";
 import { RichTextEditor } from "../../../components/rich-text/RichTextEditor";
 import { emptyRichText, type RichTextDoc } from "../../../components/rich-text/extensions";
 import { Dropdown } from "../../../components/ui/Dropdown";
@@ -89,10 +89,8 @@ export function EmailTemplatesSection() {
     <section className="email-templates" aria-label="Email Templates">
       <div className="email-templates-head">
         <div>
-          <h2><T id="email-templates.title">Email Templates</T></h2>
-          <p className="muted">
-            <T id="email-templates.hint">{"Emails people send again and again. Fields like {{client_first_name}} fill in from the event when someone drafts an email."}</T>
-          </p>
+          <div className="section-title"><h2><T id="email-templates.title">Email Templates</T></h2>
+            <HintTip field="Email Templates"><T id="email-templates.hint">{"Emails people send again and again. Fields like {{client_first_name}} fill in from the event when someone drafts an email."}</T></HintTip></div>
           {actor && keepsOwnTemplates(actor) && <p><Link to={myTemplatesLink}><T id="email-templates.own-link">Your own templates are in Settings › My Templates</T></Link></p>}
         </div>
         {company.length > 0 && (

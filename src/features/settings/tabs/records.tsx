@@ -1,22 +1,16 @@
-import { useState } from "react";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
-import { Button, FormField, Section } from "../../../components/shared";
 import { usePermissions } from "../../../app/permissions";
-import { settingsApi, useBusinessSettings } from "../../../services/settings";
-import { T, useCopy } from "../../../app/copy";
-import { SaveMessages, useSaveState } from "./common";
+import { useCopy } from "../../../app/copy";
 import type { CodeColumns } from "../../../app/live-edit/layout-state";
-import { RatioDefaultsCard } from "./defaults";
+import { PullListBufferCard, RatioDefaultsCard } from "./inventory-defaults";
 import { FieldsCard } from "../fields";
 import { CategoriesCard } from "../../inventory/inventory-categories";
 import { LocationsCard } from "../../inventory/inventory-sections";
 import { ImportsCard } from "../imports";
-import { SettingsFieldBox, SettingsFields } from "../settings-fields";
 import { EventCardsSettingsCard } from "../event-cards-settings";
 import { ListSettings } from "../lists/list-settings";
 import { SuggestedTasksCard } from "../automatic-tasks";
 import { PageSections } from "./sub-tabs";
-import "../event-records-settings.css";
 
 // Company settings › Setup's Lists, Events and Inventory, and Developer ›
 // Imports, each its own page layout. shared/settings-tabs.ts lists which card
@@ -65,25 +59,4 @@ export function ImportsTab() {
   return <PageGrid pageKey="settings.imports">
     <Block id="imports" name="Imports" h={14}><ImportsCard /></Block>
   </PageGrid>;
-}
-
-function PullListBufferCard() {
-  const settings = useBusinessSettings();
-  const [value, setValue] = useState(String(settings.defaults.pullListBufferPercent));
-  const save = useSaveState();
-  return <Section title={<T id="settings.records.pull-list-buffer">Pull List Buffer</T>} collapsible>
-    <form onSubmit={(event) => {
-      event.preventDefault();
-      void save.run(async () => {
-        const latest = (await settingsApi.load()).defaults;
-        await settingsApi.saveDefaults({ ...latest, pullListBufferPercent: Number(value) });
-      }, "Pull list buffer saved.");
-    }}>
-      <SettingsFields cardKey="pull-list-buffer"><SettingsFieldBox id="pull-list-buffer-percent"><FormField label={<T id="settings.records.pull-list-buffer-percent">Default Buffer (%)</T>}>
-        <input type="number" min="0" max="1000" step="any" value={value} onChange={(event) => setValue(event.target.value)} />
-      </FormField></SettingsFieldBox></SettingsFields>
-      <SaveMessages error={save.error} notice={save.notice} />
-      <Button shortcut="save" type="submit" disabled={save.busy}><T id="settings.records.save-pull-list-buffer">Save Buffer</T></Button>
-    </form>
-  </Section>;
 }

@@ -72,7 +72,7 @@ it("opens Text Messages without the Monthly Text Limit when its saved fields arr
   layouts["settings.sms"] = { ...saved("sms-settings"), fieldBoxes: { "sms-settings": defaultBoxGrid(["monthly-sms-cap", "urgent-types"]) } };
   open("/company-settings/company?tab=sms", <TextMessagesTab />);
   await waitFor(() => expect(document.querySelector('[data-field-card="sms-settings"]')).toBeInTheDocument());
-  expect(screen.getByRole("group", { name: "Urgent Notification Types (SMS)" })).toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "Urgent Notification Types" })).toBeInTheDocument();
   expect(screen.queryByText(/Monthly Text/)).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
 });

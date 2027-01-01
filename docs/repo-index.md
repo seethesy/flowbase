@@ -754,10 +754,13 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/settings/lists/`
   - `src/features/settings/setting-row.tsx`
   - `src/features/settings/settings-fields.tsx`
+  - `src/features/settings/settings-form.tsx`
   - `src/features/settings/settings.tsx`
   - `src/features/settings/tabs/`
   - `src/features/settings/usage-limits.ts`
   - `src/features/settings/usage.tsx`
+  - `src/features/settings/use-company-card.ts`
+  - `src/features/settings/use-defaults-card.ts`
   - `src/features/settings/users.tsx`
 - `worker/routes/settings/`
   - `worker/routes/settings/admin.ts`
@@ -1012,6 +1015,7 @@ App-wide code every area uses.
   - `src/features/common/guest-restrictions.tsx`
   - `src/features/common/list-fields.tsx`
   - `src/features/common/media-viewer.tsx`
+  - `src/features/common/readiness-kind.tsx`
   - `src/features/common/record-boxes.tsx`
   - `src/features/common/record-facts.tsx`
   - `src/features/common/record-photo.tsx`
@@ -1133,6 +1137,7 @@ App-wide code every area uses.
   - `src/components/shared/table-widths.ts`
   - `src/components/shared/time-input.tsx`
   - `src/components/shared/toast.tsx`
+  - `src/components/shared/tones.ts`
   - `src/components/shared/unfold-around.ts`
   - `src/components/shared/upload-drop-zone.tsx`
   - `src/components/shared/use-phone.ts`

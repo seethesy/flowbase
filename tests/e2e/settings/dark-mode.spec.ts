@@ -196,8 +196,8 @@ test("a proposal's client preview looks the same in Dark as in Light", async ({ 
 
 // Every visible piece of text on the main pages reads at 4.5:1 (3:1 when
 // large) against what is drawn behind it.
-async function lowContrast(page: Page) {
-  return page.evaluate(() => {
+async function lowContrast(page: Page, root = "#main-content") {
+  return page.evaluate((root) => {
     const parse = (value: string) => (value.match(/[\d.]+/g) ?? []).map(Number);
     const channel = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
     const luminance = ([r, g, b]: number[]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
@@ -212,7 +212,7 @@ async function lowContrast(page: Page) {
       return [255, 255, 255];
     };
     const low: string[] = [];
-    const walker = document.createTreeWalker(document.getElementById("main-content") ?? document.body, NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(document.querySelector(root) ?? document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const element = node.parentElement;
       if (!element || !node.textContent?.trim() || element.closest("[aria-hidden='true'], .sr-only, :disabled, [aria-disabled='true'], .theme-light")) continue;
@@ -232,7 +232,7 @@ async function lowContrast(page: Page) {
       if (ratio < (large ? 3 : 4.5)) low.push(`${node.textContent.trim().slice(0, 40)}: ${ratio.toFixed(2)} (${css.color} on rgb(${behind.join(", ")}))`);
     }
     return low;
-  });
+  }, root);
 }
 
 test("text on Dashboard, Leads and an event page meets AA contrast in Dark", async ({ page }) => {
@@ -244,6 +244,19 @@ test("text on Dashboard, Leads and an event page meets AA contrast in Dark", asy
     await expect(page.locator("#main-content h1").first()).toBeVisible();
     await pageLoaded(page);
     expect(await lowContrast(page), path).toEqual([]);
+  }
+});
+
+test("Company Settings › Defaults meets AA contrast in Light and Dark, its readiness chips and icons too", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const name of ["Light", "Dark"] as const) {
+    await choose(page, name);
+    await page.goto("/#/company-settings/company?tab=defaults");
+    await expect(page.locator("[data-readiness-kind]")).toHaveCount(5);
+    expect(await theme(page)).toBe(name.toLowerCase());
+    expect(await lowContrast(page, ".settings-cards"), name).toEqual([]);
+    for (const icon of await page.locator(".settings-cards .section-icon").all())
+      expect(contrastRatio(await style(icon, "color"), await style(icon, "backgroundColor")), name).toBeGreaterThanOrEqual(MIN_CONTRAST);
   }
 });
 

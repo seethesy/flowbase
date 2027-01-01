@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { Button, ErrorText, FactDot, FormField } from "../../components/shared";
 import { productionApi } from "../../services/production";
 import { Dropdown } from "../../components/ui/Dropdown";
+import { ReadinessKindChip } from "../common/readiness-kind";
 import "./readiness-questions.css";
 
 type Question = ReadinessCheck & { eventId: string; eventTitle?: string };
@@ -77,8 +78,11 @@ export function ReadinessQuestions({ questions, eventId, events = [], onChanged 
       {questions.filter((check) => check.state === state && !(state === "open" && isSlot(check))).map((check) => {
         const key = keyOf(check); const date = readinessDue(check.dueAt);
         return <article key={key} className="readiness-question">
-          <span className="badge"><T id={`readiness.state.${state}`}>{state[0].toUpperCase() + state.slice(1)}</T></span>
-          {check.eventTitle && <strong>{check.eventTitle}</strong>}
+          <div className="readiness-question__tags">
+            <span className="badge"><T id={`readiness.state.${state}`}>{state[0].toUpperCase() + state.slice(1)}</T></span>
+            <ReadinessKindChip kind={check.kind} />
+            {check.eventTitle && <strong>{check.eventTitle}</strong>}
+          </div>
           <p>{check.question}</p>
           {date && <p className={date.overdue && state === "open" ? "readiness-overdue" : undefined}><T id="readiness.due" values={{ date: date.date }}>{"Due {date}"}</T><FactDot />
             {date.days < 0 ? <Plural id="readiness.days-ago" count={-date.days} values={{ days: -date.days }} one="{days} day ago" other="{days} days ago" />
