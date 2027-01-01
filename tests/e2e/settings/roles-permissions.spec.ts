@@ -1,7 +1,7 @@
 import type { Locator } from "@playwright/test";
 import { test, databaseTest, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { choose } from "../dropdown";
-import { cancelEditing, startEditing } from "../live-edit";
+import { blockTab, cancelEditing, saveAndExit, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { openAs, personOf } from "../notes-card";
 import { seedUsers } from "../../../worker/db/seed";
@@ -49,28 +49,29 @@ test("an Admin removes Inventory from Staff, and the change applies", async ({ p
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 });
 
-test("hiding a dashboard card for a role hides it on their dashboard", async ({ page, browser }) => {
-  await page.goto(rolesTab);
-  await choose(page.getByLabel("Working Staff for Sales Manager", { exact: true }), { label: "Hidden" });
-  await page.getByRole("button", { name: "Save Permissions" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
-
+test("live editing hides a Dashboard card from a role, and shows it again", async ({ page, browser }) => {
+  // Each change is a pass in the editor: the card's Visibility tab, then Save.
+  const showWorkingStaff = async (shown: boolean) => {
+    await page.goto("/#/");
+    await startEditing(page);
+    const visibility = await blockTab(page, "Working Staff", "Visibility");
+    await visibility.getByRole("checkbox", { name: "Sales Manager" }).setChecked(shown);
+    await saveAndExit(page);
+  };
   const context = await browser.newContext();
   const other = await context.newPage();
   await mockBrowserAuth(other, { userId: salesManager.id });
+  await showWorkingStaff(false);
   await other.goto("/#/");
   await expect(other.getByRole("heading", { name: /^My Tasks/ })).toBeVisible();
   await expect(other.getByRole("heading", { name: /^Working Staff/ })).toHaveCount(0);
-  await context.close();
-
   // Everyone else still sees it.
-  await page.goto("/#/");
   await expect(page.getByRole("heading", { name: /^Working Staff/ })).toBeVisible();
 
-  await page.goto(rolesTab);
-  await choose(page.getByLabel("Working Staff for Sales Manager", { exact: true }), { label: "Visible" });
-  await page.getByRole("button", { name: "Save Permissions" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
+  await showWorkingStaff(true);
+  await other.reload();
+  await expect(other.getByRole("heading", { name: /^Working Staff/ })).toBeVisible();
+  await context.close();
 });
 
 // A Sales Manager's only Company settings tab is Templates, for the Clients

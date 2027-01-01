@@ -117,11 +117,12 @@ test.describe("for a Software Engineer", () => {
   });
 
   test("Navigation doesn't offer Developer to other roles", async ({ page }) => {
-    await page.goto("/#/company-settings/staff?tab=navigation");
-    const grid = page.getByRole("table", { name: "Navigation By Role" });
-    await expect(grid.getByRole("rowheader", { name: "Company Settings", exact: true })).toBeVisible();
+    await page.goto("/#/company-settings/navigation");
+    const tree = page.getByRole("list", { name: "Sidebar Headings" });
+    await expect(tree.getByRole("listitem", { name: "Company Settings", exact: true })).toBeVisible();
+    await expect(tree.getByRole("listitem", { name: "Developer", exact: true })).toHaveCount(0);
     for (const name of ["Developer", "Connections", "App Analytics"])
-      await expect(grid.getByRole("rowheader", { name, exact: true })).toHaveCount(0);
+      await expect(tree.getByRole("button", { name: new RegExp(`^Visible to: (Developer › )?${name}$`) })).toHaveCount(0);
   });
 });
 

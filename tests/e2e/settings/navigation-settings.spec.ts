@@ -420,4 +420,6 @@ test("Company settings › Navigation's rows fit at 1280×800 with the editor op
   await expect(row("Vendors list").locator('button[aria-label="Delete Sales › Vendors list"]')).toBeVisible();
   await expect(row("Proposals")).toContainText("Hidden for everyone");
   for (const label of ["Vendors list", "Contracts", "Proposals"]) await expectNoCrowding(row(label));
+  // A page without a tab has its own row under the heading's tabs.
+  await expectNoCrowding(page.locator(".nav-settings-row", { has: page.locator('button[aria-label="Visible to: Sales › Network"]') }));
 });

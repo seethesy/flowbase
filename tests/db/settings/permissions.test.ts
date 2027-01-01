@@ -8,7 +8,10 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Bindings } from "../../../worker/bindings";
 import { roles, type Actor, type Role } from "../../../shared/access";
-import { areas, defaultMatrix, setPolicyMatrix, type AreaKey, type Level, type Matrix } from "../../../shared/role-permissions";
+import { blockVisible } from "../../../shared/block-visibility";
+import { emptyLayout, type LayoutDoc } from "../../../shared/layout";
+import { newRow } from "../../../shared/page-grid";
+import { areas, DASHBOARD_PAGE_KEY, defaultMatrix, setPolicyMatrix, type AreaKey, type Level, type Matrix } from "../../../shared/role-permissions";
 import { invalidatePolicy, loadMatrix, POLICY_TTL_MS } from "../../../worker/records/settings/permissions";
 import { emptyNavHidden } from "../../../shared/nav-visibility";
 
@@ -215,11 +218,37 @@ describe("navigation by role", () => {
     expect((await own.json()).hidden.admin).toEqual(["marketing.seo"]);
   });
 
+  it("a page hidden from a role stays hidden until it is taken off that role's list", async () => {
+    await db.insert(schema.roleNavHidden).values({ role: "part_time_staff", hidden: ["sales.network"] });
+    expect((await (await partTime("GET", "/api/permissions/navigation")).json()).hidden.part_time_staff).toEqual(["sales.network"]);
+    expect((await admin("PUT", "/api/permissions/navigation", { hidden: emptyNavHidden() })).status).toBe(200);
+    expect((await (await partTime("GET", "/api/permissions/navigation")).json()).hidden).toEqual(emptyNavHidden());
+  });
+
   it("is audit-logged with each changed role's list before and after", async () => {
     await admin("PUT", "/api/permissions/navigation", { hidden });
     await admin("PUT", "/api/permissions/navigation", { hidden });
     const audit = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityType, "role_nav_hidden"));
     expect(audit).toHaveLength(1);
     expect(audit[0].changes).toEqual({ part_time_staff: { before: [], after: ["sales.network", "sales.time-tracking"] } });
+  });
+});
+
+describe("the Dashboard's cards", () => {
+  it("one shown only to Admins stays so, also after the areas are saved", async () => {
+    const layout = {
+      ...emptyLayout(),
+      grid: { rows: [newRow([5000, 5000], 3000)] },
+      blocks: ["my-tasks", "working-staff"].map((id, x) =>
+        ({ kind: "builtin" as const, id, x, y: 0, w: 1, h: 1, ...(id === "working-staff" ? { visibleTo: ["admin", "software_engineer"] } : {}) })),
+    };
+    await db.delete(schema.uiLayout);
+    await db.insert(schema.uiLayout).values({ pageKey: DASHBOARD_PAGE_KEY, layout });
+    const before = (await (await admin("GET", "/api/permissions")).json()).matrix as Matrix;
+    expect((await admin("PUT", "/api/permissions", { matrix: edited(before, "staff", "inventory_bar", "none") })).status).toBe(200);
+    const { layout: read } = (await (await staff("GET", `/api/layout/${DASHBOARD_PAGE_KEY}`)).json()) as { layout: LayoutDoc };
+    const shown = (role: Role) => read.blocks.filter((block) => blockVisible(DASHBOARD_PAGE_KEY, block, role)).map((block) => block.id);
+    expect(shown("staff")).toEqual(["my-tasks"]);
+    expect(shown("admin")).toEqual(["my-tasks", "working-staff"]);
   });
 });

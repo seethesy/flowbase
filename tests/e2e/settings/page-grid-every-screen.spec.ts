@@ -34,7 +34,7 @@ const screens = [
   // The Company, Staff and Developer › Connections sub-tabs, each its own
   // page layout, and Time Tracking's Operational reports.
   "/company-settings/company", "/company-settings/company?tab=defaults", "/company-settings/company?tab=sms",
-  "/company-settings/staff?tab=roles", "/company-settings/staff?tab=navigation",
+  "/company-settings/staff?tab=roles",
   "/developer/connections?tab=status", "/developer/connections?tab=collector",
   "/developer/connections?tab=sms", "/developer/connections?tab=usage", "/sales/time-tracking?tab=operations",
 ];

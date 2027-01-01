@@ -5054,12 +5054,6 @@
     "nav.website": [],
     "nav.whats-new": [],
     "nav.workspace": [],
-    "navigation-by-role.pages.one": [
-      "count"
-    ],
-    "navigation-by-role.pages.other": [
-      "count"
-    ],
     "new-proposal.proposal-added": [],
     "not-found.page.back": [],
     "not-found.page.message": [
@@ -6047,10 +6041,6 @@
     "rich-text-editor.rich-text-editor.use-an-http-https-mailto": [],
     "roles-permissions.areas.areas": [],
     "roles-permissions.areas.hint": [],
-    "roles-permissions.cards.dashboard-and-custom-cards": [],
-    "roles-permissions.cards.hint": [],
-    "roles-permissions.navigation.hint": [],
-    "roles-permissions.navigation.navigation": [],
     "roles.manager.add": [],
     "roles.manager.add-title": [],
     "roles.manager.based-on": [],
@@ -9591,7 +9581,6 @@
     "settings.roles": {
       "blocks": [
         "areas",
-        "cards",
         "roles"
       ],
       "fieldCards": []
@@ -9613,12 +9602,6 @@
         "invite",
         "staff-access",
         "time-tracking"
-      ],
-      "fieldCards": []
-    },
-    "settings.staff-navigation": {
-      "blocks": [
-        "navigation"
       ],
       "fieldCards": []
     },

@@ -1,23 +1,14 @@
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { usePermissions } from "../../../app/permissions";
-import {
-  AreaPermissionsCard,
-  CardVisibilityCard,
-  NavigationVisibilityCard,
-  PermissionsEditor,
-  RolesCard,
-  useCanEditPermissions,
-} from "../../../app/roles-permissions";
+import { AreaPermissionsCard, PermissionsEditor, RolesCard, useCanEditPermissions } from "../../../app/roles-permissions";
 import { TimeTrackingSettings } from "../../staff/time-tracking";
 import { InviteUserCard, StaffAccessCard } from "../users";
 import { SubTabs } from "./sub-tabs";
 
-// Company settings › Staff, in three sub-tabs, each its own
+// Company settings › Staff, in two sub-tabs, each its own
 // page layout: People (Invite a user, the searchable Staff access table and
-// Time tracking; users.manage), Roles & access (Roles, Areas, Dashboard and
-// custom cards) and Navigation (which roles see each sidebar heading and tab),
-// both Admin. The permission cards share one draft and Save bar across their
-// sub-tabs (PermissionsEditor around them).
+// Time tracking; users.manage) and Roles & access (Roles and Areas), Admin.
+// PermissionsEditor holds the areas' draft and its Save bar.
 export function StaffTab() {
   const canManageUsers = usePermissions().can("users.manage");
   const canEditPermissions = useCanEditPermissions();
@@ -32,10 +23,6 @@ export function StaffTab() {
         { tab: "roles", name: "Roles & Access", page: <PageGrid pageKey="settings.roles">
           <Block id="roles" name="Roles" h={12}><RolesCard /></Block>
           <Block id="areas" name="Area Permissions" h={24}><AreaPermissionsCard /></Block>
-          <Block id="cards" name="Card Visibility" h={16}><CardVisibilityCard /></Block>
-        </PageGrid> },
-        { tab: "navigation", name: "Navigation", page: <PageGrid pageKey="settings.staff-navigation">
-          <Block id="navigation" name="Navigation Visibility" h={24}><NavigationVisibilityCard /></Block>
         </PageGrid> },
       ] : []),
     ]} />

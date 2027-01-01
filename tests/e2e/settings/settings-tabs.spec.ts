@@ -34,18 +34,14 @@ test("an Admin's Company settings tabs are in order, keep their URL and show onl
 
   await tab(page, "Staff").click();
   await expect(page).toHaveURL(/#\/company-settings\/staff$/);
-  // Users and Roles & permissions are cards here; on three
-  // sub-tabs.
-  await expect(sections.getByRole("tab")).toHaveText(["People", "Roles & Access", "Navigation"]);
+  await expect(sections.getByRole("tab")).toHaveText(["People", "Roles & Access"]);
   await expect(cards).toHaveText(["Invite a User", "Staff Access", "Time Tracking"]);
   await expect(page.getByRole("link", { name: "Staff Directory" })).toHaveCount(0);
   await sections.getByRole("tab", { name: "Roles & Access" }).click();
   await expect(page).toHaveURL(/company-settings\/staff\?tab=roles$/);
-  await expect(cards).toHaveText(["Roles", "Areas", "Dashboard and Custom Cards"]);
-  await sections.getByRole("tab", { name: "Navigation" }).click();
-  await expect(cards).toHaveText(["Navigation"]);
+  await expect(cards).toHaveText(["Roles", "Areas"]);
   await page.goBack();
-  await expect(sections.getByRole("tab", { name: "Roles & Access" })).toHaveAttribute("aria-selected", "true");
+  await expect(sections.getByRole("tab", { name: "People" })).toHaveAttribute("aria-selected", "true");
 
   // Each of Records' former cards is on exactly one tab.
   await tab(page, "Lists").click();
@@ -243,29 +239,19 @@ test("leaving a Company sub-tab with unsaved changes asks first", async ({ page 
 });
 
 // People and Roles & access are under 2,000px with seeded data (the clearance
-// kept below the page for the action bar doesn't count). Navigation grows with
-// the sidebar, a row per heading and tab, so its rows stay compact instead. Every
-// Company and Staff sub-tab fits at 1280×800 with the editor open.
+// kept below the page for the action bar doesn't count). Every Company and Staff
+// sub-tab fits at 1280×800 with the editor open.
 test("Staff's sub-tabs stay compact and every Company and Staff sub-tab fits with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  for (const path of ["company", "company?tab=defaults", "company?tab=sms",
-    "staff", "staff?tab=roles", "staff?tab=navigation"]) {
+  for (const path of ["company", "company?tab=defaults", "company?tab=sms", "staff", "staff?tab=roles"]) {
     await page.goto(`/#/company-settings/${path}`);
     const panel = page.locator("#sub-panel");
     await expect(panel.locator("section.panel").first()).toBeVisible();
     // Measure the loaded content, not a first-load placeholder.
     await expect(panel.locator("[aria-busy='true'], .placeholder-body")).toHaveCount(0);
-    // Navigation's table has a compact row for every tab and more.
-    const navigation = path === "staff?tab=navigation";
-    const table = panel.getByRole("table", { name: "Navigation By Role" });
-    await expect(table).toBeVisible({ visible: navigation });
-    const rows = await table.locator("tbody tr").evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height));
-    expect(rows.length > companyTabs.length, path).toBe(navigation);
-    expect(Math.max(0, ...rows)).toBeLessThanOrEqual(22);
-    // Staff's other two tabs fit in 2000 px.
     const height = await page.evaluate(() => document.documentElement.scrollHeight
       - parseFloat(getComputedStyle(document.querySelector(".app-main")!).paddingBottom));
-    expect(path.startsWith("staff") && !navigation ? height : 0, path).toBeLessThan(2000);
+    expect(path.startsWith("staff") ? height : 0, path).toBeLessThan(2000);
     await startEditing(page);
     for (const card of await panel.locator("section.panel h2").all()) await expect(card).toBeVisible();
     await expectNoCrowding(page.getByRole("tablist", { name: "Sections" }));

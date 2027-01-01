@@ -18,7 +18,7 @@ import { usePermissions } from "../permissions";
 import { useEditorFits } from "./editor-width";
 
 // Who sees each sidebar heading and tab: the reach rules that the
-// Settings grid and the live-edit "Who sees this" popover share. Admin
+// Navigation page and the live-edit "Who sees this" popover share. Admin
 // configuration chrome, so its wording isn't wrapped in <T> (like the live-edit
 // chrome in src/app).
 

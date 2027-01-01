@@ -4,8 +4,7 @@
 }
 .role-manager-actions { display: flex; gap: 6px; }
 .role-manager-actions .btn { min-height: 28px; padding-block: 3px; }
-/* Compact rows, so Company settings › Staff › Roles & access (Roles, Areas
-   and Dashboard cards on one page) stays under 2,000px. */
+/* Compact rows, so the roles and every area fit one page. */
 .perm-grid th,
 .perm-grid td {
   padding: 1px 8px;
@@ -37,42 +36,4 @@
   display: block;
   font-size: 12px;
   padding: 2px 0;
-}
-/* Navigation by role. */
-.perm-nav-heading th {
-  font-weight: 600;
-}
-.perm-nav-tab {
-  padding-left: 24px !important;
-}
-.perm-nav-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.perm-nav-cell small {
-  font-size: 10px;
-}
-/* The grid fits 1280px: role names wrap, cells stay narrow and the
-   first column stays in view (with its background) when it does scroll. */
-.perm-nav-grid thead th:not(:first-child) {
-  white-space: normal;
-  min-width: 64px;
-  max-width: 96px;
-  vertical-align: bottom;
-}
-.perm-nav-grid td {
-  padding: 2px 4px;
-  text-align: center;
-}
-/* One heading or tab per row at 20px (the 16px box keeps 2px around it), so
-   Staff › Navigation stays short with every heading and tab listed. */
-.perm-nav-grid tbody th,
-.perm-nav-grid tbody td {
-  padding-block: 1px;
-  line-height: 18px;
-  padding-block: 1px;
-}
-.perm-nav-grid tbody th {
-  background: var(--surface);
 }

@@ -294,7 +294,7 @@ export const partBlocks: Record<string, PartKind> = {
   // The Company and Staff sub-tabs' and personal Settings' editors with their own controls.
   ...parts("settings.notifications", "controls", ["general", "email-settings", "keyboard-shortcuts"]),
   ...parts("settings.staff", "controls", ["time-tracking"]),
-  ...parts("settings.roles", "controls", ["roles", "areas", "cards"]),
+  ...parts("settings.roles", "controls", ["roles", "areas"]),
   // Compensation: the hours a person enters or approves, and each page's figures.
   ...parts("compensation.hours", "form", ["confirm", "approve-team", "approve", "time"]),
   ...parts("compensation.hours", "report", ["totals"]),
@@ -303,7 +303,6 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("staff.payroll", "report", ["totals"]),
   // Company Settings › Compensation: the pay schedule and its preview.
   ...parts("settings.compensation", "controls", ["pay-schedule"]),
-  ...parts("settings.staff-navigation", "controls", ["navigation"]),
   // Company Settings › Templates › Automated Emails: how sending is set up,
   // and each email's switches.
   ...parts("settings.automated-emails", "controls", ["status", "inquiry-received", "proposal-delivery"]),

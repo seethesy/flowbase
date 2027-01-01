@@ -61,9 +61,6 @@ export type NavGroup = {
 };
 // Everything under a heading: its tabs, then its pages without one.
 export const groupPlaces = (group: NavGroup): NavTab[] => [...group.tabs, ...(group.pages ?? [])];
-// A heading with one tab of the same name (Messages): the settings that choose
-// who sees each show one row, as hiding the heading hides its tab.
-export const isOneTab = (group: NavGroup) => group.tabs.length === 1 && group.tabs[0].name === group.name;
 
 // The wording key of a nav name.
 export const navKey = (copyId: string) => `nav.${copyId}`;
@@ -522,7 +519,7 @@ export function canSee(tab: NavTab, actor: Actor | null) {
   return typeof tab.visible === "function" ? tab.visible(actor) : can(actor, tab.visible);
 }
 // Whether the Admin hid this tab, or its heading, from the actor's role in
-// Company settings › Roles & permissions. It only narrows: a tab that isn't
+// Company settings › Navigation. It only narrows: a tab that isn't
 // hidden still needs canSee.
 // A tab moved under another heading keeps its own key.
 export function navHiddenFor(group: NavGroup, tab: NavTab, actor: Actor | null) {

@@ -1046,7 +1046,7 @@ App-wide code every area uses.
   - `src/app/liveUpdates.ts`
   - `src/app/motion.ts`
   - `src/app/nav-icons.ts`
-  - `src/app/navigation-by-role.tsx`
+  - `src/app/nav-visible-to.tsx`
   - `src/app/navigation-settings.tsx`
   - `src/app/navigation-trail.tsx`
   - `src/app/navigation.ts`

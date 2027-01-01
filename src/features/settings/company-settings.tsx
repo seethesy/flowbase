@@ -5,7 +5,7 @@ import { canSee, navigationGroups } from "../../app/navigation";
 import { T } from "../../app/copy";
 import { PageHeader } from "../../components/shared";
 import { NoAccess } from "../../components/shared/no-access";
-import { companySettingsLink, companySettingsViews, developerAddress, mySettingsLink, type CompanySettingsView } from "../../../shared/settings-tabs";
+import { companySettingsLink, companySettingsViews, movedSettingsAddress, mySettingsLink, type CompanySettingsView } from "../../../shared/settings-tabs";
 import { keepsOwnTemplates } from "../../../shared/visibility";
 import { CompanyTab } from "./tabs/company";
 import { CompensationTab } from "./tabs/compensation";
@@ -18,7 +18,7 @@ import "./settings.css";
 
 // Company settings, how the business works: one page per tab of its sidebar
 // heading (/company-settings/<view>). Who may open each is the tab's own rule in
-// src/app/navigation.ts. A view that is Developer's (developer-page.tsx) opens there.
+// src/app/navigation.ts. An address whose page is somewhere else opens it there.
 const titles: Record<CompanySettingsView, ReactNode> = {
   company: <T id="settings.settings-page.settings">Business Settings</T>,
   staff: <T id="settings.staff.title">Staff and Roles</T>,
@@ -52,8 +52,8 @@ export function CompanySettingsPage() {
   const tabs = navigationGroups.find((group) => group.copyId === "company-settings")!.tabs;
   const opens = (view: CompanySettingsView) => tabs.some((tab) => tab.to === companySettingsLink(view) && canSee(tab, actor));
   const view = companySettingsViews.find((each) => each === requested);
-  const developer = developerAddress(requested, location.search);
-  if (developer) return <Navigate replace to={developer} state={location.state} />;
+  const moved = movedSettingsAddress(requested, location.search);
+  if (moved) return <Navigate replace to={moved} state={location.state} />;
   // No tab named, or none there is: the first one the person may open.
   if (!view) {
     const first = companySettingsViews.find(opens);

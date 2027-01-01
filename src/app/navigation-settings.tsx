@@ -29,12 +29,12 @@ import { FoldGroup } from "../components/shared/fold-group";
 import { usePhone } from "../components/shared/use-phone";
 import { Button } from "../components/ui/button";
 import { Dropdown } from "../components/ui/Dropdown";
-import { RoundCheck } from "../components/ui/round-check";
 import { request } from "../services/core";
 import { roleLabel } from "../services/users";
 import { COPY_QUERY_KEY, copyApi, useLiveEdit } from "./copy";
 import { saveNavLayout } from "./live-edit/nav-editor";
 import { headingBlocked, keyOf, saveNavHidden, tabBlocked, withCell } from "./live-edit/nav-visibility-editor";
+import { NavVisibleTo } from "./nav-visible-to";
 import { defaultGroupIcon, navIconList, navIcons } from "./nav-icons";
 import { developerGroup, navigationGroups, navKey, savedNavigationLayout, secondaryPages, setNavLayout, useNavigationVersion, type NavGroup, type NavTab } from "./navigation";
 import { usePermissions } from "./permissions";
@@ -45,7 +45,7 @@ import { showSaved } from "./saved-value";
 // editing). A tree of headings and their tabs: drag (or the arrow
 // buttons and "Heading") to reorder tabs and move them under another heading,
 // drag headings into order; rename (blank = the default name), hide or show,
-// choose who sees each (the roles of the Visibility tab) and its
+// choose who sees each, and each page without a tab, and its
 // icon (nav-icons.ts). A preview of the sidebar sits beside it. Save writes
 // the same documents the Menu panel did: the arrangement, the
 // built-in names' wording and who sees what. Settings, the Dashboard, Company
@@ -130,6 +130,8 @@ export function seenByRoles(nav: NavGroup, navTab: NavTab | undefined, hidden: N
   }
   return { key, roles, some };
 }
+
+const seenText = (off: boolean, roles: string[]) => (off ? "Hidden for everyone" : `Visible to ${roles.map(roleLabel).join(", ")}`);
 
 export function NavigationSettings() {
   useNavigationVersion();
@@ -312,9 +314,12 @@ export function NavigationSettings() {
   // settings heading and its Navigation tab, wherever that tab sits.
   const adminSees = (group: MergedGroup, tab?: MergedTab) =>
     required(group) || adminAlwaysSees("admin", tab ? homeKey(group.id, tab) : group.id);
+  // A tab's entry in its heading; a page without a tab has only its code entry.
+  const navTabOf = (nav: NavGroup, group: MergedGroup, tab: MergedTab | undefined): NavTab | undefined =>
+    tab && (nav.tabs[group.tabs.indexOf(tab)] ?? codeTab(group.id, tab));
   const seenBy = (group: MergedGroup, tab: MergedTab | undefined, hidden: NavHidden) => {
     const nav = navGroupOf(group);
-    return seenByRoles(nav, tab ? nav.tabs[group.tabs.indexOf(tab)] : undefined, hidden, adminSees(group, tab));
+    return seenByRoles(nav, navTabOf(nav, group, tab), hidden, adminSees(group, tab));
   };
   const hiddenForEveryone = (group: MergedGroup, tab?: MergedTab) =>
     Boolean(tab ? tab.removed : group.removed) || seenBy(group, tab, draft.hidden).roles.length === 0;
@@ -456,7 +461,35 @@ export function NavigationSettings() {
     }
   };
 
-  // ---- one heading or tab ---------------------------------------------------------------
+  // ---- one heading, tab or page -----------------------------------------------------------
+  const visibleTo = (group: MergedGroup, tab: MergedTab | undefined, label: string) => {
+    const nav = navGroupOf(group);
+    return <NavVisibleTo label={label} group={nav} tab={navTabOf(nav, group, tab)} adminSees={adminSees(group, tab)} hidden={draft.hidden}
+      onChange={(change) => update((current) => ({ ...current, hidden: change(current.hidden) }))} />;
+  };
+  // A page of a heading that has no tab: who sees its name in search and the
+  // breadcrumb.
+  const pageRow = (group: MergedGroup, page: { id: string; name: string }) => {
+    const tab = pageTab(page.id);
+    const label = `${groupName(group)} › ${page.name}`;
+    const id = `${group.id}|page:${page.id}`;
+    const seen = seenBy(group, tab, draft.hidden);
+    const off = hiddenForEveryone(group, tab);
+    return (
+      <li key={page.id} className={`nav-settings-row${off ? " is-hidden" : ""}`}>
+        <span className="nav-settings-page-name">{page.name}</span>
+        <small className="muted">No tab</small>
+        <Button variant="ghost" aria-label={`Visible to: ${label}`} aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
+          <Users size={14} aria-hidden="true" /> Visible to
+        </Button>
+        <Button variant="ghost" aria-label={`${off ? "Show" : "Hide"} ${label}`} title={off ? "Show it to every role" : "Hide it from every role"} onClick={() => setShown(group, tab, off)}>
+          {off ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />} {off ? "Show" : "Hide"}
+        </Button>
+        {(off || seen.some) && <small className="nav-settings-seen muted">{seenText(off, seen.roles)}</small>}
+        {open === id && visibleTo(group, tab, label)}
+      </li>
+    );
+  };
   const row = (group: MergedGroup, tab: MergedTab | undefined, index: number, count: number) => {
     const name = tab ? tabName(group, tab) : groupName(group);
     const label = tab ? `${groupName(group)} › ${name}` : name;
@@ -466,8 +499,6 @@ export function NavigationSettings() {
     const locked = required(group) ? !tab || index === 0 : adminSees(group, tab);
     const icon = (tab ? tab.icon : group.icon) as NavIconName | undefined;
     const Icon = icon ? navIcons[icon].icon : tab ? null : navIcons[defaultGroupIcon(group.id)].icon;
-    const nav = navGroupOf(group);
-    const navTab: NavTab | undefined = tab ? nav.tabs[group.tabs.indexOf(tab)] : undefined;
     const lastVisibleTab = Boolean(tab && group.custom && !group.tabs.some((each) => each !== tab && !hiddenForEveryone(group, each)));
     // A heading of the Admin's own keeps at least one tab.
     const lastTab = Boolean(tab && group.custom && !group.removed && !group.tabs.some((each) => each !== tab && !each.removed));
@@ -563,7 +594,7 @@ export function NavigationSettings() {
           </Button>
         )}
         {(removed || seen.some) && (
-          <small className="nav-settings-seen muted">{removed ? "Hidden for everyone" : `Visible to ${seen.roles.map(roleLabel).join(", ")}`}</small>
+          <small className="nav-settings-seen muted">{seenText(removed, seen.roles)}</small>
         )}
         {picker === id && (
           <IconPicker
@@ -573,41 +604,7 @@ export function NavigationSettings() {
             onClose={() => setPicker(null)}
           />
         )}
-        {open === id && canChooseRoles && (
-          <fieldset className="nav-settings-who" aria-label={`Visible to ${label}`}>
-            <legend>Visible to</legend>
-            <p className="muted">Hides it from the sidebar, tabs, breadcrumb and the editor's Page Menu. The role's permissions still apply.</p>
-            <ul>
-              {activeRoleKeys().map((role) => {
-                const key = keyOf(nav, navTab);
-                const list = draft.hidden[role] ?? [];
-                const headingOff = Boolean(tab) && list.includes(group.id);
-                const adminLocked = isAdminRole(role) && adminSees(group, tab);
-                const blocked = adminLocked
-                  ? `Always shown to ${roleLabel(role)}`
-                  : headingOff
-                    ? `${groupName(group)} is hidden`
-                    : navTab
-                      ? tabBlocked(nav, navTab, role)
-                      : headingBlocked(nav, role);
-                const shown = adminLocked || (!headingOff && !list.includes(key));
-                return (
-                  <li key={role}>
-                    <label title={blocked ?? undefined}>
-                      <RoundCheck
-                        checked={shown && (!blocked || adminLocked)}
-                        disabled={Boolean(blocked)}
-                        onChange={(event) => update((current) => ({ ...current, hidden: withCell(current.hidden, role, key, event.target.checked) }))}
-                      />
-                      {roleLabel(role)}
-                      {isAdminRole(role) && !adminLocked ? <small> normal view only</small> : blocked ? <small> {blocked}</small> : null}
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          </fieldset>
-        )}
+        {open === id && canChooseRoles && visibleTo(group, tab, label)}
       </div>
     );
   };
@@ -634,6 +631,9 @@ export function NavigationSettings() {
                     </li>
                   ))}
                 </ol>
+                {canChooseRoles && pagesOf(group).length > 0 && (
+                  <ul className="nav-settings-tabs" aria-label={`Pages of ${name} Without a Tab`}>{pagesOf(group).map((page) => pageRow(group, page))}</ul>
+                )}
                 {adding === group.id ? (
                   <NewName
                     label={`New Tab Under ${name}`}

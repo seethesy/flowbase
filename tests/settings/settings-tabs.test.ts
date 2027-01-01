@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { addedRecordsCards, companySettingsLink, companySettingsViews, developerAddress, developerLink, developerViews, recordsTabs, settingsAddress, settingsCardLink } from "../../shared/settings-tabs";
+import { addedRecordsCards, companySettingsLink, companySettingsViews, developerLink, developerViews, movedSettingsAddress, recordsTabs, settingsAddress, settingsCardLink } from "../../shared/settings-tabs";
 import { settingsFieldCards } from "../../shared/layout";
 import { developerGroup } from "../../src/app/navigation";
 import manifest from "../../shared/generated/live-edit-keys.json";
@@ -103,12 +103,17 @@ describe("Developer's addresses", () => {
     ["connections", "?tab=usage&from=help", "/developer/connections?tab=usage&from=help"],
     ["analytics", "", "/developer/analytics"],
   ])("opens %s%s of Company Settings and of the older Settings page there", (view, search, to) => {
-    expect(developerAddress(view, search)).toBe(to);
+    expect(movedSettingsAddress(view, search)).toBe(to);
     expect(settingsAddress(`?view=${view}${search.replace("?", "&")}`)).toBe(to);
   });
 
   it("leaves Company settings' own tabs where they are", () => {
-    for (const view of [...companySettingsViews, "nothing-here", undefined]) expect(developerAddress(view, "?tab=sms"), view).toBeNull();
+    for (const view of [...companySettingsViews, "nothing-here", undefined]) expect(movedSettingsAddress(view, "?tab=sms"), view).toBeNull();
+  });
+
+  it("opens Navigation for the address that chose who sees each tab", () => {
+    expect(movedSettingsAddress("staff", "?tab=navigation")).toBe("/company-settings/navigation");
+    expect(movedSettingsAddress("staff", "?tab=roles")).toBeNull();
   });
 
   it("keeps each tab's page keys, so its saved layouts still apply", () => {

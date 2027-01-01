@@ -67,11 +67,14 @@ export const developerLink = (view: DeveloperView, tab?: string) =>
   `${DEVELOPER_PATH}/${view}${tab ? `?tab=${tab}` : ""}`;
 
 // Where a Company settings address (/company-settings/<view>, with its sub-tab
-// and other parameters) opens when Developer holds that view, or null when it
-// doesn't.
-export function developerAddress(view: string | undefined, search = ""): string | null {
-  const moved = developerViews.find((each) => each === view);
-  return moved ? `${developerLink(moved)}${search}` : null;
+// and other parameters) opens when its page is somewhere else, or null when it
+// is where the address says. Developer holds some views, and who sees each
+// sidebar heading and tab is chosen on Navigation.
+export function movedSettingsAddress(view: string | undefined, search = ""): string | null {
+  const developer = developerViews.find((each) => each === view);
+  if (developer) return `${developerLink(developer)}${search}`;
+  if (view === "staff" && new URLSearchParams(search).get("tab") === "navigation") return companySettingsLink("navigation");
+  return null;
 }
 
 // The Company settings view of one of Records' former cards, Lists by default.
@@ -103,7 +106,7 @@ export function settingsAddress(search: string, ownTemplates = false): string | 
   } else if (requested === "templates" && ownTemplates) params.set("tab", "templates");
   else {
     const view = companySettingsViews.find((each) => each === requested);
-    path = view ? companySettingsLink(view) : (developerAddress(requested) ?? path);
+    path = view ? companySettingsLink(view) : (movedSettingsAddress(requested) ?? path);
   }
   const rest = params.toString();
   return rest ? `${path}?${rest}` : path;
