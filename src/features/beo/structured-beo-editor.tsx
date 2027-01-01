@@ -330,7 +330,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     return { id: made.id, card: section === "custom" ? made.id.replace(":", "-") : `beo-${section}` };
   };
   const removeSection = (id: string) => change(withRemoved(input!, id), "sections");
-  const addSection = data.canEdit && input && (
+  const addSection = !readOnly && input && (
     <AddSection document={document} editable={editable} onAdd={(section) => add(section, sectionOfCard(input, workedIn.current)).card} />
   );
   const modeSwitch = <ModeSwitch mode={mode} onChange={setMode} />;
@@ -345,7 +345,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   const pages = mode === "layout" && input && (
     <LayoutMode host={{
       input, of: "document", editable, history: history.controls, eventId,
-      footer: ({ section, choose }) => data.canEdit && <AddSection document={document} editable={editable} onAdd={(added) => { const { id, card } = add(added, section); choose(id); return card; }} />,
+      footer: ({ section, choose }) => !readOnly && <AddSection document={document} editable={editable} onAdd={(added) => { const { id, card } = add(added, section); choose(id); return card; }} />,
       removal: { can: canRemove, remove: removeSection },
       onChange: (made, step) => { if (history.now.current) history.change(changedDocument(history.now.current, made), step); },
       upload: async (file) => { const { id, urls } = await uploadPhoto(file, { area: "marketing", eventId, label: "" }); return { id, url: urls.display ?? urls.thumb }; },

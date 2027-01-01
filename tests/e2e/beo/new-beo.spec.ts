@@ -89,7 +89,9 @@ test("New BEO at 1280×800: the button with the editor open, and the form's Requ
   const required = drawer.getByRole("region", { name: "Required" });
   await expect(required).toBeVisible();
   await expectNoCrowding(required);
-  await expectNoCrowding(drawer.locator(".add-field__label"));
+  const labels = drawer.locator(".add-field__label");
+  await expect(labels).toHaveText([/^Event/, /^Template/]);
+  for (const label of await labels.all()) await expectNoCrowding(label);
   await expect(drawer.getByRole("button", { name: "Create BEO" })).toBeInViewport();
 });
 

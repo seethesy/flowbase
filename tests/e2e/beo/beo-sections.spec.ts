@@ -5,7 +5,7 @@ import { timelineKinds } from "../../../shared/event-timeline";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 import { choose, optionTexts } from "../dropdown";
-import { startEditing } from "../live-edit";
+import { cancelEditing, startEditing } from "../live-edit";
 import { mockAttachmentsApi } from "../mock-api";
 import { expectNoCrowding } from "../no-crowding";
 import { openSection } from "../section-folds";
@@ -178,6 +178,7 @@ test("a section is added where the work is, filled in and saved, prints there, a
   await startEditing(page);
   await expectNoCrowding(show);
   await expectNoCrowding(rentals);
+  await cancelEditing(page);
 
   const document = page.locator('[data-block-id="document"]');
   await page.goto(`/#/events/${gala().id}/beo/${beoId}`);

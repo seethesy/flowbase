@@ -239,9 +239,11 @@ it("says who is editing, and lets a second person take over", async () => {
   const { user } = mount(beoView(), { holder: { id: "c0000000-0000-4000-8000-0000000000b2", name: "Robin Sample" } });
   expect(await screen.findByText(/Robin Sample is editing this BEO/)).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Additional Notes" })).toBeDisabled();
+  expect(screen.queryByRole("combobox", { name: "Add Section" })).toBeNull();
   await user.click(screen.getByRole("button", { name: "Take Over" }));
   await user.click(within(await screen.findByRole("dialog", { name: "Take over editing?" })).getByRole("button", { name: "Take Over" }));
   await waitFor(() => expect(screen.getByRole("textbox", { name: "Additional Notes" })).toBeEnabled());
+  expect(screen.getByRole("combobox", { name: "Add Section" })).toBeEnabled();
 });
 
 const everySection = [
