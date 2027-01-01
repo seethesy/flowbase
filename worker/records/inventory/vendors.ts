@@ -459,3 +459,16 @@ export async function requireLiveVendor(db: DbLike, id: string) {
     throw conflict("VENDOR_ARCHIVED", `${row.name} is archived.`);
   return row;
 }
+
+// A consumable's vendor from a typed name: the directory's vendor when one goes
+// by that name, else the name alone.
+export async function vendorNamed(db: DbLike, name: string) {
+  const named = name.trim();
+  // ilike reads % and _ as wildcards, so the name is compared once more.
+  const found = named ? (await db.select({ id: vendors.id, name: vendors.name }).from(vendors)
+    .where(and(ilike(vendors.name, named), isNull(vendors.archivedAt))))
+    .filter((vendor) => vendor.name.toLowerCase() === named.toLowerCase()) : [];
+  return found.length === 1
+    ? { preferredVendorId: found[0].id, preferredVendor: found[0].name }
+    : { preferredVendorId: null, preferredVendor: named };
+}

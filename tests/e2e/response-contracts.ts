@@ -175,6 +175,7 @@ import {
   googleConnectSchema,
   googleEventsSchema,
 } from "../../shared/google-calendar";
+import { bulkEditResultSchema, bulkUndoResultSchema } from "../../shared/inventory-bulk";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
 import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
 import { figuresReportSchema } from "../../shared/analytics";
@@ -413,6 +414,7 @@ export function responseSchema(
       : inventoryCategorySchema;
     if (id === "types") return inventoryTypeSchema;
     if (id === "items" && action === "changes") return inventoryChangeResultSchema;
+    if (id === "items" && action === "bulk") return tail === "undo" ? bulkUndoResultSchema : bulkEditResultSchema;
     if (id === "items" && action === "location") return locationChangeResultSchema;
     if (id === "items" && action === "pending") return pendingInventoryChangeSchema.array();
     if (id === "sections")
@@ -697,9 +699,12 @@ export function responseSchema(
   // a line's Who, Progress and Notes.
   if (resource === "kitchen")
     return id === "overview" ? kitchenOverviewSchema : id === "menus" ? kitchenEventMenusSchema : id === "events" ? kitchenEventMenuSchema : kitchenLineResultSchema;
-  // Add items in the page's Edit answers with the lines to add.
-  if (resource === "order-lists")
-    return !id && method === "GET" ? orderListSchema.array() : id === "suggested-lines" ? orderLineSchema.array() : orderListSchema;
+  // Add items and Update Suggestions in the page's Edit answer with lines.
+  if (resource === "order-lists") {
+    if (action === "history") return historyEntrySchema.array();
+    if (id === "suggested-lines" || id === "suggestions") return orderLineSchema.array();
+    return !id && method === "GET" ? orderListSchema.array() : orderListSchema;
+  }
   // Marketing's social links and Canva designs.
   if (resource === "marketing") {
     if (id === "socials") return socialLinksSchema;

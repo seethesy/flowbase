@@ -3,6 +3,7 @@ import { associatedItemsInputSchema } from "../../../shared/associated-items";
 import { getAssociatedItems, masterItemLookup, putAssociatedItems } from "../../records/inventory/associated-items";
 import { z } from "zod";
 import { fullView } from "../../audit/log";
+import { bulkEditSchema, bulkUndoSchema } from "../../../shared/inventory-bulk";
 import { inventoryChangesSchema } from "../../../shared/inventory-changes";
 import {
   barContainerSchema,
@@ -45,6 +46,7 @@ import {
   type AppEnv,
   type RunWithDb,
 } from "../../hono";
+import { bulkEditItems, undoBulkEdit } from "../../records/inventory/bulk-edit";
 import { changeItemsLocation } from "../../records/inventory/change-location";
 import { listAction } from "../../records/inventory/inventory-common";
 import { addQuickItem } from "../../records/inventory/quick-item";
@@ -78,6 +80,7 @@ import {
   createInventoryCategory, createInventoryType, listInventoryCategories,
   orderInventoryCategories, updateInventoryCategory, updateInventoryType,
 } from "../../records/inventory/inventory-categories";
+import { vendorNamed } from "../../records/inventory/vendors";
 
 const categoryCreateSchema = classificationInputSchema.extend({ kind: z.enum(["rental", "service", "ingredient", "bar", "supply"]) });
 const categoryOrderSchema = z.object({ kind: categoryCreateSchema.shape.kind, ids: z.array(uuid).max(500) });
@@ -175,6 +178,7 @@ export function inventoryRoutes(options: {
           sectionId,
           vendor: texts("vendor"),
           belowPar: flag(c, "belowPar"),
+          orderable: flag(c, "orderable"),
           search: queryParam(c, "search"),
           tier: texts("tier"),
           subcategory: texts("subcategory"),
@@ -197,6 +201,17 @@ export function inventoryRoutes(options: {
   routes.post("/items/location", requireAnyPermission("inventory.write", "recipes.write"), async (c) => {
     const input = await parseBody(c, locationChangeSchema);
     return c.json(await record(c, (db, actor) => changeItemsLocation(db, actor, input)));
+  });
+  // Edit on the selected items, and its Undo; each item is checked with it, and
+  // a rental's change may need approval.
+  const requireEditor = requireAnyPermission("inventory.write", "recipes.write", "inventory.changes.request");
+  routes.post("/items/bulk", requireEditor, async (c) => {
+    const input = await parseBody(c, bulkEditSchema);
+    return c.json(await record(c, (db, actor) => bulkEditItems(db, actor, input)));
+  });
+  routes.post("/items/bulk/undo", requireEditor, async (c) => {
+    const input = await parseBody(c, bulkUndoSchema);
+    return c.json(await record(c, (db, actor) => undoBulkEdit(db, actor, input)));
   });
   routes.get("/items/pending", requirePermission("inventory.read"), async (c) => {
     const ids = (c.req.query("ids") ?? "").split(",").filter(Boolean);
@@ -272,7 +287,7 @@ export function inventoryRoutes(options: {
         }
       } else if (field.startsWith("consumable.")) {
         if (!input.consumable) throw new ApiError(400, "INVALID_FIELD", "This is not a consumable item.");
-        if (field === "consumable.preferredVendor") input.consumable.preferredVendor = value;
+        if (field === "consumable.preferredVendor") Object.assign(input.consumable, await vendorNamed(db, value));
         else if (field === "consumable.parLevel") input.consumable.parLevel = value === "" ? null : Number(value);
         // How it is bought. A bad value is a 400, not a 500.
         else if (field === "consumable.purchaseUnit") {

@@ -1,6 +1,6 @@
 {
-  "id": "7d2f1f0f-a632-41a2-a517-7a464c5a41fe",
-  "prevId": "d7201337-28dd-4fa8-9ca8-83e244368a21",
+  "id": "dc9ff845-eb6c-4e03-9d75-b032fb0377a8",
+  "prevId": "7d2f1f0f-a632-41a2-a517-7a464c5a41fe",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -17609,6 +17609,13 @@
         },
         "notes": {
           "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "title": {
+          "name": "title",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

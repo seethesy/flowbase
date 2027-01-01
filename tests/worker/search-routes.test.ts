@@ -23,4 +23,5 @@ it("opens each result type at its record's screen", () => {
   expect(searchResultPath("event", id)).toBe(`/events/${id}`);
   expect(searchResultPath("venue", id)).toBe(`/venues/${id}`);
   expect(searchResultPath("item", id)).toBe(`/inventory/${id}`);
+  expect(searchResultPath("order_list", id)).toBe(`/inventory/orders/${id}`);
 });

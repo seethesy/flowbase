@@ -1,7 +1,7 @@
 import { roles, employmentTypes } from "../../../shared/access";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import postgres from "postgres";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
@@ -384,5 +384,19 @@ describe("recipes in global search", () => {
           ofType(await signedInAs(people.staff, role, employmentType).search("tuscan chiken"), "recipe"),
           `${role} ${employmentType}`,
         ).toEqual(["Tuscan Chicken"]);
+  });
+
+  it("finds an order list by its title, for those who may see order lists", async () => {
+    const list = (values: Partial<typeof schema.orderLists.$inferInsert>) => ({ fromDate: "2026-12-30", toDate: "2027-01-13", ...values });
+    const made = await db.insert(schema.orderLists).values([list({ title: "Holiday Restock" }), list({}),
+      list({ title: "Holiday Restock", archivedAt: new Date() })]).returning();
+    try {
+      const found = (await admin.search("holliday restock")).filter((r) => r.type === "order_list");
+      expect(found).toEqual([{ type: "order_list", id: made[0].id, title: "Holiday Restock", subtitle: "Dec 30 – Jan 13",
+        path: `/inventory/orders/${made[0].id}`, score: expect.any(Number) }]);
+      expect(ofType(await staff.search("holiday restock"), "order_list")).toEqual([]);
+    } finally {
+      await db.delete(schema.orderLists).where(inArray(schema.orderLists.id, made.map((row) => row.id)));
+    }
   });
 });

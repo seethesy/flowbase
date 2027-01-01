@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Global search: one search box over every record type the caller may
-// see. Vendors and recipes are included.
+// see. Vendors, recipes and order lists are included.
 export const searchResultTypes = [
   "client",
   "lead",
@@ -10,6 +10,7 @@ export const searchResultTypes = [
   "item",
   "vendor",
   "recipe",
+  "order_list",
 ] as const;
 export type SearchResultType = (typeof searchResultTypes)[number];
 export const searchResultTypeLabels: Record<SearchResultType, string> = {
@@ -20,6 +21,7 @@ export const searchResultTypeLabels: Record<SearchResultType, string> = {
   item: "Inventory Item",
   vendor: "Vendor",
   recipe: "Recipe",
+  order_list: "Order List",
 };
 
 // Shorter queries match too much to be useful.
@@ -39,4 +41,4 @@ export type SearchResult = z.infer<typeof searchResultSchema>;
 
 // A lead's result opens what `leadPath` picks: its event, once it has one.
 export const searchResultPath = (type: SearchResultType, id: string) =>
-  `/${{ client: "clients", lead: "leads", event: "events", venue: "venues", item: "inventory", vendor: "vendors", recipe: "recipes" }[type]}/${id}`;
+  `/${{ client: "clients", lead: "leads", event: "events", venue: "venues", item: "inventory", vendor: "vendors", recipe: "recipes", order_list: "inventory/orders" }[type]}/${id}`;
