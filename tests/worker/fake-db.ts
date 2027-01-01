@@ -1,4 +1,4 @@
-import { getTableName, type Table } from "drizzle-orm";
+import { getTableName, getViewName, is, View, type Table } from "drizzle-orm";
 import type { Db } from "../../worker/db/client";
 import type { RunWithDb } from "../../worker/hono";
 
@@ -6,6 +6,8 @@ import type { RunWithDb } from "../../worker/hono";
 // update and transaction is logged with its table, and selects answer the rows
 // given per table name. Enough for middleware and route plumbing, not for SQL.
 export type Statement = { kind: "select" | "insert" | "update" | "delete" | "transaction"; table?: string };
+
+const nameOf = (source: Table | View) => is(source, View) ? getViewName(source) : getTableName(source);
 
 export function fakeDb(rows: Record<string, unknown[]> = {}) {
   const statements: Statement[] = [];
@@ -24,8 +26,8 @@ export function fakeDb(rows: Record<string, unknown[]> = {}) {
             return self;
           };
         if (key === "from")
-          return (table: Table) => {
-            statement.table = getTableName(table);
+          return (table: Table | View) => {
+            statement.table = nameOf(table);
             return self;
           };
         return () => self;
@@ -34,11 +36,13 @@ export function fakeDb(rows: Record<string, unknown[]> = {}) {
     statements.push(statement);
     return self;
   };
+  const select = () => {
+    const statement: Statement = { kind: "select" };
+    return chain(statement, () => (statement.table ? rows[statement.table] ?? [] : []));
+  };
   const db: Record<string, unknown> = {
-    select: () => {
-      const statement: Statement = { kind: "select" };
-      return chain(statement, () => (statement.table ? rows[statement.table] ?? [] : []));
-    },
+    select,
+    selectDistinctOn: select,
     insert: (table: Table) => chain({ kind: "insert", table: getTableName(table) }, () => []),
     update: (table: Table) => chain({ kind: "update", table: getTableName(table) }, () => []),
     delete: (table: Table) => chain({ kind: "delete", table: getTableName(table) }, () => []),

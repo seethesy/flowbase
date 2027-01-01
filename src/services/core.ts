@@ -14,6 +14,7 @@ import { apiErrorSchema } from "../../shared/api";
 import type { QuickItem } from "../../shared/quick-item";
 import type { RecipeSwitch } from "../../shared/recipe-switch";
 import type { Version } from "../../shared/schema-primitives";
+import { bulkEditResultSchema, bulkUndoResultSchema, type BulkEdit, type BulkUndo } from "../../shared/inventory-bulk";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema,
   type InventoryChangeInput } from "../../shared/inventory-changes";
 import {
@@ -397,6 +398,9 @@ export const inventoryApi = {
   // Several items' stock to one location, whatever places it is in.
   changeLocation: (itemIds: string[], sectionId: string) =>
     request(locationChangeResultSchema, "/api/inventory/items/location", "POST", { itemIds, sectionId } satisfies LocationChange),
+  // The same fields of several items, all or none, and the Undo of it.
+  bulkEdit: (edit: BulkEdit) => request(bulkEditResultSchema, "/api/inventory/items/bulk", "POST", edit),
+  undoBulkEdit: (undo: BulkUndo) => request(bulkUndoResultSchema, "/api/inventory/items/bulk/undo", "POST", undo),
   count: (id: string, input: CountInput) =>
     request(itemSchema, at("inventory/items", id, "counts"), "POST", input),
   movements: (id: string, cursor?: string) =>

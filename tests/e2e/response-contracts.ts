@@ -174,6 +174,7 @@ import {
   googleConnectSchema,
   googleEventsSchema,
 } from "../../shared/google-calendar";
+import { bulkEditResultSchema, bulkUndoResultSchema } from "../../shared/inventory-bulk";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
 import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
 import { figuresReportSchema } from "../../shared/analytics";
@@ -412,6 +413,7 @@ export function responseSchema(
       : inventoryCategorySchema;
     if (id === "types") return inventoryTypeSchema;
     if (id === "items" && action === "changes") return inventoryChangeResultSchema;
+    if (id === "items" && action === "bulk") return tail === "undo" ? bulkUndoResultSchema : bulkEditResultSchema;
     if (id === "items" && action === "location") return locationChangeResultSchema;
     if (id === "items" && action === "pending") return pendingInventoryChangeSchema.array();
     if (id === "sections")

@@ -441,6 +441,9 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `src/features/inventory/`
   - `src/features/inventory/approval-queue.tsx`
   - `src/features/inventory/associated-items-section.tsx`
+  - `src/features/inventory/count-entries.ts`
+  - `src/features/inventory/count-filters.ts`
+  - `src/features/inventory/inventory-bulk-edit.tsx`
   - `src/features/inventory/inventory-bulk.tsx`
   - `src/features/inventory/inventory-cards.tsx`
   - `src/features/inventory/inventory-categories.tsx`
@@ -482,6 +485,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/inventory/allocations.ts`
   - `worker/records/inventory/approvals.ts`
   - `worker/records/inventory/associated-items.ts`
+  - `worker/records/inventory/bulk-edit.ts`
   - `worker/records/inventory/catalog.ts`
   - `worker/records/inventory/change-location.ts`
   - `worker/records/inventory/drink-packages.ts`
@@ -496,6 +500,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/inventory/inventory-ledger.ts`
   - `worker/records/inventory/inventory-sections.ts`
   - `worker/records/inventory/inventory.ts`
+  - `worker/records/inventory/item-values.ts`
   - `worker/records/inventory/order-lists.ts`
   - `worker/records/inventory/quick-item.ts`
   - `worker/records/inventory/rental-requests.ts`
@@ -1396,6 +1401,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/event-cards.ts`
   - `shared/file-history.ts`
   - `shared/image-size.ts`
+  - `shared/inventory-bulk.ts`
   - `shared/lead-journey.ts`
   - `shared/list-pages.ts`
   - `shared/nav-icon-names.ts`

@@ -476,8 +476,9 @@ export async function getItemsByIds(db: DbLike, actor: Actor, ids: string[]) {
 
 // The item as an audit snapshot: every field, whoever is writing.
 // Stock is left out; it changes only through movements, which the ledger audits
-export async function itemSnapshot(db: DbLike, id: string) {
-  const snapshot: Record<string, unknown> = { ...(await getItem(db, fullView, id)) };
+export const itemSnapshot = async (db: DbLike, id: string) => snapshotOf(await getItem(db, fullView, id));
+export function snapshotOf(item: InventoryItem) {
+  const snapshot: Record<string, unknown> = { ...item };
   delete snapshot.stock;
   delete snapshot.totalQuantity;
   delete snapshot.belowPar;

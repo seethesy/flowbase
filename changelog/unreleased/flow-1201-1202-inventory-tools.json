@@ -1,4 +1,6 @@
 [
   { "kind": "New", "text": "A stock count can show one Category or Type at a time, with its own progress, and Finish tells you when uncounted items are hidden.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-1201"] },
-  { "kind": "Improved", "text": "A quantity typed in a stock count with a weak connection stays until it is saved, also when you filter the list or leave the page.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-1201"] }
+  { "kind": "Improved", "text": "A quantity typed in a stock count with a weak connection stays until it is saved, also when you filter the list or leave the page.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-1201"] },
+  { "kind": "New", "text": "Select items in an inventory table and press Edit to change their Category, Type, Vendor or Par together. Undo puts every item's old values back.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-1202"] },
+  { "kind": "Fixed", "text": "Setting a vendor for selected items, or typing one in the table, now also replaces a vendor that came from the vendor directory.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-1202"] }
 ]

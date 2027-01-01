@@ -31,6 +31,7 @@ import {
   type CardShows,
 } from "../../components/shared";
 import { ChangeLocation, SetVendor } from "./inventory-bulk";
+import { EditItems } from "./inventory-bulk-edit";
 import { ItemForm } from "./inventory-item-form";
 import { useListLabels } from "../common/list-fields";
 import {
@@ -239,8 +240,8 @@ const cardCategory = (item: InventoryItem, catalog: Awaited<ReturnType<typeof in
 // hand (the total; the item page shows each location), Par, Stock, Storage,
 // Vendor, Unit cost, how it's bought, Last counted and Last counted by, then the
 // item's other stored fields. On hand comes from counts and Unit cost
-// from receiving, so neither is edited here. Bulk: Change Location, Set vendor
-// (consumables), Delete (reserved items are skipped).
+// from receiving, so neither is edited here. Bulk: Edit, Change Location, Set
+// Vendor (consumables), Delete (reserved items are skipped).
 export function InventoryList() {
   const navigate = useNavigate();
   const { actor, can } = usePermissions();
@@ -355,28 +356,19 @@ export function InventoryList() {
     { accessorKey: "tier", header: "Tier", meta: { edit: "text", canEdit, onEdit: (item, value) => save(item, "tier", value) } },
     { accessorKey: "color", header: "Color", meta: { edit: "text", canEdit, onEdit: (item, value) => save(item, "color", value) } },
   ];
-  // Bulk changes on consumables; other kinds are skipped with a note.
-  const bulk = async (ids: string[], clear: () => void, field: string, value: string) => {
-    setBulkError("");
-    const skipped: string[] = [];
-    for (const id of ids) {
-      const item = data.find((row) => row.id === id);
-      if (!item?.consumable || !canEdit(item)) { if (item) skipped.push(item.name); continue; }
-      try { await inventoryApi.inline(item.id, field, value, item.updatedAt); }
-      catch (cause) { skipped.push(`${item.name} (${(cause as Error).message})`); }
-    }
-    if (skipped.length) setBulkError(skipped.join(", "));
-    clear();
-    items.reload();
-  };
+  // Done with the selected rows; `skipped` names the ones an action left alone.
+  const bulkDone = (clear: () => void) => (skipped = "") => { setBulkError(skipped); clear(); items.reload(); };
   const selection = {
     rowId: (row: InventoryItem) => row.id,
     ...deletable,
-    actions: can("inventory.write")
+    // Someone whose changes to rentals need approval has Edit alone.
+    actions: can("inventory.write") || can("inventory.changes.request")
       ? (ids: string[], clear: () => void, fail: (reason: string) => void) => <>
-        <ChangeLocation kind="location" items={data} ids={ids} fail={fail}
-          onMoved={(skipped) => { setBulkError(skipped); clear(); items.reload(); }} />
-        <SetVendor onSet={(name) => bulk(ids, clear, "consumable.preferredVendor", name)} />
+        <EditItems items={data} ids={ids} vendorName={<T id="inventory-bulk-edit.vendor">Vendor</T>} fail={fail} onSaved={bulkDone(clear)} reload={items.reload} />
+        {can("inventory.write") && <>
+          <ChangeLocation kind="location" items={data} ids={ids} fail={fail} onMoved={bulkDone(clear)} />
+          <SetVendor items={data} ids={ids} fail={fail} onSet={bulkDone(clear)} reload={items.reload} />
+        </>}
       </>
       : undefined,
   };
@@ -591,20 +583,7 @@ export function IngredientList() {
       cell: ({ row }) => <IngredientStockPill item={row.original} />,
     },
   ];
-  // Bulk on the Kitchen › Ingredients tab: Change Location, Set vendor.
-  const applyBulk = (ids: string[], clear: () => void) => async (field: string, value: string) => {
-    setBulkError("");
-    const failed: string[] = [];
-    for (const id of ids) {
-      const item = data.find((row) => row.id === id);
-      if (!item) continue;
-      try { await inventoryApi.inline(item.id, field, value, item.updatedAt); }
-      catch (cause) { failed.push(`${item.name} (${(cause as Error).message})`); }
-    }
-    if (failed.length) setBulkError(failed.join(", "));
-    clear();
-    items.reload();
-  };
+  const bulkDone = (clear: () => void) => (skipped = "") => { setBulkError(skipped); clear(); items.reload(); };
   return (
     <>
       <KitchenHeading tab="ingredients">
@@ -683,9 +662,9 @@ export function IngredientList() {
               ...deletable,
               actions: can("recipes.write")
                 ? (ids, clear, fail) => <>
-                  <ChangeLocation kind="storage" items={data} ids={ids} fail={fail}
-                    onMoved={(skipped) => { setBulkError(skipped); clear(); items.reload(); }} />
-                  <SetVendor onSet={(name) => applyBulk(ids, clear)("consumable.preferredVendor", name)} />
+                  <EditItems items={data} ids={ids} vendorName={<T id="inventory-bulk-edit.vendor">Vendor</T>} fail={fail} onSaved={bulkDone(clear)} reload={items.reload} />
+                  <ChangeLocation kind="storage" items={data} ids={ids} fail={fail} onMoved={bulkDone(clear)} />
+                  <SetVendor items={data} ids={ids} fail={fail} onSet={bulkDone(clear)} reload={items.reload} />
                 </>
                 : undefined,
             }}
@@ -869,7 +848,7 @@ export function BarList() {
     },
     { id: "storage", header: "Location", accessorFn: locationOf, meta: { defaultHidden: true } },
   ];
-  // Bulk: Change Location, Set tier.
+  // Bulk: Edit, Change Location, Set Tier.
   const [bulkError, setBulkError] = useState("");
   const setTiers = async (ids: string[], clear: () => void, value: string) => {
     setBulkError("");
@@ -962,6 +941,8 @@ export function BarList() {
               ...deletable,
               actions: can("inventory.write")
                 ? (ids, clear, fail) => <>
+                  <EditItems items={data} ids={ids} vendorName={<T id="inventory-bulk-edit.distributor">Distributor</T>} fail={fail} reload={items.reload}
+                    onSaved={() => { setBulkError(""); clear(); items.reload(); }} />
                   <ChangeLocation kind="location" items={data} ids={ids} fail={fail}
                     onMoved={(skipped) => { setBulkError(skipped); clear(); items.reload(); }} />
                   <SelectionDropdown icon={Layers} label={<T id="inventory-lists.bar-list.set-tier">Set Tier</T>}

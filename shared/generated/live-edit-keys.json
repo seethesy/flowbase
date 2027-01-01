@@ -3695,6 +3695,88 @@
     "influencer-page.total-revenue": [],
     "influencer-page.worked-with-us": [],
     "influencer-page.yes": [],
+    "inventory-bulk-edit.applies-to": [
+      "all",
+      "count",
+      "field"
+    ],
+    "inventory-bulk-edit.blocked": [
+      "names"
+    ],
+    "inventory-bulk-edit.cancel": [],
+    "inventory-bulk-edit.category": [],
+    "inventory-bulk-edit.category-needed.one": [
+      "category",
+      "count"
+    ],
+    "inventory-bulk-edit.category-needed.other": [
+      "category",
+      "count"
+    ],
+    "inventory-bulk-edit.distributor": [],
+    "inventory-bulk-edit.edit": [],
+    "inventory-bulk-edit.loses-type.one": [
+      "count"
+    ],
+    "inventory-bulk-edit.loses-type.other": [
+      "count"
+    ],
+    "inventory-bulk-edit.needs-approval.one": [
+      "count"
+    ],
+    "inventory-bulk-edit.needs-approval.other": [
+      "count"
+    ],
+    "inventory-bulk-edit.no-change": [],
+    "inventory-bulk-edit.none": [],
+    "inventory-bulk-edit.par": [],
+    "inventory-bulk-edit.par-missing": [],
+    "inventory-bulk-edit.par-set": [],
+    "inventory-bulk-edit.save": [],
+    "inventory-bulk-edit.submit": [],
+    "inventory-bulk-edit.title.one": [
+      "count"
+    ],
+    "inventory-bulk-edit.title.other": [
+      "count"
+    ],
+    "inventory-bulk-edit.toast.changed.one": [
+      "count"
+    ],
+    "inventory-bulk-edit.toast.changed.other": [
+      "count"
+    ],
+    "inventory-bulk-edit.toast.sent.one": [
+      "count"
+    ],
+    "inventory-bulk-edit.toast.sent.other": [
+      "count"
+    ],
+    "inventory-bulk-edit.toast.unchanged": [],
+    "inventory-bulk-edit.toast.undone": [],
+    "inventory-bulk-edit.type": [],
+    "inventory-bulk-edit.vendor": [],
+    "inventory-bulk-edit.vendor-by-name": [],
+    "inventory-bulk-edit.vendor-by-name.placeholder": [],
+    "inventory-bulk-edit.vendor-use": [],
+    "inventory-bulk-edit.will-change.one": [
+      "count",
+      "field",
+      "value"
+    ],
+    "inventory-bulk-edit.will-change.other": [
+      "count",
+      "field",
+      "value"
+    ],
+    "inventory-bulk-edit.will-clear.one": [
+      "count",
+      "field"
+    ],
+    "inventory-bulk-edit.will-clear.other": [
+      "count",
+      "field"
+    ],
     "inventory-categories.add-type": [],
     "inventory-categories.archive": [],
     "inventory-categories.categories-and-types": [],

@@ -1,7 +1,10 @@
+import type { Page } from "@playwright/test";
 import { choose } from "../dropdown";
 import { test, expect } from "../auth-fixture";
 import { chairs, consumable } from "../fixtures";
 import { seedInventory } from "../database";
+import { cancelEditing, startEditing } from "../live-edit";
+import { expectNoCrowding } from "../no-crowding";
 
 // The Inventory screen's tabs and the Order tab.
 const spirit = (options: Parameters<typeof consumable>[1] = {}) => consumable("Synthetic spirit", { subtype: "bar", category: "Liquor",
@@ -77,4 +80,75 @@ test("Company settings › Imports shows a card per importer, with Never run unt
   const cards = page.getByRole("list", { name: "Importers" });
   await expect(cards.getByRole("listitem").first()).toContainText(/Never run|Last run/);
   await expect(cards.getByRole("link", { name: "Import File" }).first()).toBeVisible();
+});
+
+// Edit on the selected items of the Inventory table.
+const bar = (page: Page) => page.getByRole("toolbar", { name: "Selected Rows" });
+const rowOf = (page: Page, name: string) => page.getByRole("row", { name: new RegExp(name) });
+const selectedItems = ["Chiavari Chair", "Synthetic foil", "Synthetic napkins"];
+// Ctrl/Cmd+click on the Kind cell selects a row.
+const select = async (page: Page) => {
+  for (const name of selectedItems) await rowOf(page, name).getByRole("cell").nth(3).click({ modifiers: ["ControlOrMeta"] });
+  await expect(bar(page)).toContainText("3 Selected");
+};
+const seedSelection = () => seedInventory({ items: [
+  chairs(),
+  consumable("Synthetic foil", { subtype: "supply", onHand: 50, details: { parLevel: 4, preferredVendor: "Synthetic Market" } }),
+  consumable("Synthetic napkins", { subtype: "supply", onHand: 50, details: { parLevel: 9 } }),
+] });
+
+test("Edit says which of the selected items it changes, changes those together, and Undo gives each its own values back", async ({ page }) => {
+  await seedSelection();
+  await page.goto("/#/inventory");
+  await expect(rowOf(page, "Synthetic foil")).toContainText("Synthetic Market");
+  await select(page);
+  await bar(page).getByRole("button", { name: "Edit" }).click();
+  const form = page.getByRole("dialog", { name: "Edit 3 Items" });
+  await expect(form.getByRole("combobox", { name: "Category" })).toContainText("No Change");
+  await choose(form.getByRole("combobox", { name: "Par" }), { label: "Set Par" });
+  await form.getByRole("spinbutton", { name: "New Par" }).fill("77");
+  await expect(form.getByText("Par applies to 2 of 3")).toBeVisible();
+  const outcome = form.getByRole("list", { name: "What Will Change" });
+  await expect(outcome).toContainText("Change Par on 2 items to 77.");
+  await form.getByRole("combobox", { name: "Vendor" }).click();
+  await page.getByRole("textbox", { name: "Not in the Directory" }).fill("Synthetic Farm Stand");
+  await page.getByRole("button", { name: "Use", exact: true }).click();
+  await expect(outcome).toContainText("Change Vendor on 2 items to Synthetic Farm Stand.");
+  await form.getByRole("button", { name: "Save Changes" }).click();
+
+  const toast = page.getByRole("status").filter({ hasText: "2 items changed" });
+  await expect(toast).toBeVisible();
+  await expect(bar(page)).toHaveCount(0);
+  for (const name of ["Synthetic foil", "Synthetic napkins"]) {
+    await expect(rowOf(page, name)).toContainText("77");
+    await expect(rowOf(page, name)).toContainText("Synthetic Farm Stand");
+  }
+  await expect(rowOf(page, "Chiavari Chair")).not.toContainText("77");
+
+  await toast.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Change undone" })).toBeVisible();
+  await expect(rowOf(page, "Synthetic foil")).toContainText("Synthetic Market");
+  for (const name of ["Synthetic foil", "Synthetic napkins"]) {
+    await expect(rowOf(page, name)).not.toContainText("77");
+    await expect(rowOf(page, name)).not.toContainText("Synthetic Farm Stand");
+  }
+});
+
+test("the selection bar and its Edit form have room at 1280×800, the bar with the editor open too", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedSelection();
+  await page.goto("/#/inventory");
+  await expect(rowOf(page, "Chiavari Chair")).toBeVisible();
+  await select(page);
+  await bar(page).getByRole("button", { name: "Edit" }).click();
+  const form = page.getByRole("dialog", { name: "Edit 3 Items" });
+  await choose(form.getByRole("combobox", { name: "Par" }), { label: "Set Par" });
+  await expectNoCrowding(form);
+  await page.reload();
+  await expect(rowOf(page, "Chiavari Chair")).toBeVisible();
+  await startEditing(page);
+  await select(page);
+  await expect(bar(page).getByRole("button", { name: "Edit" })).toBeVisible();
+  await expectNoCrowding(bar(page));
+  await cancelEditing(page);
 });
