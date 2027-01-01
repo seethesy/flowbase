@@ -188,6 +188,7 @@ describe("Kitchen › Overview", () => {
       id: expect.any(String), recipeId: rib.id, name: "Short rib", course: "Mains", category: "Mains", display: "plated",
       allergens: ["Milk"], dietaryTags: [], servings: null, pieces: null, notes: "Sauce on the side", beoNote: "",
     }]);
+    expect(JSON.stringify(page)).not.toMatch(/cost|price/i);
 
     // None entered.
     const other = await eventWithMenu("Picnic", 5);
