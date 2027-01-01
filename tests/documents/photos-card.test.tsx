@@ -19,7 +19,7 @@ const photo = (n: number, area: "inventory" | "bar"): Photo => {
   return {
     id, attachmentId: id, title: `Shelf ${n}`, label: `Shelf ${n}`, fileName: `shelf-${n}.jpg`, recordType: "document", recordId: id, area,
     folderId: null, eventId: null, eventTitle: null, tags: [], date: "2026-11-20", uploadedBy: null, uploaderName: "Avery Example", createdAt: "2026-11-20T15:00:00.000Z",
-    urls: { thumb: `https://files.example/${n}/thumb.jpg`, display: `https://files.example/${n}/display.jpg` }, urlsExpireAt: "2099-01-01T00:00:00.000Z",
+    urls: { thumb: `https://files.example/${n}/thumb.jpg`, display: `https://files.example/${n}/display.jpg` }, urlsExpireAt: new Date(Date.now() + 5 * 60_000).toISOString(), markedUpAt: null,
   };
 };
 let galleries: Record<string, Photo[]>;

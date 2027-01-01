@@ -15,7 +15,8 @@ import { uploadPhoto } from "../../services/photos";
 import { checkPhoto, IMAGE_TYPES } from "../../../shared/attachments";
 import type { GalleryArea } from "../../../shared/photos";
 import { UploadQueue, useFileDrop, useUploadQueue } from "../common/upload-queue";
-import { DeletePhotos, PhotoGrid, PhotoLightbox, usePhotoGallery, type PhotoGallery } from "./photo-gallery";
+import { DeletePhotos, MarkedUp, openLabel, PhotoGrid, usePhotoGallery, type PhotoGallery } from "./photo-gallery";
+import { PhotoViewer } from "./photo-viewer";
 import "./photos-card.css";
 
 // The Photos card at the top of Inventory and of Bar Inventory, each with its own
@@ -77,7 +78,7 @@ export function PhotosCard({ area }: { area: CardArea }) {
           uploads.add([...(event.target.files ?? [])]);
           event.target.value = "";
         }} />}
-      <PhotoLightbox gallery={gallery} />
+      <PhotoViewer gallery={gallery} />
       <DeletePhotos gallery={gallery} />
     </div>
   );
@@ -111,8 +112,9 @@ function Strip({ gallery: { photos, shown, total, view }, width, message, onMore
     <ul className="photos-card__strip" aria-label="Newest Photos">
       {newest.map((photo) => (
         <li key={photo.id} className="photos-card__place">
-          <button type="button" className="photos-card__open" aria-label={`Open ${photo.title}`} title={photo.title} onClick={() => view.open(photo.id)}>
+          <button type="button" className="photos-card__open" aria-label={openLabel(photo)} title={photo.title} onClick={() => view.open(photo.id)}>
             {photo.urls ? <img src={photo.urls.thumb} alt="" /> : <ImageIcon size={20} aria-hidden />}
+            {photo.markedUpAt && <MarkedUp />}
           </button>
         </li>
       ))}

@@ -63,6 +63,8 @@ export const photoSchema = z.object({
   uploadedBy: id.nullable(),
   uploaderName: z.string().nullable(),
   createdAt: timestamp,
+  // When its markup was last saved (shared/photo-markup.ts); null without one.
+  markedUpAt: timestamp.nullable(),
   urls: z.object({ thumb: z.string().url(), display: z.string().url() }).nullable(),
   urlsExpireAt: timestamp.nullable(),
 });

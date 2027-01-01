@@ -411,7 +411,7 @@ export const jsonWithoutIds: readonly string[] = [
   "field_availability.unavailable", "help_guides.roles", "help_guides.steps", "hours_entries.last_change", "inventory_consumable_details.allergens",
   "inventory_rental_details.colors", "inventory_service_details.addons", "invoices.company", "invoices.template",
   "kitchen_ingredients.flags", "leads.notes", "leads.raw_payload", "master_inventory_items.flags",
-  "notes_docs.edit_roles", "position_pay.former_names", "proposal_signatures.fields", "proposal_signatures.file", "proposal_signatures.history",
+  "notes_docs.edit_roles", "photo_markups.marks", "position_pay.former_names", "proposal_signatures.fields", "proposal_signatures.file", "proposal_signatures.history",
   "proposal_versions.docx", "proposal_versions.draft", "proposal_versions.pdf", "proposal_versions.pricing",
   "recipes.allergens", "recipes.dietary_tags", "recipes.other_categories", "recipes.steps", "role_nav_hidden.hidden",
   "sop_versions.content", "sops.content", "staff_usual_weeks.days", "task_create_requests.skipped",

@@ -8,7 +8,7 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { T } from "../../app/copy";
 import { usePagedList } from "../../app/paging";
 import { usePermissions } from "../../app/permissions";
-import { photosApi, saveBlob, zipPhotos } from "../../services/photos";
+import { drawOver, photosApi, saveBlob, zipPhotos } from "../../services/photos";
 import { photoAreaActions, type GalleryArea, type Photo } from "../../../shared/photos";
 import { formatBusinessDate } from "../../../shared/time";
 import { useStepKeys, useViewedItem } from "../common/viewed-item";
@@ -16,11 +16,12 @@ import "./photos.css";
 
 // What every photo gallery shares (Kitchen's Photos tab, the Photos card of
 // Inventory and of Bar Inventory): the loaded photos with what can be done to
-// them, the grid of thumbnails with multi-select and its selection bar, the
-// large view with a label and date per photo, and the question before a delete.
+// them, the grid of thumbnails with multi-select and its selection bar, a photo's
+// label and date, and the question before a delete. Kitchen's large view is here
+// too; the card's, with zoom and markup, is photo-viewer.tsx.
 
 const message = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
-const jpegName = (photo: Photo) => `${photo.fileName.replace(/\.[^.]+$/, "")}.jpg`;
+const jpegName = (photo: Photo, more = "") => `${photo.fileName.replace(/\.[^.]+$/, "")}${more}.jpg`;
 
 export type PhotoGallery = ReturnType<typeof usePhotoGallery>;
 export function usePhotoGallery(area: GalleryArea) {
@@ -54,12 +55,15 @@ export function usePhotoGallery(area: GalleryArea) {
   };
   const download = (ids: string[]) =>
     run(async () => saveBlob(await zipPhotos(shown.filter((photo) => ids.includes(photo.id))), "photos.zip"));
-  const downloadOne = (photo: Photo) =>
+  // The photo as it is stored, or a copy with its markup drawn in.
+  const downloadOne = (photo: Photo, markup?: string) =>
     run(async () => {
       if (!photo.urls) return;
       const response = await fetch(photo.urls.display);
       if (!response.ok) throw new Error(`The photo couldn't be downloaded (${response.status}).`);
-      saveBlob(await response.blob(), jpegName(photo));
+      const original = await response.blob();
+      if (markup) saveBlob(await drawOver(original, markup), jpegName(photo, " marked up"));
+      else saveBlob(original, jpegName(photo));
     });
   const remove = (ids: string[]) =>
     run(async () => {
@@ -87,13 +91,17 @@ export function usePhotoGallery(area: GalleryArea) {
     setSelected((now) => (now.includes(id) ? now.filter((entry) => entry !== id) : [...now, id]));
 
   return {
-    photos, shown, canWrite, grid, view, busy, error, reload, download, downloadOne, askDelete,
+    photos, shown, canWrite, grid, view, busy, error, reload, download, downloadOne, remove, askDelete,
     // How many photos the whole gallery has, loaded or not.
     total: photos.pages?.at(-1)?.total ?? shown.length,
     selection: { ids: selected, picked, toggle, clear: () => setSelected([]) },
     deleting: { ids: confirming, cancel: () => setConfirming(null), confirm: (ids: string[]) => { setConfirming(null); return remove(ids); } },
   };
 }
+
+// A thumbnail's name, and the tag on one whose photo has markup.
+export const openLabel = (photo: Photo) => `Open ${photo.title}${photo.markedUpAt ? ", Marked Up" : ""}`;
+export const MarkedUp = () => <span className="photo-marked-up"><T id="photos.gallery.marked-up">Marked Up</T></span>;
 
 // The thumbnails, each with a check. While photos are picked the bar shows an
 // error, wherever the page is scrolled.
@@ -110,12 +118,13 @@ export function PhotoGrid({ gallery }: { gallery: PhotoGallery }) {
       <ul ref={grid} tabIndex={-1} className="photo-grid" aria-label="Photos">
         {shown.map((photo) => (
           <li key={photo.id} className={clsx("photo-tile", selection.ids.includes(photo.id) && "is-selected")}>
-            <button type="button" className="photo-tile__open" aria-label={`Open ${photo.title}`} onClick={() => view.open(photo.id)}>
+            <button type="button" className="photo-tile__open" aria-label={openLabel(photo)} onClick={() => view.open(photo.id)}>
               {photo.urls ? (
                 <img src={photo.urls.thumb} alt={photo.title} loading="lazy" />
               ) : (
                 <span className="photo-tile__missing"><ImageIcon size={28} /></span>
               )}
+              {photo.markedUpAt && <MarkedUp />}
             </button>
             <RoundCheck
               className="photo-tile__check"
@@ -215,7 +224,7 @@ export function DeletePhotos({ gallery: { deleting } }: { gallery: PhotoGallery 
 }
 
 // A photo's label and date, edited from the large view.
-function PhotoDetails({ photo, onSaved }: { photo: Photo; onSaved: (photo: Photo) => void }) {
+export function PhotoDetails({ photo, onSaved }: { photo: Photo; onSaved: (photo: Photo) => void }) {
   const [label, setLabel] = useState(photo.label);
   const [date, setDate] = useState(photo.date);
   const [busy, setBusy] = useState(false);

@@ -46,6 +46,8 @@ export function useViewedItem<T extends { id: string }>({ rows, hasMore, loadNex
   };
   return {
     current: away ? away.item : index >= 0 ? rows[index] : undefined,
+    // Its place among the loaded items, from 0.
+    index: at,
     first,
     open: (id: string) => {
       setKept(null);

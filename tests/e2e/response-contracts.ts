@@ -114,6 +114,7 @@ import {
 } from "../../shared/time-tracking";
 import { attachmentCoversSchema, attachmentNameSchema, attachmentSchema, uploadTicketSchema } from "../../shared/attachments";
 import { documentRowSchema, documentSchema, documentUploadCancelSchema, documentUploadTicketSchema, madeDocumentsSchema } from "../../shared/documents";
+import { photoMarkupSchema } from "../../shared/photo-markup";
 import { photoFolderSchema, photoSchema } from "../../shared/photos";
 import { contentAlbumSchema, contentChangedSchema, contentItemSchema, contentReviewSchema, eventContentItemSchema, eventContentSchema } from "../../shared/content";
 import { communicationSchema } from "../../shared/communications";
@@ -369,7 +370,9 @@ export function responseSchema(
     return id === "folders" ? method === "DELETE" ? z.object({ id: z.string() }) : (action || method !== "GET" ? photoFolderSchema : photoFolderSchema.array())
       : !id ? photoSchema.array()
       : action === "archive" || action === "restore"
-        ? z.object({ id: z.string(), restored: z.boolean() }) : photoSchema;
+        ? z.object({ id: z.string(), restored: z.boolean() })
+        // A save of the markup answers the photo.
+        : action === "markup" && method === "GET" ? photoMarkupSchema : photoSchema;
   // The content library.
   if (resource === "content" && id === "events")
     return method === "GET" ? eventContentSchema : method === "PATCH" ? eventContentItemSchema : z.object({ id: z.string(), restored: z.boolean() });

@@ -135,7 +135,14 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/documents/documents.tsx`
   - `src/features/documents/export/`
   - `src/features/documents/layout-mode/`
+  - `src/features/documents/photo-drawing-svg.ts`
+  - `src/features/documents/photo-drawing.tsx`
   - `src/features/documents/photo-gallery.tsx`
+  - `src/features/documents/photo-labels.ts`
+  - `src/features/documents/photo-marking.tsx`
+  - `src/features/documents/photo-stage.tsx`
+  - `src/features/documents/photo-viewer.tsx`
+  - `src/features/documents/photo-zoom.ts`
   - `src/features/documents/photos-card.tsx`
   - `src/features/documents/photos.tsx`
   - `src/features/documents/recent-pdfs.ts`
@@ -151,6 +158,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/documents/documents.ts`
   - `worker/records/documents/event-content.ts`
   - `worker/records/documents/file-entries.ts`
+  - `worker/records/documents/photo-markup.ts`
   - `worker/records/documents/photo-order.ts`
   - `worker/records/documents/photos.ts`
 - Also owns
@@ -1408,6 +1416,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/page-layout-defaults.ts`
   - `shared/page-places.ts`
   - `shared/phone.ts`
+  - `shared/photo-markup.ts`
   - `shared/plural.ts`
   - `shared/policy-scope.ts`
   - `shared/policy.ts`

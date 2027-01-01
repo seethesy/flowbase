@@ -1,4 +1,5 @@
 [
   { "kind": "New", "text": "Bar Inventory has its own photo gallery: a Photos card at the top of the page, with Add Photos and Show All.", "area": "Inventory", "link": "/inventory/bar", "keys": ["FLOW-944"] },
-  { "kind": "Improved", "text": "Inventory's photos are now a card at the top of the Inventory page instead of a tab of their own. Every photo is still there.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-944"] }
+  { "kind": "Improved", "text": "Inventory's photos are now a card at the top of the Inventory page instead of a tab of their own. Every photo is still there.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-944"] },
+  { "kind": "New", "text": "Open an inventory photo to zoom in and mark it up with a pen, arrows and text. The markup is saved apart from the photo, so the original stays as it was.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-945"] }
 ]

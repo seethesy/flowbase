@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
+import type { Mark, PhotoMarkup, PhotoMarkupInput } from "../../../shared/photo-markup";
 import type { GalleryArea, Photo } from "../../../shared/photos";
 import { pageAsked, servePage } from "../list-pages";
 
@@ -35,6 +36,7 @@ export function synthetic(overrides: Partial<Photo> & { id: string; title: strin
     createdAt: now,
     urls: links("http://localhost", overrides.id),
     urlsExpireAt: "2099-01-01T00:00:00.000Z",
+    markedUpAt: null,
     ...overrides,
   };
 }
@@ -43,7 +45,8 @@ export function synthetic(overrides: Partial<Photo> & { id: string; title: strin
 const newestFirst = (a: Photo, b: Photo) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 
 // A stand-in for /api/photos and /api/attachments that keeps state in memory.
-// `asked` lists the pages the gallery asked for. `linksAt`, where given, is the
+// `asked` lists the pages the gallery asked for, `layers` holds each photo's markup,
+// and `markUp` saves one as somebody else would. `linksAt`, where given, is the
 // moment the file links are signed: they then last five minutes and differ each
 // time.
 export async function mockPhotos(page: Page, photos: Photo[], linksAt?: () => number) {
@@ -55,6 +58,14 @@ export async function mockPhotos(page: Page, photos: Photo[], linksAt?: () => nu
     return { ...photo, urls: { thumb: thumb + signed, display: display + signed }, urlsExpireAt: new Date(linksAt() + 5 * 60_000).toISOString() };
   };
   const archived = new Map<string, Photo>();
+  const layers = new Map<string, PhotoMarkup>();
+  let saves = 0;
+  const markUp = (id: string, marks: Mark[]) => {
+    const photo = photos.find((entry) => entry.id === id)!;
+    saves += 1;
+    photo.markedUpAt = marks.length ? new Date(Date.parse(now) + saves * 1000).toISOString() : null;
+    layers.set(id, { marks, updatedAt: photo.markedUpAt });
+  };
   const folders: { id: string; name: string; createdAt: string }[] = [];
   const pending = new Map<string, { group: string; caption: string; photoDate?: string; photoFolderId?: string; fileName: string; recordId: string }>();
   await page.route("**/storage-mock/**", (route) =>
@@ -86,6 +97,17 @@ export async function mockPhotos(page: Page, photos: Photo[], linksAt?: () => nu
     if (request.method() === "PATCH" && photo) {
       const change = request.postDataJSON() as Partial<Photo>;
       Object.assign(photo, change, change.label !== undefined ? { title: change.label || photo.fileName } : {});
+      return route.fulfill({ json: served(url.origin, photo) });
+    }
+    if (action === "markup" && photo) {
+      const layer = layers.get(id) ?? { marks: [], updatedAt: null };
+      if (request.method() === "GET") return route.fulfill({ json: layer });
+      const input = request.postDataJSON() as PhotoMarkupInput;
+      if (input.updatedAt !== layer.updatedAt) {
+        const message = "Jordan changed this photo's markup since you opened it, so yours wasn't saved. Load the current markup and draw your changes again.";
+        return route.fulfill({ status: 409, json: { error: { code: "STALE", message, requestId: randomUUID() } } });
+      }
+      markUp(id, input.marks);
       return route.fulfill({ json: served(url.origin, photo) });
     }
     if (action === "archive" && photo) {
@@ -135,7 +157,7 @@ export async function mockPhotos(page: Page, photos: Photo[], linksAt?: () => nu
     }
     return route.fulfill({ status: 404, json: { error: { code: "NOT_FOUND", message: "Not found" } } });
   });
-  return { asked };
+  return { asked, layers, markUp };
 }
 
 // Photos of one gallery, "Photo 001" the newest.

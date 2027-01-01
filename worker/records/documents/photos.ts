@@ -13,7 +13,8 @@ import {
 } from "../../../shared/photos";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
-import { attachments, beoAreas, events, listValues, photoFolders, users } from "../../db/schema";
+import { among } from "../../db/among";
+import { attachments, beoAreas, events, listValues, photoFolders, photoMarkups, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { changeFileRows } from "../../attachments/file-history";
@@ -30,7 +31,7 @@ const documentIdOf = (row: Row) => row.documentId ?? row.id;
 // The gallery a photo's label, date and deletion belong to: an unlinked photo
 // uploaded to a gallery follows that gallery's area; every other photo
 // (Marketing uploads, event, BEO area and item photos) follows Marketing.
-const galleryOf = (row: Row): PhotoArea =>
+export const galleryOf = (row: Row): PhotoArea =>
   row.recordType === "document" && isPhotoArea(row.group) ? row.group : "marketing";
 
 const assertCan = (actor: Actor, action: Parameters<typeof can>[1]) => {
@@ -47,7 +48,7 @@ function latestVersions(rows: Row[]) {
   return [...latest.values()];
 }
 
-async function toPhotos(db: DbLike, env: Partial<Bindings>, rows: Row[], now = new Date()): Promise<Photo[]> {
+export async function toPhotos(db: DbLike, env: Partial<Bindings>, rows: Row[], now = new Date()): Promise<Photo[]> {
   if (!rows.length) return [];
   const areaIds = [...new Set(rows.filter((row) => row.recordType === "beo_area").map((row) => row.recordId))];
   const areas = areaIds.length
@@ -70,6 +71,9 @@ async function toPhotos(db: DbLike, env: Partial<Bindings>, rows: Row[], now = n
       : []
     ).map((person) => [person.id, person.name]),
   );
+  const markups = await db.select({ photo: photoMarkups.attachmentId, at: photoMarkups.updatedAt }).from(photoMarkups)
+    .where(among(photoMarkups.attachmentId, rows.map((row) => row.id)));
+  const markedUp = new Map(markups.map((markup) => [markup.photo, markup.at.toISOString()]));
   let storage: ReturnType<typeof fileStorage> | undefined;
   try {
     storage = fileStorage(env);
@@ -104,6 +108,7 @@ async function toPhotos(db: DbLike, env: Partial<Bindings>, rows: Row[], now = n
         uploadedBy: row.createdBy,
         uploaderName: row.createdBy ? names.get(row.createdBy) ?? null : null,
         createdAt: row.createdAt.toISOString(),
+        markedUpAt: markedUp.get(row.id) ?? null,
         urls:
           storage && thumb && display
             ? {
@@ -188,7 +193,7 @@ export async function deletePhotoFolder(db: Db, actor: Actor, id: string) {
   });
 }
 
-async function findPhoto(db: DbLike, actor: Actor, id: string, archived = false) {
+export async function findPhoto(db: DbLike, actor: Actor, id: string, archived = false) {
   const rows = await db
     .select()
     .from(attachments)

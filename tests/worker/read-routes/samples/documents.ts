@@ -18,6 +18,7 @@ export default {
     "/api/attachments/names": { queries: [`recordType=event&recordId=${madeUpId(0)}`] },
     "/api/documents": { queries: ["", "docType=menu", "docType=beo", "search=wedding&updated=90"] },
     "/api/photos": { queries: ["area=kitchen", "area=inventory", "area=bar"] },
+    "/api/photos/:id/markup": { values: { "attachments.status": () => "ready", "attachments.record_type": () => "document", "attachments.group": () => "inventory" } },
     "/api/content/albums/:id": { params: { id: `event:${madeUpId(0)}` } },
     "/api/content/items": { queries: ["album=general", `album=event:${madeUpId(0)}`, `album=folder:${madeUpId(0)}`] },
   },

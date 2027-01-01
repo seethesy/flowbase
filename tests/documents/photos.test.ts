@@ -31,6 +31,7 @@ const photo = (overrides: Partial<Photo>): Photo =>
     createdAt: "2026-11-20T15:00:00.000Z",
     urls: null,
     urlsExpireAt: null,
+    markedUpAt: null,
     ...overrides,
   });
 
