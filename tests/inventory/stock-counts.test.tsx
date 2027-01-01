@@ -8,6 +8,8 @@ import { choose } from "../dropdown-helpers";
 import { CountMode } from "../../src/features/inventory/stock-counts";
 import { queryClient } from "../../src/app/queryClient";
 import { countReason, countStepOf, stepCount, type CountLine, type StockCount } from "../../shared/inventory";
+import { newestLines } from "../../src/features/inventory/count-entries";
+import { countChoices, linesOf, listedLines, NONE, noCountFilters } from "../../src/features/inventory/count-filters";
 
 // Stock count made simple: pick the location, then − / + per item
 // that saves on its own. Invented items only.
@@ -42,15 +44,19 @@ const pantry = "62200000-0000-4000-8000-000000000003";
 const cream = "62200000-0000-4000-8000-000000000004";
 const wine = "62200000-0000-4000-8000-000000000005";
 const line = (itemId: string, name: string, extra: Partial<CountLine> = {}): CountLine => ({
-  itemId, name, code: "", subtype: "ingredient", category: "Dairy", unit: "qt", storageOrder: 1,
+  itemId, name, code: "", subtype: "ingredient", category: "Dairy", categoryName: "Dairy", typeId: null, typeName: "", unit: "qt", storageOrder: 1,
   parLevel: 6, belowPar: false, systemQuantity: 15, canCount: true, counted: null, ...extra,
 });
 let current: StockCount;
+// A weak connection: saves fail while it is off.
+let online = true;
 const saves: unknown[] = [];
 
 beforeEach(() => {
   queryClient.clear();
   saves.length = 0;
+  window.localStorage.clear();
+  online = true;
   current = {
     id: countId, sectionId: fridge, sectionName: "Synthetic fridge", status: "open", countedItems: 0,
     startedBy: null, startedAt: "2026-12-07T10:00:00.000Z", completedAt: null,
@@ -59,6 +65,7 @@ beforeEach(() => {
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const url = String(input);
     if (url === `/api/inventory/counts/${countId}/lines` && init?.method === "POST") {
+      if (!online) throw new TypeError("Failed to fetch");
       const body = JSON.parse(String(init.body)) as { itemId: string; quantity: number; reason: string };
       saves.push(body);
       current = {
@@ -80,7 +87,7 @@ beforeEach(() => {
 });
 
 function mount() {
-  render(
+  return render(
     <TestAuth>
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[`/inventory/counts/${countId}`]}>
@@ -155,5 +162,142 @@ describe("count mode", () => {
     const row = await screen.findByRole("listitem", { name: "Synthetic chair" });
     expect(row.textContent).toContain("You can't count this item.");
     expect(within(row).queryByRole("spinbutton")).toBeNull();
+  });
+});
+
+const counted = (quantity: number): CountLine["counted"] =>
+  ({ quantity, difference: 0, reason: "Count", countedBy: null, countedAt: "2026-12-07T10:01:00.000Z" });
+const linenType = "62200000-0000-4000-8000-000000000101";
+const paperType = "62200000-0000-4000-8000-000000000102";
+// A count of five: three supplies (one counted), a linen and an item nobody filed.
+const mixed = (): CountLine[] => [
+  line("62200000-0000-4000-8000-000000000011", "Synthetic napkins", { categoryName: "Supplies", typeId: paperType, typeName: "Paper", counted: counted(4) }),
+  line("62200000-0000-4000-8000-000000000012", "Synthetic skewers", { categoryName: "Supplies" }),
+  line("62200000-0000-4000-8000-000000000013", "Synthetic foil", { categoryName: "Supplies", typeId: paperType, typeName: "Paper" }),
+  line("62200000-0000-4000-8000-000000000014", "Synthetic tablecloth", { categoryName: "Linens", typeId: linenType, typeName: "Tablecloths", counted: counted(9) }),
+  line("62200000-0000-4000-8000-000000000015", "Synthetic oddment", { categoryName: "" }),
+];
+const names = (lines: CountLine[]) => lines.map((each) => each.name.replace("Synthetic ", ""));
+
+describe("a count's filters", () => {
+  const words = { noCategory: "No Category", noType: "No Type" };
+  it("offer only what the count holds, with what has none last", () => {
+    const every = countChoices(mixed(), [], words);
+    expect(every.categories.map((choice) => choice.label)).toEqual(["Linens", "Supplies", "No Category"]);
+    expect(every.types.map((choice) => [choice.group, choice.label])).toEqual([["Linens", "Tablecloths"], ["Supplies", "Paper"], [undefined, "No Type"]]);
+    expect(countChoices(mixed(), ["Linens"], words).types.map((choice) => choice.label)).toEqual(["Tablecloths"]);
+    expect(countChoices(mixed().slice(0, 2), [], words).categories.map((choice) => choice.label)).toEqual(["Supplies"]);
+  });
+  it("narrow together: category, type, Not Counted and the search", () => {
+    const list = (filters: Partial<typeof noCountFilters>, search = "") => names(listedLines(mixed(), { ...noCountFilters, ...filters }, search));
+    expect(list({})).toHaveLength(5);
+    expect(list({ category: ["Supplies"] })).toEqual(["napkins", "skewers", "foil"]);
+    expect(list({ category: ["Supplies"], show: "not_counted" })).toEqual(["skewers", "foil"]);
+    expect(list({ category: ["Supplies"], type: [paperType], show: "not_counted" })).toEqual(["foil"]);
+    expect(list({ category: ["Supplies", "Linens"] }, "cloth")).toEqual(["tablecloth"]);
+    expect(list({ category: [NONE] })).toEqual(["oddment"]);
+    // The progress line counts the category, whatever Not Counted hides.
+    expect(linesOf(mixed(), { category: ["Supplies"], type: [] })).toHaveLength(3);
+  });
+  it("keeps the newest count of each line when answers arrive out of order", () => {
+    const older = { ...current, lines: mixed() };
+    const newer = { ...older, lines: older.lines.map((each, index) => index === 1 ? { ...each, counted: { ...counted(2)!, countedAt: "2026-12-07T10:05:00.000Z" } } : each) };
+    expect(newestLines(newer, older).lines[1].counted?.quantity).toBe(2);
+    expect(newestLines(older, newer).lines[1].counted?.quantity).toBe(2);
+  });
+});
+
+describe("counting one kind at a time", () => {
+  const filter = async (name: string, choice: string) => {
+    const user = userEvent.setup();
+    await choose(user, screen.getByRole("combobox", { name }), choice);
+    await user.keyboard("{Escape}");
+  };
+  const rows = () => screen.getAllByRole("listitem").map((row) => row.getAttribute("aria-label")?.replace("Synthetic ", ""));
+  beforeEach(() => { current = { ...current, lines: mixed() }; });
+
+  it("lists and counts the chosen category, keeps the filters for this count only and goes back to everything", async () => {
+    const page = mount();
+    expect(await screen.findByText("2 of 5 counted")).toBeTruthy();
+    await filter("Category", "Supplies");
+    expect(rows()).toEqual(["napkins", "skewers", "foil"]);
+    expect(screen.getByText("1 of 3 counted in Supplies", { exact: false }).textContent).toBe("1 of 3 counted in Supplies · 2 of 5 in all");
+    fireEvent.click(screen.getByRole("button", { name: "Not Counted" }));
+    expect(rows()).toEqual(["skewers", "foil"]);
+    await filter("Type", "Paper");
+    expect(rows()).toEqual(["foil"]);
+    expect(screen.getByText("counted in Paper", { exact: false }).textContent).toBe("1 of 2 counted in Paper · 2 of 5 in all");
+
+    // Leaving the count and coming back finds the filters.
+    page.unmount();
+    const again = mount();
+    await screen.findByRole("listitem", { name: "Synthetic foil" });
+    expect(rows()).toEqual(["foil"]);
+    fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
+    expect(rows()).toEqual(["skewers", "foil", "oddment"]);
+    again.unmount();
+
+    // Another count of the same place has none.
+    await act(async () => { queryClient.clear(); });
+    current = { ...current, id: "62200000-0000-4000-8000-000000000099" };
+    mount();
+    expect(await screen.findByText("2 of 5 counted")).toBeTruthy();
+    expect(rows()).toHaveLength(5);
+  });
+
+  it("keeps a quantity that couldn't be saved through a filter and a visit elsewhere, then saves it", async () => {
+    online = false;
+    const page = mount();
+    const skewers = await screen.findByRole("listitem", { name: "Synthetic skewers" });
+    fireEvent.change(within(skewers).getByRole("spinbutton"), { target: { value: "7" } });
+    await act(async () => { fireEvent.blur(skewers, { relatedTarget: null }); });
+    expect(await within(skewers).findByRole("alert")).toBeTruthy();
+    await filter("Category", "Linens");
+    expect(screen.queryByRole("listitem", { name: "Synthetic skewers" })).toBeNull();
+
+    // Finish covers what is filtered out too, and names what isn't saved.
+    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+    expect(await screen.findByText("Not saved yet: Synthetic skewers.", { exact: false })).toBeTruthy();
+    expect(screen.queryByText("Finish this count?")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
+    const back = screen.getByRole("listitem", { name: "Synthetic skewers" });
+    expect((within(back).getByRole("spinbutton") as HTMLInputElement).value).toBe("7");
+
+    page.unmount();
+    online = true;
+    mount();
+    const later = await screen.findByRole("listitem", { name: "Synthetic skewers" });
+    expect((within(later).getByRole("spinbutton") as HTMLInputElement).value).toBe("7");
+    await waitFor(() => expect(saves).toEqual([{ itemId: "62200000-0000-4000-8000-000000000012", quantity: 7, reason: "" }]));
+    await waitFor(() => expect(within(later).getByText("Saved")).toBeTruthy());
+  });
+
+  it("lets go of an unsaved quantity once someone counted the item", async () => {
+    online = false;
+    const page = mount();
+    const skewers = await screen.findByRole("listitem", { name: "Synthetic skewers" });
+    fireEvent.change(within(skewers).getByRole("spinbutton"), { target: { value: "7" } });
+    await act(async () => { fireEvent.blur(skewers, { relatedTarget: null }); });
+    await within(skewers).findByRole("alert");
+    page.unmount();
+    queryClient.clear();
+    online = true;
+    current = { ...current, lines: current.lines.map((each) => each.name === "Synthetic skewers" ? { ...each, counted: counted(12) } : each) };
+    mount();
+    const later = await screen.findByRole("listitem", { name: "Synthetic skewers" });
+    expect((within(later).getByRole("spinbutton") as HTMLInputElement).value).toBe("12");
+    expect(saves).toEqual([]);
+  });
+
+  it("Finish says how many uncounted items the filters hide, and shows them", async () => {
+    mount();
+    await screen.findByText("2 of 5 counted");
+    await filter("Category", "Linens");
+    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+    expect(await screen.findByText("3 items weren't counted; their stock stays as it is.")).toBeTruthy();
+    expect(screen.getByText("3 uncounted items are hidden by your filters.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show Them" }));
+    await waitFor(() => expect(screen.queryByText("Finish this count?")).toBeNull());
+    expect(rows()).toEqual(["skewers", "foil", "oddment"]);
   });
 });

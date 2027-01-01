@@ -1386,6 +1386,25 @@ describe("count mode", () => {
     await expectLedgerMatchesCache(sugar.id);
   });
 
+  it("files each line under its Category and Type, a bar item without one under its Bar Category", async () => {
+    const shelf = await section("Count Shelf");
+    const [category] = await db.insert(schema.inventoryCategories).values({ kind: "supply", name: "Synthetic Count Supplies" }).returning();
+    const [type] = await db.insert(schema.inventoryTypes).values({ categoryId: category.id, name: "Synthetic Paper" }).returning();
+    const stored = { purchaseUnit: "each" as const, storageSectionId: shelf.id };
+    const napkins = await createItem({ kind: "consumable", subtype: "supply", name: "Napkins", categoryId: category.id, typeId: type.id, consumable: { ...stored, storageOrder: 1 } });
+    await createItem({ kind: "consumable", subtype: "supply", name: "Oddment", consumable: { ...stored, storageOrder: 2 } });
+    await createItem({ kind: "consumable", subtype: "bar", name: "Lager", category: "Beer", consumable: { ...stored, storageOrder: 3 } });
+    const started = await startCount(shelf.id);
+    expect(started.lines.map((line) => [line.name, line.categoryName, line.typeId, line.typeName])).toEqual([
+      ["Napkins", "Synthetic Count Supplies", type.id, "Synthetic Paper"],
+      ["Oddment", "", null, ""],
+      ["Lager", "Beer", null, ""],
+    ]);
+    await db.update(schema.masterInventoryItems).set({ categoryId: null, typeId: null }).where(eq(schema.masterInventoryItems.id, napkins.id));
+    await db.delete(schema.inventoryTypes).where(eq(schema.inventoryTypes.id, type.id));
+    await db.delete(schema.inventoryCategories).where(eq(schema.inventoryCategories.id, category.id));
+  });
+
   it("lets the kitchen count ingredients and FT+ count bar stock and supplies", async () => {
     const bar = await section("Bar Storage");
     const fridge = await section("Bar Fridge", "storage");

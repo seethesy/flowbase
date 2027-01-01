@@ -7529,6 +7529,7 @@
     "stock-counts.count-line-row.you-can-t-count-this": [],
     "stock-counts.count-mode.all": [],
     "stock-counts.count-mode.all-inventory": [],
+    "stock-counts.count-mode.clear-filters": [],
     "stock-counts.count-mode.completed": [
       "dateTimeLabel"
     ],
@@ -7547,14 +7548,33 @@
       "value"
     ],
     "stock-counts.count-mode.no-access": [],
+    "stock-counts.count-mode.no-category": [],
+    "stock-counts.count-mode.no-type": [],
     "stock-counts.count-mode.not-counted": [],
+    "stock-counts.count-mode.not-saved": [
+      "names"
+    ],
     "stock-counts.count-mode.nothing-is-kept-at-this": [],
     "stock-counts.count-mode.nothing-to-show": [],
     "stock-counts.count-mode.of-counted": [
       "count",
       "counted"
     ],
+    "stock-counts.count-mode.of-counted-in": [
+      "all",
+      "allCounted",
+      "count",
+      "counted",
+      "names"
+    ],
+    "stock-counts.count-mode.out-of-view.one": [
+      "count"
+    ],
+    "stock-counts.count-mode.out-of-view.other": [
+      "count"
+    ],
     "stock-counts.count-mode.search.placeholder": [],
+    "stock-counts.count-mode.show-them": [],
     "stock-counts.count-summary.counted": [],
     "stock-counts.count-summary.difference": [],
     "stock-counts.count-summary.in-system": [],

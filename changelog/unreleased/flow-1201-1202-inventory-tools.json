@@ -1,0 +1,4 @@
+[
+  { "kind": "New", "text": "A stock count can show one Category or Type at a time, with its own progress, and Finish tells you when uncounted items are hidden.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-1201"] },
+  { "kind": "Improved", "text": "A quantity typed in a stock count with a weak connection stays until it is saved, also when you filter the list or leave the page.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-1201"] }
+]
