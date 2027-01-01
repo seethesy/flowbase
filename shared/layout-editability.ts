@@ -194,9 +194,9 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("inventory.order-detail", "no-source", ["vendors"]),
   ...parts("inventory.order-lists", "form", ["builder"]),
   ...parts("inventory.order-lists", "no-source", ["lists"]),
-  // An event's kitchen menu page.
+  // An event's Kitchen BEO.
   ...parts("kitchen.event-menu", "record", ["event-notes"]),
-  ...parts("kitchen.event-menu", "no-source", ["guest-restrictions", "menu", "drinks"]),
+  ...parts("kitchen.event-menu", "no-source", ["guest-restrictions", "food-ready", "courses", "drinks"]),
   ...parts("kitchen.menus", "no-source", ["menus"]),
   ...parts("kitchen.photos", "controls", ["filters"]),
   ...parts("kitchen.photos", "photos", ["gallery"]),

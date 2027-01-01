@@ -75,6 +75,14 @@ export const menuItemPage = {
   level: true,
 } satisfies PageDefault;
 
+// An event's Kitchen BEO: the guest restrictions across the page, then the courses
+// beside the event's facts, the drinks and the notes. On a phone the cards are one
+// under another in the page's own order, the facts before the courses.
+export const kitchenBeoPage = {
+  columns: { above: ["guest-restrictions"], columns: [["courses"], ["food-ready", "drinks", "event-notes"]], weights: [2, 1] },
+  heights: { "guest-restrictions": contentHeight, "food-ready": contentHeight, courses: contentHeight, drinks: contentHeight, "event-notes": contentHeight },
+} satisfies PageDefault;
+
 // A person's profile (/staff/<id> and Settings › Profile): what identifies and
 // describes them in the wide column, what is written about them in the rail,
 // then, on the person's own, how the app reaches them across the page.
@@ -92,7 +100,7 @@ export const staffPage = {
 
 export const pageDefaults: Record<string, PageDefault> = {
   "leads.detail": leadPage, "events.detail": eventPage, "events.operations": operationsPage, "staff.detail": staffPage,
-  "recipes.detail": recipePage, "recipes.menu-item": menuItemPage,
+  "recipes.detail": recipePage, "recipes.menu-item": menuItemPage, "kitchen.event-menu": kitchenBeoPage,
 };
 
 // Settings opens with its General card, whose title starts hidden.

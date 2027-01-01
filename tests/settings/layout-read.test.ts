@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyLayout, layoutProblems, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
 import { CONTENT_ORGANIZER_SOURCE } from "../../shared/organizers";
 import { codeColumnIds, codeColumnsGrid, newRow, withCodeBlocks } from "../../shared/page-grid";
-import { eventPage, menuItemPage, operationsPage, recipePage, staffPage } from "../../shared/page-layout-defaults";
+import { eventPage, kitchenBeoPage, menuItemPage, operationsPage, recipePage, staffPage } from "../../shared/page-layout-defaults";
 import { layoutAsRead } from "../../worker/records/settings/layout-read";
 
 // A saved page layout is read against the cards the page has now: a card the
@@ -305,6 +305,7 @@ describe("a saved recipe or menu item page layout with cards the page doesn't ha
   it.each([
     ["recipes.detail", recipePage, saved(["at-a-glance"], [["dish", "ingredients", "associated-items"], ["tags", "method", "notes", "scale", "photos"]])],
     ["recipes.menu-item", menuItemPage, saved([], [["facts", "notes"], ["photos", "associated-items"]])],
+    ["kitchen.event-menu", kitchenBeoPage, saved(["guest-restrictions"], [["menu", "event-notes"], ["drinks"]])],
   ])("opens %s with the page's default and the Admin's card under it, with no empty place", (pageKey, standard, old) => {
     const read = layoutAsRead(pageKey, old);
     expect(read.blocks.map((block) => block.id)).toEqual([...codeColumnIds(standard.columns), "added-1"]);

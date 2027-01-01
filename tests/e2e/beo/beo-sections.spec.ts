@@ -213,7 +213,7 @@ test("Food Ready By set here is the kitchen's time, and the kitchen's is the BEO
   // It is the event's menu's own time, so it is saved at once.
   await expect.poll(() => browserDb((db) => db.select({ at: s.kitchenMenus.leavesKitchenAt }).from(s.kitchenMenus))).toEqual([{ at: new Date("2026-09-17T19:30:00.000Z") }]);
   await page.goto(`/#/kitchen/events/${gala().id}`);
-  await expect(page.locator('[data-event-line="ready"]')).toHaveText("Food ready by 3:30 PM");
+  await expect(page.locator('[data-kitchen-fact="food-ready-by"] dd')).toHaveText("3:30 PM");
 
   // The kitchen moves it.
   await browserDb((db) => db.update(s.kitchenMenus).set({ leavesKitchenAt: new Date("2026-09-17T20:00:00.000Z") }));

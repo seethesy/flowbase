@@ -553,6 +553,10 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `src/features/kitchen/`
   - `src/features/kitchen/dish-photos.tsx`
   - `src/features/kitchen/dish-summary.tsx`
+  - `src/features/kitchen/kitchen-beo-edit.tsx`
+  - `src/features/kitchen/kitchen-beo-pages.ts`
+  - `src/features/kitchen/kitchen-beo-parts.tsx`
+  - `src/features/kitchen/kitchen-beo-print.tsx`
   - `src/features/kitchen/kitchen-event-menu.tsx`
   - `src/features/kitchen/kitchen-overview.tsx`
   - `src/features/kitchen/kitchen-screen.tsx`
@@ -569,11 +573,14 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/kitchen/recipe-kind.tsx`
   - `src/features/kitchen/recipe-list.tsx`
   - `src/features/kitchen/recipe-sections.tsx`
+  - `src/features/kitchen/use-kitchen-beo-edit.tsx`
+  - `src/features/kitchen/use-removed-dishes.ts`
 - `worker/routes/kitchen/`
   - `worker/routes/kitchen/kitchen.ts`
   - `worker/routes/kitchen/recipes.ts`
 - `worker/records/kitchen/`
   - `worker/records/kitchen/import-recipes.ts`
+  - `worker/records/kitchen/kitchen-beo.ts`
   - `worker/records/kitchen/kitchen-menu.ts`
   - `worker/records/kitchen/kitchen-overview.ts`
   - `worker/records/kitchen/menu-item-stock.ts`
@@ -1422,6 +1429,9 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/file-history.ts`
   - `shared/image-size.ts`
   - `shared/inventory-bulk.ts`
+  - `shared/kitchen-beo-changes.ts`
+  - `shared/kitchen-beo-edits.ts`
+  - `shared/kitchen-beo.ts`
   - `shared/lead-journey.ts`
   - `shared/list-pages.ts`
   - `shared/nav-icon-names.ts`

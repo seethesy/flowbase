@@ -1,0 +1,75 @@
+/* The Kitchen BEO as a form (kitchen-beo-edit.tsx). */
+.kitchen-restrictions-link { font-size: 14px; text-decoration: underline; }
+.kitchen-facts__ready--form > dd { flex-basis: 100%; margin: var(--space-2) 0 0; font-size: 14px; font-weight: 400; line-height: 1.4; text-align: left; }
+.kitchen-facts__ready--form .kitchen-event-value { margin-top: var(--space-2); }
+/* What left the event's menu, said above the page. */
+.kitchen-removed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--warning-panel-border);
+  border-radius: var(--radius);
+  background: var(--warning-panel-bg);
+}
+.kitchen-removed > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* One list: each course's heading and its dishes look like the card they are. */
+.kitchen-edit-list { container-type: inline-size; }
+.kitchen-edit-row--course,
+.kitchen-edit-row--line {
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-2);
+  border-right: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+.kitchen-edit-row--course { padding-top: var(--space-4); border-top: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; }
+.kitchen-edit-row--line { border-top: var(--hairline); }
+.kitchen-edit-row--last { margin-bottom: var(--page-gap, 12px); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border); border-radius: 0 0 var(--radius) var(--radius); }
+.kitchen-edit-row--course.kitchen-edit-row--last { border-radius: var(--radius); }
+.kitchen-edit-list > .kitchen-edit-row--last:last-child { margin-bottom: 0; }
+.kitchen-edit-list .kitchen-edit-add { margin-top: var(--space-3); }
+
+.kitchen-edit-course { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.kitchen-edit-course > .kitchen-edit-course__name { flex: 1 1 160px; min-width: 0; font-weight: 600; }
+.kitchen-edit-course > .kitchen-edit-course__style { flex: 0 1 170px; min-width: 0; }
+.kitchen-edit-course > .kitchen-edit-line__state { flex-basis: 100%; }
+
+/* A dish: its boxes in the order the page shows them, its kitchen note under them. */
+.kitchen-edit-line {
+  display: grid;
+  grid-template-columns: 38px 68px minmax(0, 1fr) 38px;
+  grid-template-areas: "handle quantity unit hide" ". name name name" ". tags tags tags" ". note note note" ". state state state";
+  gap: var(--space-2);
+  align-items: center;
+}
+.kitchen-edit-line > .reorder-list__handle { grid-area: handle; }
+.kitchen-edit-line > .kitchen-edit-line__quantity { grid-area: quantity; min-width: 0; font-weight: 600; }
+.kitchen-edit-line > .kitchen-edit-line__unit { grid-area: unit; min-width: 0; }
+.kitchen-edit-line > .kitchen-edit-line__name { grid-area: name; min-width: 0; font-weight: 600; }
+.kitchen-edit-line > .kitchen-edit-tags { grid-area: tags; }
+.kitchen-edit-line > .btn { grid-area: hide; }
+.kitchen-edit-line > .kitchen-edit-line__note { grid-area: note; min-width: 0; min-height: 38px; resize: none; }
+.kitchen-edit-line > .kitchen-edit-line__state { grid-area: state; }
+.kitchen-edit-line--hidden > :is(input, textarea, .kitchen-edit-line__unit, .kitchen-edit-tags) { opacity: 0.55; }
+@container (min-width: 600px) {
+  .kitchen-edit-line {
+    grid-template-columns: 38px 68px 116px minmax(0, 1fr) minmax(0, 170px) 38px;
+    grid-template-areas: "handle quantity unit name tags hide" ". note note note note note" ". state state state state state";
+  }
+}
+.kitchen-edit-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.kitchen-edit-line__state { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.kitchen-edit-line__state:empty { display: none; }
+
+.kitchen-edit-drink { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 96px) 38px; gap: var(--space-2); align-items: center; padding: var(--space-2) 0; }
+.kitchen-edit-drink > * { min-width: 0; }
+.kitchen-edit-drink > .kitchen-edit-line__state { grid-column: 1 / -1; }
+
+@media (max-width: 640px) {
+  .kitchen-edit-line { grid-template-columns: 44px 76px minmax(0, 1fr) 44px; }
+  .kitchen-edit-line > .kitchen-edit-line__note { min-height: 44px; }
+  .kitchen-edit-drink { grid-template-columns: minmax(0, 1fr) minmax(0, 110px) 44px; }
+}

@@ -480,8 +480,9 @@ export const stackedOnPhone = {
   form: ["compensation.hours", "events.closeout", "events.trucks", "help.guide-editor", "inventory.count"],
   // A board or calendar with its own sideways swipe, and the chat.
   board: ["calendar.page", "events.timeline", "messages.page", "staffing.schedule"],
-  // The document is the page: the BEO and proposal editors and what opens them.
-  document: ["beo.detail", "beo.structured", "documents.detail", "help.guide", "proposals.detail", "proposals.editor"],
+  // The document is the page: the BEO and proposal editors, what opens them, and
+  // the Kitchen BEO.
+  document: ["beo.detail", "beo.structured", "documents.detail", "help.guide", "kitchen.event-menu", "proposals.detail", "proposals.editor"],
 } as const;
 const formPages = /^(settings|imports)\./;
 const stackedPages = new Set<string>(Object.values(stackedOnPhone).flat());

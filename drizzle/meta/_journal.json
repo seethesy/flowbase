@@ -2024,6 +2024,13 @@
       "when": 1798838778165,
       "tag": "0296_flow_945_photo_markups",
       "breakpoints": true
+    },
+    {
+      "idx": 297,
+      "version": "7",
+      "when": 1798838964104,
+      "tag": "0297_flow_1227_kitchen_beo_edits",
+      "breakpoints": true
     }
   ]
 }

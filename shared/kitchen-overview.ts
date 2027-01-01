@@ -3,6 +3,7 @@ import { guestRestrictionsSchema } from "./guest-restrictions";
 import { id } from "./schema-primitives";
 import { sopContentSchema } from "./sops";
 import type { DrinkType } from "./drinks";
+import { kitchenBeoEditsSchema, noKitchenChanges } from "./kitchen-beo-changes";
 import { kitchenDisplaySchema } from "./kitchen-menu";
 import { linePiecesSchema } from "./pieces";
 import { units, unitLabel, type Unit } from "./units";
@@ -60,12 +61,15 @@ export type KitchenEventMenuRow = z.infer<typeof kitchenEventMenuRowSchema>;
 export const kitchenEventMenusSchema = z.object({ rows: z.array(kitchenEventMenuRowSchema) });
 export type KitchenEventMenus = z.infer<typeof kitchenEventMenusSchema>;
 
-// The kitchen menu page of one event (GET /api/kitchen/events/:id):
-// everything the kitchen needs to prep and serve it, printable.
+// The Kitchen BEO of one event (GET /api/kitchen/events/:id): everything the
+// kitchen needs to prep and serve it, printable. shared/kitchen-beo.ts puts it in
+// courses.
 export const kitchenEventDishSchema = z.object({
   id,
   recipeId: id,
   name: z.string(),
+  // The course it is in on the event's menu.
+  course: z.string().default(""),
   // The recipe's category, e.g. Mains.
   category: z.string(),
   display: kitchenDisplaySchema,
@@ -82,6 +86,8 @@ export const kitchenEventDishSchema = z.object({
 });
 export type KitchenEventDish = z.infer<typeof kitchenEventDishSchema>;
 export const kitchenEventDrinkSchema = z.object({
+  // The same drink keeps its key whatever its amount or name.
+  key: z.string().default(""),
   name: z.string(),
   // "24 bottles"; empty for a drink with no amount (a drink menu item or a
   // custom drink name).
@@ -95,10 +101,18 @@ export const kitchenEventMenuSchema = z.object({
   title: z.string(),
   date: z.string(),
   venue: z.string().nullable(),
-  // When food leaves the kitchen, falling back to the event start ("HH:MM").
-  foodReadyTime: z.string(),
+  address: z.string().default(""),
+  // When food leaves the kitchen ("HH:MM"); null until someone sets it.
+  foodReadyTime: z.string().nullable(),
+  // When the event itself starts and ends.
+  startTime: z.string().nullable().default(null),
+  endTime: z.string().nullable().default(null),
   // The event's servings count, falling back to its guest count.
   servings: z.number().int().nullable(),
+  // Who runs the event (its production lead) and who cooks there, by name; null
+  // for nobody.
+  captain: z.string().nullable().default(null),
+  chef: z.string().nullable().default(null),
   salesManager: z.string().nullable(),
   // The guests' allergies and dietary needs, from the event's Guest
   // restrictions card.
@@ -115,6 +129,9 @@ export const kitchenEventMenuSchema = z.object({
   // The recipes of the group's dishes on the BEO place the note after the
   // group's last dish on the sheet.
   kitchenNotes: z.array(z.object({ group: z.string(), note: z.string(), recipeIds: z.array(z.string()).default([]) })).default([]),
+  // What the kitchen changed by hand. Everything above is the event's own;
+  // shared/kitchen-beo.ts lays the changes over it.
+  edits: kitchenBeoEditsSchema.default({ changes: noKitchenChanges, updatedAt: null }),
 });
 export type KitchenEventMenu = z.infer<typeof kitchenEventMenuSchema>;
 
@@ -137,7 +154,7 @@ export function kitchenDrinks(
   packages: readonly DrinkPackageForKitchen[],
   noteOf: (packageId: string, line: KitchenDrinkLine) => string = () => "",
 ): KitchenEventDrink[] {
-  return packages
+  const drinks = packages
     .filter((pack) => pack.type === "non_alcoholic")
     .flatMap((pack) => {
       const note = (line: KitchenDrinkLine) => (pack.packageId ? noteOf(pack.packageId, line) : "");
@@ -146,15 +163,23 @@ export function kitchenDrinks(
           .map((row) => ({ row, quantity: row.quantity + row.shortfall }))
           .filter(({ quantity }) => quantity > 0)
           .map(({ row, quantity }) => ({
+            key: [pack.packageId ?? "", "bar", row.itemId ?? row.itemName, ...(row.backupNumber ? [row.backupNumber] : [])].join(":"),
             name: row.itemName,
             amount: [quantity, row.unit in units ? unitLabel(row.unit as Unit) : row.unit].filter(Boolean).join(" "),
             // A backup in use has no note of its own.
             beoNote: row.itemId && !row.backupNumber ? note({ kind: "bar", itemId: row.itemId }) : "",
           })),
-        ...pack.menuItems.map((item) => ({ name: item.name, amount: "", beoNote: item.recipeId ? note({ kind: "menu", recipeId: item.recipeId }) : "" })),
-        ...pack.customDrinks.map((name) => ({ name, amount: "", beoNote: note({ kind: "custom", name }) })),
+        ...pack.menuItems.map((item) => ({ key: [pack.packageId ?? "", "menu", item.recipeId ?? item.name].join(":"), name: item.name, amount: "", beoNote: item.recipeId ? note({ kind: "menu", recipeId: item.recipeId }) : "" })),
+        ...pack.customDrinks.map((name) => ({ key: [pack.packageId ?? "", "custom", name].join(":"), name, amount: "", beoNote: note({ kind: "custom", name }) })),
       ];
     });
+  // The same drink twice in a package keeps two keys.
+  const seen = new Map<string, number>();
+  return drinks.map((drink) => {
+    const times = (seen.get(drink.key) ?? 0) + 1;
+    seen.set(drink.key, times);
+    return times > 1 ? { ...drink, key: `${drink.key}#${times}` } : drink;
+  });
 }
 
 // PATCH /api/kitchen/lines/:id: any of Who, Progress and Notes.

@@ -17,7 +17,8 @@ export const eventActivitySchema = z.object({
   id,
   kind: eventActivityKindSchema,
   // What the entry is about: the event itself, its status, or one of its rows.
-  record: z.enum(["event", "status", "dish", "shift", "position", "timeline", "payment", "scheduled_payment", "file"]),
+  // "kitchen_beo" is one save of what the kitchen changed on the Kitchen BEO by hand.
+  record: z.enum(["event", "status", "dish", "kitchen_beo", "shift", "position", "timeline", "payment", "scheduled_payment", "file"]),
   action: z.enum(["create", "update", "archive", "restore"]),
   // The app made the change on its own.
   automatic: z.boolean(),

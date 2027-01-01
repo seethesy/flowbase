@@ -109,9 +109,20 @@ const fieldLabels: Record<string, string> = {
   method: "Method",
   receivedOn: "Date Received",
   reference: "Reference",
+  // The Kitchen BEO, changed by hand.
+  foodReadyBy: "Food Ready By",
+  amount: "Quantity",
+  name: "Name",
+  kitchenNote: "Kitchen Note",
+  tags: "Tags",
+  courseName: "Course Name",
+  courseTime: "Course Time",
+  courseStyle: "Service Style",
+  drinkAmount: "Quantity",
+  kitchenBeoNotes: "Notes",
 };
 // Changes shown without their values: ids, and long text.
-const wordless = new Set(["eventNotes", "staffingNotes", "staffingPhases", "activities", "notes", "internalNotes", "transportationNotes", "who"]);
+const wordless = new Set(["eventNotes", "staffingNotes", "staffingPhases", "activities", "notes", "internalNotes", "transportationNotes", "who", "kitchenNote", "kitchenBeoNotes"]);
 const onlyChanged = (field: string) => /Ids?$/.test(field) || wordless.has(field);
 const blank = (value: unknown) => value === null || value === undefined || value === "" || (Array.isArray(value) && !value.length);
 
@@ -147,6 +158,8 @@ function shown(field: string, value: unknown): ReactNode {
     case "startTime":
     case "endTime":
     case "arrivalTime":
+    case "foodReadyBy":
+    case "courseTime":
       return formatBusinessTime(text);
     case "startsAt":
     case "endsAt":
@@ -166,8 +179,9 @@ const bold = (value: ReactNode) => <strong>{value}</strong>;
 const tabChanges = new Map(eventTabs.flatMap((tab): [string, { tab: EventTab; deleted: boolean }][] =>
   [[tabField(tab), { tab, deleted: false }], [deletedRowsField(tab), { tab, deleted: true }]]));
 
-// One field's change in plain words: "changed Guests from 100 to 120".
-function change(field: string, { before, after }: { before: unknown; after: unknown }): ReactNode {
+// One field's change in plain words: "changed Guests from 100 to 120". `of` names
+// the row it is of, when the entry holds changes of several.
+function change(field: string, { before, after }: { before: unknown; after: unknown }, of = ""): ReactNode {
   const tabChange = tabChanges.get(field);
   if (tabChange) {
     const tab = bold(<LabelT id="labels.event-tab" value={tabChange.tab}>{eventTabLabels[tabChange.tab]}</LabelT>);
@@ -185,7 +199,8 @@ function change(field: string, { before, after }: { before: unknown; after: unkn
     if (field === "archivedAt") return <T id="event-history.archived">archived the event</T>;
   }
   if (field === "archivedAt" && blank(after)) return <T id="event-history.restored">restored the event</T>;
-  const name = bold(fieldLabels[field] ? <LabelT id="event-activity.field" value={field}>{fieldLabels[field]}</LabelT> : field);
+  const label = bold(fieldLabels[field] ? <LabelT id="event-activity.field" value={field}>{fieldLabels[field]}</LabelT> : field);
+  const name = of ? <T id="event-history.field-of" values={{ field: label, name: bold(of) }}>{"{field} of {name}"}</T> : label;
   const from = shown(field, before);
   const to = shown(field, after);
   if (onlyChanged(field) || (!blank(before) && from === null) || (!blank(after) && to === null))
@@ -193,6 +208,28 @@ function change(field: string, { before, after }: { before: unknown; after: unkn
   if (from === null) return <T id="event-history.set" values={{ field: name, after: bold(to) }}>{"set {field} to {after}"}</T>;
   if (to === null) return <T id="event-history.cleared" values={{ field: name, before: bold(from) }}>{"cleared {field}, which was {before}"}</T>;
   return <T id="event-history.changed-from-to" values={{ field: name, before: bold(from), after: bold(to) }}>{"changed {field} from {before} to {after}"}</T>;
+}
+
+// One change of a Kitchen BEO: its key is what changed and the name of the dish,
+// drink or course ("amount:Short Rib", kitchenBeoHistory in
+// shared/kitchen-beo-edits.ts).
+function kitchenBeoChange(key: string, each: { before: unknown; after: unknown }): ReactNode {
+  const at = key.indexOf(":");
+  const field = key.slice(0, at);
+  const of = key.slice(at + 1);
+  const name = bold(of);
+  switch (field) {
+    case "added": return <T id="event-history.kitchen-beo-added" values={{ name }}>{"added {name}"}</T>;
+    case "removed": return <T id="event-history.kitchen-beo-removed" values={{ name }}>{"removed {name}"}</T>;
+    case "hidden": return each.after
+      ? <T id="event-history.kitchen-beo-hid" values={{ name }}>{"hid {name}"}</T>
+      : <T id="event-history.kitchen-beo-showed" values={{ name }}>{"showed {name} again"}</T>;
+    case "courseOrder": return <T id="event-history.kitchen-beo-course-order">changed the order of the courses</T>;
+    case "lineOrder": return of
+      ? <T id="event-history.kitchen-beo-line-order" values={{ name }}>{"changed the order of {name}"}</T>
+      : <T id="event-history.kitchen-beo-menu-order">changed the order of the dishes</T>;
+    default: return change(field, each, of);
+  }
 }
 
 // The person on a role: assigned, taken off or swapped.
@@ -249,6 +286,10 @@ export function EventChange({ entry }: { entry: EventActivity }) {
     return <T id="event-history.removed-position" values={{ name: subject }}>{"removed a {name} position"}</T>;
   }
   if (restored) return <T id="event-history.put-back" values={{ name: subject }}>{"put {name} back"}</T>;
+  if (entry.record === "kitchen_beo") {
+    const parts = Object.entries(entry.changes).map(([key, each]) => kitchenBeoChange(key, each));
+    return <T id="event-history.on" values={{ change: joined(parts, ", "), name: bold(<T id="event-history.kitchen-beo">Kitchen BEO</T>) }}>{"{change} on {name}"}</T>;
+  }
   const { person, ...fields } = entry.changes;
   const parts = Object.entries(fields).map(([field, each]) => change(field, each));
   const own = entry.record === "event" || entry.record === "status";

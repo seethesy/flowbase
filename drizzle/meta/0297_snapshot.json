@@ -1,6 +1,6 @@
 {
-  "id": "41f64c50-e207-411b-8225-16a7a43111c4",
-  "prevId": "dc9ff845-eb6c-4e03-9d75-b032fb0377a8",
+  "id": "c1abca13-9fc8-4903-ae4c-f592c6a9cdb4",
+  "prevId": "41f64c50-e207-411b-8225-16a7a43111c4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -25237,6 +25237,92 @@
           "nullsNotDistinct": false,
           "columns": [
             "attachment_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.kitchen_beo_edits": {
+      "name": "kitchen_beo_edits",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "changes": {
+          "name": "changes",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "kitchen_beo_edits_event_id_events_id_fk": {
+          "name": "kitchen_beo_edits_event_id_events_id_fk",
+          "tableFrom": "kitchen_beo_edits",
+          "tableTo": "events",
+          "columnsFrom": [
+            "event_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "kitchen_beo_edits_event_id_unique": {
+          "name": "kitchen_beo_edits_event_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "event_id"
           ]
         }
       },
