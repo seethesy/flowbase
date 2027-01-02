@@ -88,8 +88,6 @@ async function createImportedEvent(tx: DbLike, actor: Actor, input: NonNullable<
     // Someone who works only their own events owns what they import, so they
     // can open it.
     assignedSalespersonId: eventScope(actor) === "all" ? null : actor.userId,
-    // Imported: never flagged Needs review, and its Source reads Imported.
-    channel: "import",
     status: input.status,
     createdBy: actor.userId,
     updatedBy: actor.userId,

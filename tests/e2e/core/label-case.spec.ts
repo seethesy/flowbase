@@ -94,7 +94,8 @@ const pages: PageCase[] = [
     open: (page) => glanceTile(page, "proposal").getByRole("button", { name: "Create Proposal" }).click(),
   },
   { name: "Tasks", path: "/#/tasks", dialog: "New Task", open: (page) => page.getByRole("button", { name: "New Task", exact: true }).first().click() },
-  { name: "Staffing", path: "/#/staff", dialog: "Invite Staff", open: (page) => page.getByRole("button", { name: "Invite Staff", exact: true }).click() },
+  { name: "Staffing", path: "/#/staff", dialog: "Keyboard Shortcuts", open: (page) => page.keyboard.press("?") },
+  { name: "Company Settings", path: "/#/company-settings/staff", dialog: "Invite User", open: (page) => page.getByRole("button", { name: "Invite User", exact: true }).click() },
   { name: "Inventory", path: "/#/inventory", dialog: "New Item", open: (page) => page.getByRole("button", { name: "New Item", exact: true }).first().click() },
   { name: "Kitchen", path: "/#/recipes", dialog: "New Recipe", open: (page) => choose(page.getByRole("combobox", { name: "New", exact: true }), { label: "Recipe" }) },
   { name: "Settings", path: "/#/settings", dialog: "Keyboard Shortcuts", open: (page) => page.keyboard.press("?") },
@@ -129,7 +130,7 @@ for (const { name, path, seed, dialog, open, ready } of pages) {
       // No button's or tab's label takes a second line, and the header's buttons keep their room.
       expect(labels.filter((one) => one.control && one.lines > 1).map((one) => one.text)).toEqual([]);
       const header = page.locator("[data-page-header]").first();
-      const buttons = header.locator(".page-header-right");
+      const buttons = header.locator(".page-header-right:not(:empty)");
       await expectNoCrowding((await buttons.count()) ? buttons.first() : header);
       await cancelEditing(page);
     });

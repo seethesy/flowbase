@@ -13,7 +13,7 @@ import {
 import { at, request } from "./core";
 
 // Client for the emails the app sends to clients: a lead's Emails card, Send
-// proposal, and Company Settings › Templates › Automated Emails.
+// proposal, and Company Settings › Company › Templates › Automated Emails.
 export const clientEmailsApi = {
   // Every email the app sent for the lead, newest first.
   forLead: (leadId: string) => request(clientEmailSchema.array(), at("leads", leadId, "emails")),

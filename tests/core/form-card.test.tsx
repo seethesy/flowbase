@@ -77,6 +77,21 @@ describe("forms as centered cards", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
+  it("goes by what the screen says it holds, when it says so, and not by typing", async () => {
+    const onClose = vi.fn();
+    const card = (holdsWork: boolean) => <><DetailDrawer card="lg" open holdsWork={holdsWork} onClose={onClose} title="Pick"><input aria-label="Search" /></DetailDrawer><ConfirmHost /></>;
+    const { rerender } = render(card(true));
+    const dialog = screen.getByRole("dialog", { name: "Pick" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    fireEvent.click(within(await screen.findByRole("alertdialog", { name: "Discard your unsaved changes?" })).getByRole("button", { name: "Keep Editing" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(onClose).not.toHaveBeenCalled();
+    rerender(card(false));
+    fireEvent.input(within(dialog).getByLabelText("Search"), { target: { value: "foil" } });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("closes at once on Cancel, and after a Save without asking", () => {
     const { card, onClose, onSubmit } = form();
     fireEvent.input(within(card).getByLabelText("Name"), { target: { value: "Gala" } });

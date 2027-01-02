@@ -14,8 +14,8 @@ import { addCard, cancelEditing, editorBar, editorPanel, editPage, inspector, in
 // the Page dropdown, Preview as, Cancel, Save changes ▾), the one editor panel
 // that docks and floats, and the selection's mini toolbar with Lock.
 
-const KEY = "inventory.photos";
-const PATH = "/#/inventory/photos";
+const KEY = "kitchen.photos";
+const PATH = "/#/kitchen/photos";
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 // No sidebar while editing; these steps change the page's own words.
 const words = (page: Page, text: string) => page.locator(".page-zoom").getByText(text, { exact: true });

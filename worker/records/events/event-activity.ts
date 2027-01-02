@@ -14,6 +14,8 @@ import {
   eventShifts,
   eventStaffSlots,
   eventStatusHistory,
+  eventTimelineEntries,
+  kitchenBeoEdits,
   kitchenMenuLines,
   kitchenMenus,
   payments,
@@ -27,8 +29,8 @@ import { fileEntries, filesOn } from "../documents/file-entries";
 import { findVisibleEvent } from "./events";
 
 // The event page's History: the audit rows of the event, its menu, its
-// staffing, its payments and its files with its status changes, as one list,
-// newest first.
+// staffing, its timeline, its payments and its files with its status changes, as
+// one list, newest first.
 
 const pageRows = 30;
 
@@ -42,8 +44,10 @@ type Row = { id: string; at: Date; actorName: string | null; actorEmail: string 
 const recordOf = {
   event: "event",
   kitchen_menu_line: "dish",
+  kitchen_beo: "kitchen_beo",
   event_shift: "shift",
   event_staff_slot: "position",
+  event_timeline_entry: "timeline",
   payment: "payment",
   payment_schedule_item: "scheduled_payment",
   attachment: "file",
@@ -51,8 +55,10 @@ const recordOf = {
 type ActivityEntity = keyof typeof recordOf;
 const kindOfEntity: Record<Exclude<ActivityEntity, "event">, EventActivityKind> = {
   kitchen_menu_line: "menu",
+  kitchen_beo: "menu",
   event_shift: "staffing",
   event_staff_slot: "staffing",
+  event_timeline_entry: "details",
   payment: "payments",
   payment_schedule_item: "payments",
   attachment: "files",
@@ -92,8 +98,10 @@ export async function eventActivity(
       sql`${auditLog.entityId}::text in (select jsonb_array_elements_text(gone.changes->'deletedDishIds'->'after') from audit_log gone
         where gone.entity_type = 'event' and gone.entity_id = ${eventId} and gone.changes ? 'deletedDishIds')`,
     ),
+    kitchen_beo: inArray(auditLog.entityId, db.select({ id: kitchenBeoEdits.id }).from(kitchenBeoEdits).where(eq(kitchenBeoEdits.eventId, eventId))),
     event_shift: inArray(auditLog.entityId, shiftIds),
     event_staff_slot: inArray(auditLog.entityId, db.select({ id: eventStaffSlots.id }).from(eventStaffSlots).where(inArray(eventStaffSlots.shiftId, shiftIds))),
+    event_timeline_entry: inArray(auditLog.entityId, db.select({ id: eventTimelineEntries.id }).from(eventTimelineEntries).where(eq(eventTimelineEntries.eventId, eventId))),
     payment: inArray(auditLog.entityId, db.select({ id: payments.id }).from(payments).where(eq(payments.eventId, eventId))),
     payment_schedule_item: inArray(auditLog.entityId, db.select({ id: paymentScheduleItems.id }).from(paymentScheduleItems).where(eq(paymentScheduleItems.eventId, eventId))),
     attachment: filesOn(actor, eventId),
@@ -187,7 +195,7 @@ async function namesOf(db: DbLike, entries: AuditRow[]) {
     [entry.changes[key]?.before, entry.changes[key]?.after].flat().filter((value): value is string => typeof value === "string" && value !== "")));
   const none = <T>(): T[] => [];
   const dishIds = idsOf("kitchen_menu_line");
-  const [dishes, made, slots, shifts, paid, scheduled, users_] = await Promise.all([
+  const [dishes, made, slots, shifts, timeline, paid, scheduled, users_] = await Promise.all([
     dishIds.length ? db.select({ id: kitchenMenuLines.id, name: recipes.name }).from(kitchenMenuLines)
       .innerJoin(recipes, eq(recipes.id, kitchenMenuLines.recipeId)).where(inArray(kitchenMenuLines.id, dishIds)) : none<{ id: string; name: string }>(),
     // A dish deleted for good keeps the name it was added under.
@@ -198,6 +206,8 @@ async function namesOf(db: DbLike, entries: AuditRow[]) {
       .where(inArray(eventStaffSlots.id, idsOf("event_staff_slot"))) : none<{ id: string; position: string }>(),
     idsOf("event_shift").length ? db.select({ id: eventShifts.id, kind: eventShifts.kind }).from(eventShifts)
       .where(inArray(eventShifts.id, idsOf("event_shift"))) : none<{ id: string; kind: string }>(),
+    idsOf("event_timeline_entry").length ? db.select({ id: eventTimelineEntries.id, activity: eventTimelineEntries.activity }).from(eventTimelineEntries)
+      .where(inArray(eventTimelineEntries.id, idsOf("event_timeline_entry"))) : none<{ id: string; activity: string }>(),
     idsOf("payment").length ? db.select({ id: payments.id, amountCents: payments.amountCents }).from(payments)
       .where(inArray(payments.id, idsOf("payment"))) : none<{ id: string; amountCents: number }>(),
     idsOf("payment_schedule_item").length ? db.select({ id: paymentScheduleItems.id, label: paymentScheduleItems.label, kind: paymentScheduleItems.kind, amountCents: paymentScheduleItems.amountCents })
@@ -209,6 +219,7 @@ async function namesOf(db: DbLike, entries: AuditRow[]) {
   const madeAs = indexBy(made, (row) => row.id);
   const slot = indexBy(slots, (row) => row.id);
   const shift = indexBy(shifts, (row) => row.id);
+  const planned = indexBy(timeline, (row) => row.id);
   const payment = indexBy(paid, (row) => row.id);
   const item = indexBy(scheduled, (row) => row.id);
   const person = new Map(users_.map((row) => [row.id, row.name || row.email]));
@@ -223,6 +234,8 @@ async function namesOf(db: DbLike, entries: AuditRow[]) {
           return { subject: slot.get(entry.entityId)?.position ?? "", amountCents: null };
         case "event_shift":
           return { subject: shift.get(entry.entityId)?.kind ?? "", amountCents: null };
+        case "event_timeline_entry":
+          return { subject: planned.get(entry.entityId)?.activity ?? "", amountCents: null };
         case "payment":
           return { subject: "", amountCents: payment.get(entry.entityId)?.amountCents ?? null };
         case "payment_schedule_item": {
@@ -230,13 +243,18 @@ async function namesOf(db: DbLike, entries: AuditRow[]) {
           return { subject: found?.label || found?.kind || "", amountCents: found?.amountCents ?? null };
         }
         case "event":
+        case "kitchen_beo": // its changes name what they are of
         case "attachment": // its file says it all
         default:
           return { subject: "", amountCents: null };
       }
     },
     readable(entry: AuditRow): AuditChanges {
-      const { assigneeId, personName, assigneeIds, ...changes } = entry.changes;
+      const { assigneeId, personName, assigneeIds, who, whoUserId, whoRole, whoVendorId, ...changes } = entry.changes;
+      // Who a timeline entry names is kept in four fields: one change, said
+      // without its values.
+      const named = who ?? whoUserId ?? whoRole ?? whoVendorId;
+      if (named) changes.who = named;
       // The role's person, whether a staff member or a typed name.
       if (assigneeId || personName)
         changes.person = {

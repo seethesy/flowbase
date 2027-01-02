@@ -1,4 +1,4 @@
-// The skill categories a person left open on Company settings › Lists, on this
+// The skill categories a person left open on Company settings › Setup › Lists, on this
 // device. Null until they open or close one.
 
 export const openCategoriesKey = (userId: string) => `flowbase.skill-categories.${userId}`;

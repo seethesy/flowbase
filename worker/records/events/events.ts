@@ -15,6 +15,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { syncDrinkRequirements } from "./drinks";
+import { moveEventDays } from "./event-days";
 import { labelMatches } from "../../../shared/text-search";
 import { contains } from "../core/text-search";
 import type { z } from "zod";
@@ -55,6 +56,7 @@ import {
   utcToBusinessTime,
 } from "../../../shared/time";
 import { hideFields, listHistoryPage, writeAudit } from "../../audit/log";
+import { among } from "../../db/among";
 import type { Db, DbLike } from "../../db/client";
 import { markPlanningStale } from "./planning-stale";
 import {
@@ -84,6 +86,7 @@ import {
   keyset,
   type Page,
   type PageRequest,
+  type SortKey,
 } from "../core/paging";
 import { findVisibleClient, getClient, updateShownContact } from "../sales/clients";
 import { hasSalesperson, salespeopleOf, salespersonIdsSql, salespersonNamed, writeEventSalespeople } from "../sales/salespeople";
@@ -246,7 +249,6 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
       bookedAt: row.bookedAt?.toISOString() ?? null,
       planningStaleAt: row.planningStaleAt?.toISOString() ?? null,
       dateTbd: row.dateTbd,
-      channel: row.channel,
       // Its lead's details (the event's own creation time when it has no lead).
       source: lead?.source ?? "",
       receivedAt: (lead?.receivedAt ?? row.createdAt).toISOString(),
@@ -257,6 +259,24 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
       updatedAt: row.updatedAt.toISOString(),
     };
   });
+}
+
+// The order of a list to pick an event from: the coming events, the soonest first
+// (today in New York counts as coming), then those with no date yet, then the past
+// ones, the latest first.
+function comingFirst(): SortKey<EventRow>[] {
+  const today = businessTimeToUtc(utcToBusinessTime(new Date()).date, "00:00");
+  const group = (row: EventRow) => (row.dateTbd ? 1 : row.startsAt >= today ? 0 : 2);
+  const start = sql`extract(epoch from date_trunc('milliseconds', ${events.startsAt})) * 1000`;
+  return [
+    { column: sql`case when ${events.dateTbd} then 1 when ${gte(events.startsAt, today)} then 0 else 2 end`, type: "number", of: group },
+    {
+      column: sql`case when ${events.dateTbd} or ${gte(events.startsAt, today)} then ${start} else -${start} end`,
+      type: "number",
+      of: (row) => (group(row) === 2 ? -row.startsAt.getTime() : row.startsAt.getTime()),
+    },
+    { column: events.id, type: "uuid", of: (row) => row.id },
+  ];
 }
 
 export async function listEvents(
@@ -280,11 +300,16 @@ export async function listEvents(
     // The Events heading's lists show Pending, Confirmed and Finished, and
     // Canceled only when `statuses` asks for it.
     heading?: "events";
+    // These events, whatever their status and also deleted ones: the chosen
+    // events of a filter, to name them.
+    ids?: string[];
+    // For a list to pick from; the soonest first when it isn't given.
+    order?: "coming";
   },
   page: PageRequest = {},
 ): Promise<Page<FlowEvent>> {
   const paging = keyset<EventRow>(
-    [
+    filter.order === "coming" ? comingFirst() : [
       { column: events.startsAt, type: "timestamp", of: (row) => row.startsAt, desc: !!filter.period },
       { column: events.id, type: "uuid", of: (row) => row.id, desc: !!filter.period },
     ],
@@ -298,14 +323,15 @@ export async function listEvents(
     .where(
       and(
         visibleEvents(actor),
-        filter.archived ? and(isNotNull(events.archivedAt), notDeleted("event", events.id)) : isNull(events.archivedAt),
+        filter.ids ? among(events.id, filter.ids) : undefined,
+        filter.archived ? and(isNotNull(events.archivedAt), notDeleted("event", events.id)) : filter.ids ? undefined : isNull(events.archivedAt),
         filter.clientId ? eq(events.clientId, filter.clientId) : undefined,
         filter.venueId ? eq(events.venueId, filter.venueId) : undefined,
-        // A Canceled event is listed only when it is asked for by status, in
-        // the Lost period, or among archived events.
+        // A Canceled event is listed only when it is asked for by status or by its
+        // id, in the Lost period, or among archived events.
         filter.statuses?.length
           ? inArray(events.status, filter.statuses)
-          : filter.period || filter.archived ? undefined : ne(events.status, "canceled"),
+          : filter.period || filter.archived || filter.ids ? undefined : ne(events.status, "canceled"),
         // The Events heading leaves Canceled out unless the status filter
         // names it (its Canceled option).
         filter.heading === "events" && !filter.statuses?.includes("canceled") ? inEventsHeading() : undefined,
@@ -352,6 +378,15 @@ export async function openableEvents(db: DbLike, actor: Actor, ids: readonly (st
   const rows = await db.select({ id: events.id }).from(events)
     .where(and(inArray(events.id, wanted), isNull(events.archivedAt), visibleEvents(actor)));
   return new Set(rows.map((row) => row.id));
+}
+// In a query on `events`: the ones whose own page opens for the person, a deleted
+// one too. A record that only names its event joins on it, so that the name
+// reaches nobody else.
+export const opensForActor = (actor: Actor): SQL | undefined => (can(actor, "events.read") ? visibleEvents(actor) : sql`false`);
+// The same for one event, which is not found (404) for anyone else.
+export async function findOpenableEvent(db: DbLike, actor: Actor, id: string) {
+  if (!can(actor, "events.read")) throw notFound("Event");
+  return findVisibleEvent(db, actor, id);
 }
 export async function findVisibleEvent(db: DbLike, actor: Actor, id: string) {
   const [row] = await db
@@ -639,13 +674,10 @@ async function replaceAreas(tx: DbLike, eventId: string, names: string[]) {
 
 // Inserts the event, its areas, its first status history row, its audit row and the
 // event.created outbox row inside the caller's transaction; returns the new id.
-// Its origin is "app" (Added in app: New event, the Schedule's + Add event), or
-// "import" for an import; neither is ever flagged Needs review.
 export async function insertEvent(
   tx: DbLike,
   actor: Actor,
   input: EventInput,
-  channel: "app" | "import" = "app",
 ): Promise<string> {
   let internal: boolean;
   ({ input, internal } = typedInput(input));
@@ -656,7 +688,6 @@ export async function insertEvent(
     .insert(events)
     .values({
       ...eventValues(input, actor),
-      channel,
       status,
       internal,
       address: resolved.address,
@@ -756,6 +787,7 @@ export async function updateEvent(
         dateTbd: current.dateTbd && !input.dated && input.date === utcToBusinessTime(current.startsAt).date,
       })
       .where(eq(events.id, id));
+    await moveEventDays(tx, actor, id, current.startsAt, values.startsAt);
     // The lead it was made from has the same details, saved together.
     if (current.leadId && !fromLead) {
       const { writeEventToLead } = await import("../leads/shared-details");

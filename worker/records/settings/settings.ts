@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
+import { can } from "../../../shared/policy";
 import {
   defaultBusinessDefaults,
   defaultCompanyProfile,
@@ -17,7 +18,7 @@ import {
 import { writeAudit, writePermanentDelete } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { listValues, settings, users } from "../../db/schema";
-import { ApiError, notFound } from "../../hono";
+import { ApiError, forbidden, notFound } from "../../hono";
 import { keepPositionName } from "../staff/position-names";
 import { setArchived } from "./archive";
 
@@ -140,6 +141,10 @@ export async function updateSetting<K extends SettingKey>(
       .where(eq(settings.key, key))
       .for("update");
     const before = current ? parseSetting(key, current.value) : defaults[key];
+    // How many texts go out a month is the Software Engineer's (Developer ›
+    // Connections); everyone else's save leaves it as it is.
+    if (key === "defaults" && !can(actor, "developer.read")
+      && (input as BusinessSettings["defaults"]).monthlySmsCap !== (before as BusinessSettings["defaults"]).monthlySmsCap) throw forbidden();
     const value = (key === "company" ? keepingCrmName(input as CompanyProfileInput, before as CompanyProfile) : input) as BusinessSettings[K];
     const [row] = current
       ? await tx

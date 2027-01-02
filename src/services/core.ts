@@ -14,6 +14,7 @@ import { apiErrorSchema } from "../../shared/api";
 import type { QuickItem } from "../../shared/quick-item";
 import type { RecipeSwitch } from "../../shared/recipe-switch";
 import type { Version } from "../../shared/schema-primitives";
+import { bulkEditResultSchema, bulkUndoResultSchema, type BulkEdit, type BulkUndo } from "../../shared/inventory-bulk";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema,
   type InventoryChangeInput } from "../../shared/inventory-changes";
 import {
@@ -177,8 +178,9 @@ export async function requestOrNone<S extends z.ZodType>(
 
 // One page of a list: the rows, and the cursor for the next page when
 // the API says more rows exist.
-// `path`: the address it came from.
-export type Page<T> = { rows: T[]; next: string | null; path?: string };
+// `path`: the address it came from. `total`: how many rows the whole list has,
+// when the API counts them.
+export type Page<T> = { rows: T[]; next: string | null; path?: string; total?: number };
 export async function requestPage<S extends z.ZodType>(
   schema: S,
   path: string,
@@ -189,6 +191,7 @@ export async function requestPage<S extends z.ZodType>(
     rows: schema.array().parse(json),
     next: more ? response.headers.get("X-Next-Cursor") : null,
     path,
+    ...(response.headers.has("X-Total-Count") && { total: Number(response.headers.get("X-Total-Count")) }),
   };
 }
 // A list that stops at a fixed number of rows: the rows, and whether the API
@@ -281,13 +284,18 @@ export const eventsApi = {
       // Only what the Events heading lists (Negotiation onward, and
       // Lost records that got that far).
       heading?: "events";
+      // These events, whatever their status; the ones the person can't open are
+      // left out.
+      ids?: string[];
+      // The coming events first, for a list to pick from.
+      order?: "coming";
     } = {},
     cursor?: string,
   ) => {
-    const { statuses, ...rest } = filter;
+    const { statuses, ids, ...rest } = filter;
     return requestPage(
       eventSchema,
-      `/api/events${query({ ...rest, status: statuses?.join(","), cursor })}`,
+      `/api/events${query({ ...rest, status: statuses?.join(","), id: ids, limit: ids && String(ids.length), cursor })}`,
     );
   },
   get: (id: string) => request(eventSchema, at("events", id)),
@@ -366,6 +374,7 @@ export const inventoryApi = {
       sectionId?: string[];
       vendor?: string[];
       belowPar?: boolean;
+      orderable?: boolean;
       search?: string;
       tier?: string[];
       subcategory?: string[];
@@ -397,6 +406,9 @@ export const inventoryApi = {
   // Several items' stock to one location, whatever places it is in.
   changeLocation: (itemIds: string[], sectionId: string) =>
     request(locationChangeResultSchema, "/api/inventory/items/location", "POST", { itemIds, sectionId } satisfies LocationChange),
+  // The same fields of several items, all or none, and the Undo of it.
+  bulkEdit: (edit: BulkEdit) => request(bulkEditResultSchema, "/api/inventory/items/bulk", "POST", edit),
+  undoBulkEdit: (undo: BulkUndo) => request(bulkUndoResultSchema, "/api/inventory/items/bulk/undo", "POST", undo),
   count: (id: string, input: CountInput) =>
     request(itemSchema, at("inventory/items", id, "counts"), "POST", input),
   movements: (id: string, cursor?: string) =>

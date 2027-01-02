@@ -118,7 +118,7 @@ const notificationsOf = (who: keyof typeof people) =>
 const emailJobs = () =>
   db.select().from(schema.jobs).where(eq(schema.jobs.type, EMAIL_JOB));
 
-const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, event_financials, event_cost_lines, truck_assignments, event_planning_outputs, pull_list_lines, pull_list_groups, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, sms_outbox, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, notifications, notification_preferences, task_comments, task_checklist_items, task_assignees, task_managers, tasks, settings, event_staff_slots, event_shifts, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, action_bar_pins, dashboard_layouts, users`;
+const tables = sql`truncate table kitchen_beo_edits, influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, event_financials, event_cost_lines, truck_assignments, event_planning_outputs, pull_list_lines, pull_list_groups, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, sms_outbox, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, notifications, notification_preferences, task_comments, task_checklist_items, task_assignees, task_managers, tasks, settings, event_staff_slots, event_shifts, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, action_bar_pins, dashboard_layouts, users`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -774,7 +774,7 @@ describe("SMS stub routing", () => {
     }
     expect(await db.select().from(schema.smsOutbox)).toHaveLength(1);
   });
-  it("forces email fallback at the cap and alerts Admin once", async () => {
+  it("forces email fallback at the cap, and alerts Admins and Software Engineers once", async () => {
     await db.insert(schema.settings).values({ key: "defaults",
       value: { urgentNotificationTypes: ["task_assigned"], monthlySmsCap: 1 } });
     await db.update(schema.users).set({ smsConsentAt: new Date() })
@@ -787,8 +787,12 @@ describe("SMS stub routing", () => {
     await send("second-urgent", "task_assigned", people.casey);
     await send("third-urgent", "task_assigned", people.casey);
     expect(await db.select().from(schema.smsOutbox)).toHaveLength(1);
-    const alerts = (await notificationsOf("admin")).filter((row) => row.title === "Monthly SMS cap reached");
-    expect(alerts).toHaveLength(1);
+    const alertsOf = async (who: keyof typeof people) => (await notificationsOf(who)).filter((row) => row.title === "Monthly text limit reached");
+    // The Software Engineer's alert opens the limit; an Admin's says who changes it.
+    expect(await alertsOf("eve")).toMatchObject([{ link: "/developer/connections?tab=sms" }]);
+    const alerts = await alertsOf("admin");
+    expect(alerts).toMatchObject([{ link: "/company-settings/company?tab=sms" }]);
+    expect(alerts[0].body).toContain("A Software Engineer can raise the monthly text limit.");
     await drain();
     expect(sent.filter((message) => message.to === "casey@notify.example")).toHaveLength(2);
   });

@@ -9,7 +9,6 @@ import { SegmentedControl } from "../../components/ui/segmented-control";
 import { peopleOptions } from "../../components/ui/people-picker";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { LayoutRow } from "../../app/live-edit/layout-row";
 import { Plural, T, useCopy } from "../../app/copy";
 import { tasksApi } from "../../services/tasks";
 import { allPages, inventoryApi } from "../../services/core";
@@ -25,9 +24,10 @@ import {
   templateInput,
   type AutoTasksDraft,
 } from "./automatic-tasks-draft";
+import { SettingsFoot } from "./settings-form";
 import "./automatic-tasks.css";
 
-// Company settings › Events › Suggested tasks: one card per active task template,
+// Company settings › Setup › Events › Suggested tasks: one card per active task template,
 // saying which events it is suggested for (Generate tasks) and who gets each
 // item's task. Changing them needs tasks.templates; without it the page reads
 // only. The template's name, items, SOP and proposal matches are edited at
@@ -55,18 +55,19 @@ export function SuggestedFor({ template }: { template: Pick<TaskTemplate, "autoA
 export function SuggestedTasksCard() {
   const templates = useResource(["tasks", "templates"], () => tasksApi.templates());
   const manage = usePermissions().can("tasks.templates");
+  // The template saved last: its card starts over with what was saved.
+  const [saved, setSaved] = useState("");
   return (
     <Section title={<T id="settings.automatic-tasks.suggested-title">Suggested Tasks</T>}
-      action={manage && <Link className="btn btn-outline" to={newTemplateLink}><T id="settings.automatic-tasks.new-template">New Template</T></Link>}>
-      <LayoutRow rowKey="automatic-tasks.hint"><p className="settings-hint">
-        <T id="settings.automatic-tasks.suggest-hint">{"Task templates suggest their tasks on an event. Choose which events each one is suggested for and who gets each task. Nothing is created until someone presses Generate Tasks."}</T>
-      </p></LayoutRow>
+      action={manage && <Link className="btn btn-outline" to={newTemplateLink}><T id="settings.automatic-tasks.new-template">New Template</T></Link>}
+      hint={<T id="settings.automatic-tasks.suggest-hint">{"Task templates suggest their tasks on an event. Choose which events each one is suggested for and who gets each task. Nothing is created until someone presses Generate Tasks."}</T>}>
       {templates.error ? <ErrorText message={templates.error} />
         : !templates.data ? <LoadingSkeleton />
         : templates.data.length ? (
           <div className="auto-templates">
             {templates.data.map((template) => (
-              <TemplateCard key={`${template.id}:${template.updatedAt}`} template={template} manage={manage} onSaved={templates.reload} />
+              <TemplateCard key={`${template.id}:${template.updatedAt}`} template={template} manage={manage}
+                notice={saved === template.id ? "Suggested tasks saved." : ""} onSaved={() => { setSaved(template.id); templates.reload(); }} />
             ))}
           </div>
         ) : (
@@ -77,7 +78,7 @@ export function SuggestedTasksCard() {
   );
 }
 
-function TemplateCard({ template, manage, onSaved }: { template: TaskTemplate; manage: boolean; onSaved: () => void }) {
+function TemplateCard({ template, manage, notice, onSaved }: { template: TaskTemplate; manage: boolean; notice: string; onSaved: () => void }) {
   const [draft, setDraft] = useState<AutoTasksDraft>(() => draftOf(template));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -114,13 +115,12 @@ function TemplateCard({ template, manage, onSaved }: { template: TaskTemplate; m
           </li>
         ))}
       </ol>
-      <ErrorText message={error} />
       {manage && (
-        <div className="auto-template__actions">
+        <SettingsFoot save={{ busy, error, notice }} dirty={changed}>
           <Button shortcut="save" type="button" disabled={busy || !changed || !draftValid(draft)} onClick={() => void save()}>
             <T id="settings.automatic-tasks.save">Save</T>
           </Button>
-        </div>
+        </SettingsFoot>
       )}
     </article>
   );

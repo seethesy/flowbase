@@ -3,15 +3,13 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CopyProvider } from "../../src/app/copy";
-import { arrangedGroups, groupPlaces, type NavGroup, type NavTab } from "../../src/app/navigation";
-import { NavigationByRole } from "../../src/app/navigation-by-role";
 import { NavigationSettings } from "../../src/app/navigation-settings";
 import { queryClient } from "../../src/app/queryClient";
 import { PHONE_QUERY } from "../../src/components/shared/use-phone";
 import { TestAuth } from "../auth-provider";
 
-// The navigation's two settings screens on a phone: each long list folds to a
-// name and a number of pages.
+// Developer › Navigation: on a phone each heading folds to its name and a
+// number of pages, and every page, with a tab or without, has who sees it.
 const onPhone = () => vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: media === PHONE_QUERY, addEventListener: () => undefined, removeEventListener: () => undefined }));
 beforeEach(() => { localStorage.clear(); queryClient.clear(); });
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -47,17 +45,21 @@ it("shows every heading's tabs and the preview at once on a wider screen", async
   expect(screen.queryByRole("button", { name: / \d+ pages?$/ })).toBeNull();
 });
 
-it("folds Navigation By Role to each role's name and the number of pages it sees", async () => {
-  const groups = arrangedGroups().filter((group) => !group.fixed);
-  const pages = groups.reduce((count, group) => count + groupPlaces(group).length, 0);
-  const name = (group: NavGroup, tab: NavTab | undefined, role: string) => `${role}: ${group.name}${tab ? ` › ${tab.name}` : ""}`;
-  const unseen = groupPlaces(groups[0])[0];
-  render(<TestAuth><NavigationByRole groups={groups} cell={(group, tab, role) => <input type="checkbox" aria-label={name(group, tab, role)} />}
-    sees={(_group, tab, role) => role === "admin" || tab?.to !== unseen.to} /></TestAuth>);
-  const admin = screen.getByRole("button", { name: `Admin ${pages} pages` });
-  expect(screen.getByRole("button", { name: `Kitchen Lead ${pages - 1} pages` })).toBeVisible();
-  expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-  await userEvent.click(admin);
-  expect(screen.getByRole("checkbox", { name: name(groups[0], undefined, "admin") })).toBeVisible();
-  expect(screen.queryByRole("checkbox", { name: name(groups[0], undefined, "kitchen_lead") })).toBeNull();
+it("lists a heading's pages without a tab, and hides one from a role or from everyone", async () => {
+  settings();
+  const pages = within(await screen.findByRole("list", { name: "Pages of Sales Without a Tab" }));
+  const network = within(pages.getByText("Network").closest("li")!);
+  expect(network.getByText("No tab")).toBeVisible();
+  await userEvent.click(network.getByRole("button", { name: "Visible to: Sales › Network" }));
+  const roles = within(network.getByRole("group", { name: "Visible to Sales › Network" }));
+  await userEvent.click(roles.getByRole("checkbox", { name: /^Part Time Staff/ }));
+  expect(roles.getByRole("checkbox", { name: /^Part Time Staff/ })).not.toBeChecked();
+  expect(network.getByText(/^Visible to Admin/)).not.toHaveTextContent("Part Time Staff");
+  expect(screen.getByRole("button", { name: "Save Navigation" })).toBeEnabled();
+
+  await userEvent.click(network.getByRole("button", { name: "Hide Sales › Network" }));
+  expect(network.getByText("Hidden for everyone")).toBeVisible();
+  await userEvent.click(network.getByRole("button", { name: "Show Sales › Network" }));
+  expect(network.queryByText("Hidden for everyone")).toBeNull();
+  expect(roles.getByRole("checkbox", { name: /^Part Time Staff/ })).toBeChecked();
 });

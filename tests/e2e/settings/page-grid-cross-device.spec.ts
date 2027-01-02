@@ -35,8 +35,8 @@ import { cancelEditing, editorBar, inspector, inspectorTab, openPanel, resetPage
 // the same in edit and view, and that layouts saved before carry over.
 // Synthetic fixtures only (ADR-27).
 
-const KEY = "inventory.photos";
-const PATH = "/#/inventory/photos";
+const KEY = "kitchen.photos";
+const PATH = "/#/kitchen/photos";
 const viewports = [
   { width: 1920, height: 1080 },
   { width: 1024, height: 700 },
@@ -97,7 +97,7 @@ test("an authored grid keeps its shares, merged area and empty cell at two viewp
   }
 });
 
-test("Inventory › Photos: a card added in a new row below Photo gallery starts at its boundary at both viewports after save and reload", async ({ page }) => {
+test("Kitchen › Photos: a card added in a new row below Photo gallery starts at its boundary at both viewports after save and reload", async ({ page }) => {
   await page.setViewportSize(viewports[0]);
   await page.goto(PATH);
   await edit(page);
@@ -136,7 +136,7 @@ test("layouts saved before the page grid convert, keep hidden and deleted items,
   await browserDb((db) =>
     db.insert(uiLayout).values([
       {
-        pageKey: "inventory.photos",
+        pageKey: "kitchen.photos",
         updatedBy: seedUsers[0].id,
         layout: { version: 1, blocks: [{ kind: "builtin", id: "filters", x: 0, y: 0, w: 12, h: 3 }, { kind: "builtin", id: "gallery", x: 0, y: 3, w: 12, h: 24 }], tables: {}, fieldBoxes: {} },
       },
@@ -187,7 +187,7 @@ test("layouts saved before the page grid convert, keep hidden and deleted items,
     browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, pageKey)))[0]?.layout);
   await page.setViewportSize(viewports[0]);
 
-  // Inventory › Photos: rows 11.11% and 88.89% of the screen height, read as 100 and 800 px.
+  // Kitchen › Photos: rows 11.11% and 88.89% of the screen height, read as 100 and 800 px.
   await page.goto(PATH);
   let m = await measure(viewGrid(page, KEY));
   expectRowsAtLeast(m.rows, [11.11, 88.89], await screenHeight(page));

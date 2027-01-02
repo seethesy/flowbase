@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { clsx } from "clsx";
-import { CircleCheck, Info, X } from "lucide-react";
+import { CircleCheck, Info, TriangleAlert, X } from "lucide-react";
 import {
   confirmedText,
   restrictionState,
@@ -11,9 +11,9 @@ import { T } from "../../app/copy";
 import "./guest-restrictions.css";
 
 // The one look of an allergy or dietary tag, and the guest restrictions block,
-// on the event page, the kitchen event menu (screen and paper) and the BEO
-// page. Amber with its allergen's picture, or green with a leaf: the icon and
-// the word say it without the colour.
+// on the event page, the Kitchen BEO (screen and paper) and the BEO page. Amber
+// with its allergen's picture, or green with a leaf: the icon and the word say it
+// without the colour.
 
 export function TagPicture({ icon, size = 16 }: { icon: TagIcon; size?: number }) {
   return (
@@ -24,9 +24,13 @@ export function TagPicture({ icon, size = 16 }: { icon: TagIcon; size?: number }
   );
 }
 
-export function GuestTag({ tone, label, large = false, onRemove }: { tone: TagTone; label: string; large?: boolean; onRemove?: () => void }) {
+// `mark`, on a dish beside its event's restrictions: "warning" is an allergen a
+// guest is allergic to, filled with a warning sign and a heavier edge; "plain" is
+// any other allergen, outlined.
+export function GuestTag({ tone, label, large = false, mark, onRemove }: { tone: TagTone; label: string; large?: boolean; mark?: "warning" | "plain"; onRemove?: () => void }) {
   return (
-    <span className={clsx("guest-tag", `guest-tag--${tone}`, large && "guest-tag--large")} data-tag-tone={tone}>
+    <span className={clsx("guest-tag", `guest-tag--${tone}`, large && "guest-tag--large", mark && `guest-tag--${mark}`)} data-tag-tone={tone} data-tag-mark={mark}>
+      {mark === "warning" && <TriangleAlert size={13} role="img" aria-label="Guest Allergy" className="guest-tag__icon guest-tag__warning" />}
       <TagPicture icon={tagIcon(tone, label)} size={large ? 18 : 13} />
       <span>{label}</span>
       {onRemove && (
@@ -58,14 +62,15 @@ function Column({ tone, heading, labels }: { tone: TagTone; heading: ReactNode; 
   );
 }
 
-// The block at the top of the kitchen event menu, its printout and the BEO: two
-// columns of large tags with the kitchen's line under both, or the state that
-// says nobody entered any, or that the client reported none.
-export function GuestRestrictionsBlock({ value }: { value: GuestRestrictions }) {
+// The block at the top of the Kitchen BEO, its printout and the BEO: two columns
+// of large tags with the kitchen's line under both, or the state that says nobody
+// entered any, or that the client reported none. `band` puts the line beside the
+// columns, on a page as wide as the Kitchen BEO; `children` comes last.
+export function GuestRestrictionsBlock({ value, band = false, children }: { value: GuestRestrictions; band?: boolean; children?: ReactNode }) {
   const state = restrictionState(value);
   const detail = value.detail && <p className="guest-block__detail">{value.detail}</p>;
   return (
-    <section className={`guest-block guest-block--${state}`} aria-label="Guest Restrictions" data-restrictions={state}>
+    <section className={clsx("guest-block", `guest-block--${state}`, band && "guest-block--band")} aria-label="Guest Restrictions" data-restrictions={state}>
       {state === "restrictions" ? (
         <>
           <div className="guest-block__columns">
@@ -93,6 +98,7 @@ export function GuestRestrictionsBlock({ value }: { value: GuestRestrictions }) 
           </div>
         </div>
       )}
+      {children}
     </section>
   );
 }

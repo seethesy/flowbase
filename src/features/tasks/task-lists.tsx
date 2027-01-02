@@ -8,7 +8,6 @@ import { useSearchParams } from "react-router-dom";
 import { taskDueBucketLabels, taskDueBuckets, taskFilterSchema, taskFilterValues, taskStatuses, taskStatusLabels, taskTypeLabels, taskTypes, type TaskFilter } from "../../../shared/tasks";
 import { type FlowEvent } from "../../../shared/core-records";
 import { taskScope } from "../../../shared/policy";
-import { formatBusinessDate } from "../../../shared/time";
 import { usePagedList, usePagedSearch } from "../../app/paging";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
@@ -16,7 +15,8 @@ import { Button, EmptyState, FilterBar, PageHeader, Section, ErrorText } from ".
 import { tasksApi } from "../../services/tasks";
 import { preparationApi } from "../../services/preparation";
 import { Plural, T, useCopy } from "../../app/copy";
-import { NewTaskDrawer, useUpcomingEvents } from "./task-form";
+import { useChosenEvents, useEventSearch, type HeldEvent } from "../events/event-search";
+import { NewTaskDrawer } from "./task-form";
 import { useActiveStaff } from "./task-people";
 import { TaskChecklist } from "./task-checklist";
 import { TaskTable } from "./task-table";
@@ -63,7 +63,8 @@ export function TaskList() {
   const { actor } = usePermissions();
   const [params, setParams] = useSearchParams();
   const staff = useActiveStaff();
-  const events = useUpcomingEvents();
+  const events = useEventSearch();
+  const anotherEvent = useCopy("tasks.task-detail.another-event", "Another Event");
   const views = useResource(["tasks", "views"], () => tasksApi.views());
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
@@ -72,6 +73,11 @@ export function TaskList() {
   const communal = actor ? taskScope(actor) === "all" : false;
   const filter: TaskFilter = filterFrom(params);
   const key = JSON.stringify(filter);
+  const chosenEvents = useChosenEvents(taskFilterValues(filter.eventId), events);
+  const eventOption = (event: HeldEvent) => {
+    const day = events.day(event);
+    return { value: event.id, label: `${event.title}${day ? ` (${day})` : ""}` };
+  };
   // The table's Search box searches every task on the server; it is
   // not part of the URL or a saved view.
   const { search, term } = usePagedSearch();
@@ -179,8 +185,13 @@ export function TaskList() {
             options={staff.map((member) => ({ value: member.id, label: member.name }))} />
         </FilterItem>
         <FilterItem id="event" name="Event" keys={["eventId"]}>
-          <MultiFilter label="Event" value={taskFilterValues(filter.eventId)} onChange={(values) => changeList("eventId", values)}
-            options={events.map((option: FlowEvent) => ({ value: option.id, label: `${option.title} (${formatBusinessDate(option.date)})` }))} />
+          <MultiFilter label="Event" value={taskFilterValues(filter.eventId)} {...events.asks(eventOption)}
+            onChange={(values) => { chosenEvents.keep(values); changeList("eventId", values); }}
+            options={[
+              // The chosen ones the list doesn't offer, such as a Canceled event.
+              ...chosenEvents.held.map(({ id, event }) => (event ? eventOption(event) : { value: id, label: event === null ? anotherEvent : "…" })),
+              ...events.first.map(eventOption),
+            ]} />
         </FilterItem>
         <FilterItem id="due" name="Due">
           <Dropdown

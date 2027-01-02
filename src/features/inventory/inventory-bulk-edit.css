@@ -1,0 +1,14 @@
+/* What saving Edit on several items does, under its fields. */
+.bulk-edit-outcome {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  list-style: none;
+}
+.bulk-edit-applies { color: var(--muted); font-size: 12px; }

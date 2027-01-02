@@ -12,11 +12,9 @@ import { pipelineLabels, pipelineStatusSchema, pipelineStatuses, type PipelineSt
 // the API and the app. Every lead source (collector, webhook, manual entry, import)
 // writes the same record through createLead on the worker.
 
-// How a record started (leads.channel, events.channel): a lead comes from the
-// collector, a webhook, "manual" from New lead or "import" from the lead
-// import; an event made without a lead is "app" from New event (Added in app)
-// or "import" from an import (Events CSV, BEO import). An event made from a
-// lead keeps its lead's channel.
+// How a lead started (leads.channel): from the collector, a webhook, "manual"
+// from New lead or "import" from an import (leads, Events CSV). "app" is a lead
+// that began as an event added in the app.
 export const leadChannels = ["collector", "webhook", "manual", "import", "app"] as const;
 export const leadChannelSchema = z.enum(leadChannels);
 export type LeadChannel = z.infer<typeof leadChannelSchema>;
@@ -28,12 +26,12 @@ export const leadChannelLabels: Record<LeadChannel, string> = {
   app: "Added in App",
 };
 // The channels of records that came in as leads. Only these are ever flagged
-// Needs review: an event added in the app or imported has no lead, contact or
-// proposal by design.
+// Needs review: one added in the app or imported may have no contact or date by
+// design.
 export const leadOriginChannels = ["collector", "webhook", "manual"] as const satisfies readonly LeadChannel[];
 export const cameAsLead = (channel: LeadChannel) => (leadOriginChannels as readonly string[]).includes(channel);
-// The Source shown for a record with no source text: where it came from, for
-// an event that didn't start as a lead.
+// The Source shown for a lead with no source text that didn't come in as one:
+// where it came from.
 export const originSourceLabels: Partial<Record<LeadChannel, string>> = {
   app: "Added in App",
   import: "Imported",

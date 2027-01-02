@@ -61,8 +61,9 @@ function dataTableKeys(): string[] {
 describe("live-edit editability coverage", () => {
   it("registers every Settings form and record table as editable", () => {
     for (const [page, block, card] of [
-      ["settings.company", "company", "company"], ["settings.defaults", "defaults", "defaults"],
-      ["settings.sms", "sms-settings", "sms-settings"], ["settings.staff", "invite", "invite"],
+      ["settings.company", "company", "company"], ["settings.company", "company", "invoices"],
+      ["settings.defaults", "defaults", "tasks"], ["settings.defaults", "defaults", "reminders"],
+      ["settings.sms", "sms-settings", "sms-settings"],
       ["settings.inventory", "ratio-defaults", "ratio-defaults"],
     ]) {
       expect(blockParts[`${page}/${block}`]?.fieldCards).toContain(card);
@@ -141,13 +142,13 @@ describe("live-edit editability coverage", () => {
 
   it("makes the Settings, list, library and report cards cards of parts", () => {
     for (const key of ["settings.notifications/email-settings", "settings.roles/roles", "settings.events/event-cards", "settings.lists/lists",
-      "settings.history/roles", "settings.usage/limits", "settings.collector/sites", "settings.operations/receipts", "staff.detail/notification-preferences",
+      "settings.roles/archived-roles", "settings.usage/limits", "settings.collector/sites", "settings.operations/receipts", "staff.detail/notification-preferences",
       "imports.detail/columns", "imports.files/files", "documents.detail/preview",
       "reports.operations/leads", "sales.reports/pipeline", "sales.tracker/table", "sales.time-tracking/time",
       "leads.dashboard/totals", "recipes.client-book/dishes",
       "proposals.library/files", "calendar.page/calendar", "production.overview/days",
       "kitchen.menus/menus", "inventory.order-lists/builder",
-      "inventory.count/lines", "inventory.photos/gallery", "kitchen.photos/gallery", "marketing.photos/gallery"])
+      "inventory.bar/photos", "inventory.count/lines", "inventory.list/photos", "kitchen.photos/gallery", "marketing.photos/gallery"])
       expect(partBlocks[key], key).toBeTruthy();
   });
 

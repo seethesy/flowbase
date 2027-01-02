@@ -1,7 +1,8 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { inventoryChangeSchema, type InventoryChange } from "../../../shared/inventory-changes";
-import { itemInputSchema } from "../../../shared/inventory";
+import { itemInputSchema, type InventoryItem } from "../../../shared/inventory";
+import { itemValuesSchema, type ItemValues } from "../../../shared/inventory-bulk";
 import { counted } from "../../../shared/plural";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
@@ -13,14 +14,17 @@ import { can } from "../../policy";
 import { registerApprovalSubject, requestApproval } from "./approvals";
 import { createItem, findItem, itemSnapshot, setItemArchived, updateItem } from "./inventory-items";
 import { recordCount } from "./inventory-ledger";
+import { applyClassifications } from "./item-values";
 
 const subjectType = "inventory_batch";
+// An item's Category and Type, asked for together by Edit on several items.
+const classificationSchema = itemValuesSchema.pick({ categoryId: true, typeId: true });
 const keyOf = (change: InventoryChange, index: number) =>
   [index, change.type, "itemId" in change ? change.itemId : "", change.type === "field"
     ? change.field : change.type === "quantity" ? change.sectionId : ""].join("|");
 const parts = (key: string) => {
   const [index, type, itemId, extra] = key.split("|");
-  if (!/^\d+$/.test(index) || !["create", "replace", "field", "archive", "quantity"].includes(type))
+  if (!/^\d+$/.test(index) || !["create", "replace", "field", "archive", "quantity", "classify"].includes(type))
     throw new ApiError(400, "INVALID_REQUEST", "Invalid inventory change.");
   return { type, itemId, extra };
 };
@@ -42,6 +46,7 @@ const subject = {
       if (type === "create") { result[field] = null; continue; }
       if (!item) return null;
       if (type === "replace") { result[field] = item.updatedAt.toISOString(); continue; }
+      if (type === "classify") { result[field] = { categoryId: item.categoryId, typeId: item.typeId }; continue; }
       if (type === "archive") result[field] = !!item.archivedAt;
       else if (type === "field" && extra === "priceCents") {
         if (item.kind === "consumable") return null;
@@ -65,8 +70,12 @@ const subject = {
     return result;
   },
   async applyChange(tx: DbLike, actor: Actor, _subjectId: string, values: Record<string, unknown>) {
+    const classified = Object.entries(values).filter(([key]) => parts(key).type === "classify");
+    if (classified.length)
+      await applyClassifications(tx, actor, new Map(classified.map(([key, value]) => [parts(key).itemId, classificationSchema.parse(value)])));
     for (const [key, value] of Object.entries(values)) {
       const { type, itemId, extra } = parts(key);
+      if (type === "classify") continue;
       if (type === "create") {
         const item = itemInputSchema.parse(value);
         if (item.kind === "consumable") throw new ApiError(400, "INVALID_REQUEST", "Consumables do not use Master approvals.");
@@ -170,6 +179,20 @@ export async function submitInventoryChanges(db: Db, actor: Actor, changes: Inve
   });
 }
 
+// One request for the Category and Type of several items, in the caller's
+// transaction; it compares only those two when it is approved.
+export const requestClassifications = (tx: DbLike, actor: Actor, edits: { item: InventoryItem; next: ItemValues }[], summary: string) =>
+  requestApproval(tx, actor, {
+    subjectType,
+    subjectId: edits[0].item.id,
+    summary,
+    link: edits.length === 1 ? `/inventory/${edits[0].item.id}` : "/inventory",
+    proposedChange: Object.fromEntries(edits.map(({ item, next }, index) => [
+      [index, "classify", item.id, ""].join("|"),
+      { from: classificationSchema.parse(item), to: classificationSchema.parse(next) },
+    ])),
+  });
+
 export async function pendingInventoryChanges(db: DbLike, itemIds: string[]) {
   if (!itemIds.length) return [];
   const rows = await db.select({ request: approvalRequests, requesterName: users.name })
@@ -177,6 +200,6 @@ export async function pendingInventoryChanges(db: DbLike, itemIds: string[]) {
     .where(and(eq(approvalRequests.subjectType, subjectType), eq(approvalRequests.status, "pending")));
   return rows.flatMap(({ request, requesterName }) => Object.keys(request.proposedChange ?? {})
     .filter((key) => itemIds.includes(parts(key).itemId))
-    .map((key) => ({ itemId: parts(key).itemId, field: parts(key).extra || parts(key).type,
+    .map((key) => ({ itemId: parts(key).itemId, field: parts(key).type === "classify" ? "Category and Type" : parts(key).extra || parts(key).type,
       approvalId: request.id, proposedBy: requesterName ?? "", proposedAt: request.createdAt.toISOString() })));
 }

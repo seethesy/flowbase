@@ -28,7 +28,7 @@ import { paletteSchema } from "../../shared/layout-palette";
 import { scheduleWeekSchema, sheetEventSchema, shiftRowSchema, staffingSheetSchema } from "../../shared/schedule";
 import { personAvailabilitySchema, unavailableSchema } from "../../shared/availability";
 import { navVisibilitySchema } from "../../shared/nav-visibility-schema";
-import { authConfigSchema, trackingNoticeSchema, userSchema } from "../../shared/users";
+import { authConfigSchema, staffAccessSchema, trackingNoticeSchema, userSchema } from "../../shared/users";
 import { versionNoticeSchema } from "../../shared/changelog";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
@@ -81,6 +81,7 @@ import {
   proposalCopyChoicesSchema,
   proposalImportTicketSchema,
 } from "../../shared/proposals";
+import { appliedOptionSchema, proposalOptionEditorSchema, proposalOptionsSchema } from "../../shared/proposal-options";
 import { signatureTicketSchema } from "../../shared/signatures";
 import { proposalCatalogSchema, proposalMappingSchema } from "../../shared/proposal-mapping";
 import { importLeadResultSchema } from "../../shared/import-file-match";
@@ -114,6 +115,7 @@ import {
 } from "../../shared/time-tracking";
 import { attachmentCoversSchema, attachmentNameSchema, attachmentSchema, uploadTicketSchema } from "../../shared/attachments";
 import { documentRowSchema, documentSchema, documentUploadCancelSchema, documentUploadTicketSchema, madeDocumentsSchema } from "../../shared/documents";
+import { photoMarkupSchema } from "../../shared/photo-markup";
 import { photoFolderSchema, photoSchema } from "../../shared/photos";
 import { contentAlbumSchema, contentChangedSchema, contentItemSchema, contentReviewSchema, eventContentItemSchema, eventContentSchema } from "../../shared/content";
 import { communicationSchema } from "../../shared/communications";
@@ -159,6 +161,7 @@ import {
 import {
   taskCreateManyResultSchema,
   taskDashboardSchema,
+  taskDashboardSectionSchema,
   taskAssignmentSchema,
   taskBulkArchiveResultSchema,
   taskSchema,
@@ -174,6 +177,7 @@ import {
   googleConnectSchema,
   googleEventsSchema,
 } from "../../shared/google-calendar";
+import { bulkEditResultSchema, bulkUndoResultSchema } from "../../shared/inventory-bulk";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
 import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
 import { figuresReportSchema } from "../../shared/analytics";
@@ -303,7 +307,7 @@ export function responseSchema(
   if (resource === "auth")
     return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : id === "animations" ? animationsSchema : id === "profile-pictures" ? profilePicturesSchema : id === "shortcuts" ? shortcutsSchema : userSchema;
   if (resource === "admin" && id === "users")
-    return method === "GET" ? userSchema.array() : userSchema;
+    return method === "GET" ? staffAccessSchema.array() : userSchema;
   if (resource === "search") return searchResultSchema.array();
   if (resource === "production") {
     if (id === "overview") return productionOverviewSchema;
@@ -369,7 +373,9 @@ export function responseSchema(
     return id === "folders" ? method === "DELETE" ? z.object({ id: z.string() }) : (action || method !== "GET" ? photoFolderSchema : photoFolderSchema.array())
       : !id ? photoSchema.array()
       : action === "archive" || action === "restore"
-        ? z.object({ id: z.string(), restored: z.boolean() }) : photoSchema;
+        ? z.object({ id: z.string(), restored: z.boolean() })
+        // A save of the markup answers the photo.
+        : action === "markup" && method === "GET" ? photoMarkupSchema : photoSchema;
   // The content library.
   if (resource === "content" && id === "events")
     return method === "GET" ? eventContentSchema : method === "PATCH" ? eventContentItemSchema : z.object({ id: z.string(), restored: z.boolean() });
@@ -412,6 +418,7 @@ export function responseSchema(
       : inventoryCategorySchema;
     if (id === "types") return inventoryTypeSchema;
     if (id === "items" && action === "changes") return inventoryChangeResultSchema;
+    if (id === "items" && action === "bulk") return tail === "undo" ? bulkUndoResultSchema : bulkEditResultSchema;
     if (id === "items" && action === "location") return locationChangeResultSchema;
     if (id === "items" && action === "pending") return pendingInventoryChangeSchema.array();
     if (id === "sections")
@@ -560,6 +567,11 @@ export function responseSchema(
     // New from template's choices: company proposal templates and the person's own.
     if (action === "structured" && path.split("/")[5] === "templates") return proposalTemplateChoiceSchema.array();
     if (action === "structured") return structuredContextSchema;
+    // Compare Options: the page (a change of an option answers it too), an option in
+    // its editor, and the version an applied one is.
+    if (action === "options" && path.endsWith("/apply")) return appliedOptionSchema;
+    if (action === "options" && method === "GET" && path.split("/")[5]) return proposalOptionEditorSchema;
+    if (action === "options") return proposalOptionsSchema;
     // Delete.
     if (method === "DELETE" && !action) return proposalDeleteResultSchema;
     if (action === "mapping") return proposalMappingSchema.nullable();
@@ -577,7 +589,7 @@ export function responseSchema(
     if (id === "history") return recentChangeSchema.array();
     if (id === "company") return companyProfileSchema;
     if (id === "defaults") return businessDefaultsSchema;
-    // Company settings › Fields.
+    // Company settings › Setup › Events › Fields.
     if (id === "fields") return fieldAvailabilitySchema;
     if (id === "lists" && path.split("/")[5] === "order")
       return listValueSchema.array();
@@ -612,7 +624,7 @@ export function responseSchema(
   // Compensation: hours, earnings, everyone's hours and payroll.
   const compensation = compensationContract(path, method);
   if (compensation) return compensation;
-  // Company Settings › Compensation.
+  // Company Settings › Setup › Compensation.
   if (resource === "pay-settings") {
     if (id === "schedule") return paySettingsScheduleSchema;
     if (id === "positions") return positionPaySchema;
@@ -644,7 +656,8 @@ export function responseSchema(
   // Tasks: every write answers with the whole task. The dashboard,
   // saved views and templates have their own.
   if (resource === "tasks") {
-    if (id === "dashboard") return taskDashboardSchema;
+    // The whole dashboard, or All Tasks for the chosen manager.
+    if (id === "dashboard") return action === "all" ? taskDashboardSectionSchema : taskDashboardSchema;
     if (id === "views") return method === "GET" ? taskViewSchema.array() : taskViewSchema;
     if (id === "templates") {
       return !action && method === "GET" ? taskTemplateSchema.array() : taskTemplateSchema;
@@ -695,9 +708,12 @@ export function responseSchema(
   // a line's Who, Progress and Notes.
   if (resource === "kitchen")
     return id === "overview" ? kitchenOverviewSchema : id === "menus" ? kitchenEventMenusSchema : id === "events" ? kitchenEventMenuSchema : kitchenLineResultSchema;
-  // Add items in the page's Edit answers with the lines to add.
-  if (resource === "order-lists")
-    return !id && method === "GET" ? orderListSchema.array() : id === "suggested-lines" ? orderLineSchema.array() : orderListSchema;
+  // Add items and Update Suggestions in the page's Edit answer with lines.
+  if (resource === "order-lists") {
+    if (action === "history") return historyEntrySchema.array();
+    if (id === "suggested-lines" || id === "suggestions") return orderLineSchema.array();
+    return !id && method === "GET" ? orderListSchema.array() : orderListSchema;
+  }
   // Marketing's social links and Canva designs.
   if (resource === "marketing") {
     if (id === "socials") return socialLinksSchema;
@@ -730,7 +746,7 @@ export function responseSchema(
     if (path.endsWith("/archive") || path.endsWith("/restore")) return noteDocSummarySchema;
     return noteDocSchema;
   }
-  // Company settings › Templates.
+  // Company settings › Company › Templates.
   if (resource === "invoices") {
     // The invoice page's History card.
     if (action === "history") return historyEntrySchema.array();
@@ -751,7 +767,7 @@ export function responseSchema(
     if (action === "activity") return influencerActivityListSchema;
     return !id && method === "GET" ? influencerListSchema : influencerSchema;
   }
-  // Company Settings › Templates › Automated Emails; Send Me a Test answers
+  // Company Settings › Company › Templates › Automated Emails; Send Me a Test answers
   // where the test went.
   if (resource === "automated-emails") return action === "test" ? testEmailSentSchema : automatedEmailsSchema;
   // Email templates and drafting from an event or an influencer.

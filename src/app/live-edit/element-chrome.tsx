@@ -228,8 +228,8 @@ export function RowItemChrome({
               <TextStyleControls kind="label" style={state?.style} onChange={(style) => setItem({ style })} />
               <h4 className="layout-inspector-subhead">What It Does</h4>
               <p className="muted">{part
-                ? `Set by ${crmName}. ${warning ?? "Hiding or deleting it hides this part of the card only."} Who may do this is set in Roles and permissions.`
-                : `Set by ${crmName}. Hiding or deleting it hides the button only: who may do this is set in Roles and permissions.`}</p>
+                ? `Set by ${crmName}. ${warning ?? "Hiding or deleting it hides this part of the card only."} Who may do this is set in Roles & Access.`
+                : `Set by ${crmName}. Hiding or deleting it hides the button only: who may do this is set in Roles & Access.`}</p>
             </>
           ),
           style: <StylePanel kind="button" style={state?.style} onChange={(style) => setItem({ style })} />,

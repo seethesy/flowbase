@@ -6,10 +6,12 @@ import { builtin, edit, editBlock, gridDoc, putLayout, save, viewBlock } from ".
 import { cancelEditing, openPanel, saveAndExit, startEditing } from "../live-edit";
 import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
+import { openAs } from "../notes-card";
 
-// Arranging the sidebar, now on Company settings › Navigation
-// instead of the editor's Menu panel, and hiding things from
-// Admin's own normal view, on the real Worker and database.
+// Arranging the sidebar on Developer › Navigation, as the Software Engineer who
+// opens it, and hiding things from Admin's own normal view, on the real Worker
+// and database.
+test.use({ signInAs: "software_engineer" });
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const sidebar = (page: Page) => page.getByRole("navigation", { name: "Main" });
 const salesTabs = (page: Page) => page.getByRole("navigation", { name: "Sales Pages" });
@@ -18,7 +20,7 @@ const tabNames = async (page: Page) => {
   return (await salesTabs(page).getByRole("link").allTextContents()).map((text) => text.replace(/Hidden$/, "").trim());
 };
 async function openNavigation(page: Page) {
-  await page.goto("/#/company-settings/navigation");
+  await page.goto("/#/developer/navigation");
   await expect(page.getByRole("list", { name: "Sidebar Headings" })).toBeVisible();
 }
 async function saveNavigation(page: Page) {
@@ -58,7 +60,7 @@ async function asSalesperson(page: Page, path: string) {
   return { other, close: () => context.close() };
 }
 
-test("Admin adds a Vendors notes tab under Sales with a note; everyone who sees Sales gets it", async ({ page }) => {
+test("a Software Engineer adds a Vendors notes tab under Sales with a note; everyone who sees Sales gets it", async ({ page }) => {
   await openNavigation(page);
   await page.getByRole("button", { name: "Add Tab Under Sales" }).click();
   await page.getByRole("textbox", { name: "New Tab Under Sales" }).fill("Vendors notes");
@@ -131,7 +133,7 @@ test("hiding a tab hides it for everyone and Show brings it back; Discard change
   await expect(salesTabs(page).getByRole("link", { name: "Invoices" })).toBeVisible();
 });
 
-test("Admin adds and renames a heading of their own, and moves it up", async ({ page }) => {
+test("a Software Engineer adds and renames a heading of their own, and moves it up", async ({ page }) => {
   await openNavigation(page);
   await page.getByRole("button", { name: "Add Heading" }).click();
   await page.getByRole("textbox", { name: "New Heading" }).fill("Partners");
@@ -181,11 +183,12 @@ test("Visible to hides a tab from a role; Settings can't be hidden", async ({ pa
   await close();
 });
 
-test("Admin hides Marketing › SEO from Admin: gone in normal view, dimmed with Hidden in live edit", async ({ page }) => {
-  await openNavigation(page);
-  await page.getByRole("button", { name: "Visible to: Marketing › SEO" }).click();
-  await page.getByRole("group", { name: "Visible to Marketing › SEO" }).getByRole("checkbox", { name: /^Admin/ }).uncheck();
-  await saveNavigation(page);
+test("Marketing › SEO hidden from Admin is gone from their normal view, and dimmed with Hidden in live edit", async ({ page: engineer, browser }) => {
+  await openNavigation(engineer);
+  await engineer.getByRole("button", { name: "Visible to: Marketing › SEO" }).click();
+  await engineer.getByRole("group", { name: "Visible to Marketing › SEO" }).getByRole("checkbox", { name: /^Admin/ }).uncheck();
+  await saveNavigation(engineer);
+  const page = await openAs(browser, "admin");
   await page.goto("/#/marketing/overview");
   const marketing = page.getByRole("navigation", { name: "Marketing Pages" });
   await expect(marketing.getByRole("link", { name: "SEO" })).toHaveCount(0);
@@ -201,29 +204,34 @@ test("Admin hides Marketing › SEO from Admin: gone in normal view, dimmed with
 
   // Other roles still see it.
   const marketer = seedUsers.find((user) => user.role === "marketing")!;
-  const context = await page.context().browser()!.newContext();
+  const context = await browser.newContext();
   const other = await context.newPage();
   await mockBrowserAuth(other, { userId: marketer.id });
   await other.goto("/#/marketing/overview");
   await expect(other.getByRole("navigation", { name: "Marketing Pages" }).getByRole("link", { name: "SEO" })).toBeVisible();
   await context.close();
+  await page.context().close();
 });
 
-test("a block hidden from Admin shows dimmed in live edit and not in normal view", async ({ page }) => {
-  await seedRecords({ clients: [juniper()] });
-  await page.goto(`/#/clients/${juniper().id}`);
-  const doc = gridDoc([10000], [5000, 5000], [
-    builtin("client-facts", 0, 0),
-    builtin("contacts", 0, 1, 1, 1, { visibleTo: ["sales_manager"] }),
-  ]);
-  expect((await putLayout(page, "clients.detail", doc)).status).toBe(200);
-  await page.reload();
-  await expect(viewBlock(page, "clients.detail", "client-facts")).toBeVisible();
-  await expect(viewBlock(page, "clients.detail", "contacts")).toHaveCount(0);
-  await edit(page);
-  const hidden = editBlock(page, "clients.detail", "contacts");
-  await expect(hidden).toHaveClass(/is-hidden-from/);
-  await expect(hidden.getByText("Hidden", { exact: true })).toBeVisible();
+test.describe("for an Admin", () => {
+  test.use({ signInAs: "admin" });
+
+  test("a block hidden from Admin shows dimmed in live edit and not in normal view", async ({ page }) => {
+    await seedRecords({ clients: [juniper()] });
+    await page.goto(`/#/clients/${juniper().id}`);
+    const doc = gridDoc([10000], [5000, 5000], [
+      builtin("client-facts", 0, 0),
+      builtin("contacts", 0, 1, 1, 1, { visibleTo: ["sales_manager"] }),
+    ]);
+    expect((await putLayout(page, "clients.detail", doc)).status).toBe(200);
+    await page.reload();
+    await expect(viewBlock(page, "clients.detail", "client-facts")).toBeVisible();
+    await expect(viewBlock(page, "clients.detail", "contacts")).toHaveCount(0);
+    await edit(page);
+    const hidden = editBlock(page, "clients.detail", "contacts");
+    await expect(hidden).toHaveClass(/is-hidden-from/);
+    await expect(hidden.getByText("Hidden", { exact: true })).toBeVisible();
+  });
 });
 
 test("with no saved icon choice, Sales shows Trending up at 1280 × 800", async ({ page, isMobile }) => {
@@ -240,7 +248,7 @@ test("with no saved icon choice, Sales shows Trending up at 1280 × 800", async 
   await expect(sales.locator("svg.lucide-trending-up")).toBeVisible();
 });
 
-test("Admin gives Contracts, a page without a tab, one under Sales, and takes it away again", async ({ page }) => {
+test("a Software Engineer gives Contracts, a page without a tab, one under Sales, and takes it away again", async ({ page }) => {
   await openNavigation(page);
   await expect(salesTabRow(page, "Contracts")).toHaveCount(0);
   await choose(page.getByRole("combobox", { name: "Add a Page of Sales As a Tab" }), { label: "Contracts" });
@@ -267,9 +275,9 @@ test("hidden from every role with live edit's eye, Settings reads Hidden for eve
   const popover = page.getByRole("dialog", { name: "Who Sees Sales › Proposals" });
   for (const box of await popover.getByRole("checkbox").all()) if ((await box.isEnabled()) && (await box.isChecked())) await box.uncheck();
   await saveAndExit(page);
-  // No page reload: the app moves to Company settings › Navigation in place.
+  // No page reload: the app moves to Developer › Navigation in place.
   await page.evaluate(() => {
-    window.location.hash = "#/company-settings/navigation";
+    window.location.hash = "#/developer/navigation";
   });
   await expect(page.getByRole("list", { name: "Sidebar Headings" })).toBeVisible();
   await expect(salesTabRow(page, "Proposals")).toContainText("Hidden for everyone");
@@ -330,7 +338,7 @@ test("a new tab named like a built-in moved under another heading is caught befo
   await expect(page.getByText(/is already a tab/)).toHaveCount(0);
 });
 
-test("Admin deletes a tab of their own: gone from the sidebar, Settings and its page layout; built-ins have no Delete", async ({ page }) => {
+test("a Software Engineer deletes a tab of their own: gone from the sidebar, Settings and its page layout; built-ins have no Delete", async ({ page }) => {
   await openNavigation(page);
   await expect(page.getByRole("button", { name: "Delete Sales › Proposals" })).toHaveCount(0);
   await addSalesTab(page, "Vendors list");
@@ -399,7 +407,7 @@ test("renaming a built-in tab changes only its label; its address stays", async 
   await expect(page).toHaveURL(/#\/proposals$/);
 });
 
-test("Company settings › Navigation's rows fit at 1280×800 with the editor open", async ({ page }) => {
+test("Developer › Navigation's rows fit at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openNavigation(page);
   // The new-tab field with a clash under it, at 1280 wide.
@@ -420,4 +428,6 @@ test("Company settings › Navigation's rows fit at 1280×800 with the editor op
   await expect(row("Vendors list").locator('button[aria-label="Delete Sales › Vendors list"]')).toBeVisible();
   await expect(row("Proposals")).toContainText("Hidden for everyone");
   for (const label of ["Vendors list", "Contracts", "Proposals"]) await expectNoCrowding(row(label));
+  // A page without a tab has its own row under the heading's tabs.
+  await expectNoCrowding(page.locator(".nav-settings-row", { has: page.locator('button[aria-label="Visible to: Sales › Network"]') }));
 });

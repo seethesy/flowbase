@@ -68,6 +68,12 @@ const PrintSample = lazy(() =>
 const ProposalEditorPage = lazy(() =>
   import("../features/sales/proposal-editor/proposal-editor").then((module) => ({ default: module.ProposalEditorPage })),
 );
+const OptionEditorPage = lazy(() =>
+  import("../features/sales/options/option-editor").then((module) => ({ default: module.OptionEditorPage })),
+);
+const ProposalOptionsPage = lazy(() =>
+  import("../features/sales/options/options-page").then((module) => ({ default: module.ProposalOptionsPage })),
+);
 const ProposalPage = lazy(() =>
   import("../features/sales/proposal-page").then((module) => ({ default: module.ProposalPage })),
 );
@@ -116,7 +122,6 @@ const DocumentPage = lazy(() => import("../features/documents/document-page")
 // Photo galleries.
 const ContentLibraryPage = lazy(() => import("../features/home/content-library").then((module) => ({ default: module.ContentLibraryPage })));
 const KitchenPhotosPage = lazy(() => import("../features/documents/photos").then((module) => ({ default: module.KitchenPhotosPage })));
-const InventoryPhotosPage = lazy(() => import("../features/documents/photos").then((module) => ({ default: module.InventoryPhotosPage })));
 const StaffDetail = lazy(() =>
   import("../features/staff/staff-profile").then((module) => ({ default: module.StaffDetail })),
 );
@@ -254,6 +259,9 @@ export const getRouter = () =>
         { path: "/proposals", element: <ProposalLibrary /> },
         // Edit the proposal's current .docx and save it as a new version.
         { path: "/proposals/:id/edit", element: <ProposalEditorPage /> },
+        // A lead's proposal beside what-if copies of it.
+        { path: "/proposals/:id/options", element: <ProposalOptionsPage /> },
+        { path: "/proposals/:id/options/:optionId/edit", element: <OptionEditorPage /> },
         // Every proposal opens its own page.
         { path: "/proposals/:id", element: <ProposalPage /> },
         // The headings' Overview tabs.
@@ -335,7 +343,8 @@ export const getRouter = () =>
         // The content library is Marketing › Content.
         { path: "/marketing", element: <ContentLibraryPage /> },
         { path: "/kitchen/photos", element: <KitchenPhotosPage /> },
-        { path: "/inventory/photos", element: <InventoryPhotosPage /> },
+        // Inventory's photos are the card at its top.
+        { path: "/inventory/photos", element: <Navigate replace to="/inventory#photos" /> },
         { path: "/documents", element: <DocumentsPage /> },
         { path: "/documents/templates", element: <TemplatesPage /> },
         { path: "/documents/beos", element: <BeoLibrary /> },
@@ -348,8 +357,7 @@ export const getRouter = () =>
         { path: "/tasks/:id", element: <TaskDetail /> },
         { path: "/sops", element: <SopLibrary /> },
         { path: "/sops/:id", element: <SopDetail /> },
-        // Imports are on Company settings; their list is the Imports
-        // tab's card.
+        // Imports are on Developer; their list is the Imports tab's card.
         { path: "/settings/imports/files/proposals", element: <ProposalFileImport /> },
         { path: "/settings/imports/files/beos", element: <BeoFileImport /> },
         // One import's page, with its record.

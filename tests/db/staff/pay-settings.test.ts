@@ -10,7 +10,7 @@ import { payBook, rateIn } from "../../../worker/records/staff/pay-rates";
 import { periodScope } from "../../../worker/records/staff/pay-schedule";
 import { addRate as addStaffRate, as, db, on, people, positionId, riley, setRate, setUp, startAgain, tearDown } from "./pay-fixture";
 
-// Company Settings › Compensation through the real API and database: position
+// Company Settings › Setup › Compensation through the real API and database: position
 // rates, people's own rates and the pay schedule.
 
 const rates = () => as("admin").send<PayRates>("GET", "/api/pay-settings/rates");

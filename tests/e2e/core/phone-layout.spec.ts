@@ -9,6 +9,7 @@ import { cardInCarousel, cardsOnPhone, cardsOpen, openCard } from "../cards";
 import { cancelEditing, startEditing } from "../live-edit";
 import { pageLoaded } from "../loading";
 import { expectNoCrowding } from "../no-crowding";
+import { openAs } from "../notes-card";
 import { seedVenue } from "../record-pages";
 import { expectHiddenHeading, expectLastColumnInside, expectScreenWide } from "../screen-wide";
 import { businessDay } from "../business-day";
@@ -693,27 +694,31 @@ test.describe("the longest pages on a phone", () => {
 
   const nothing = async () => undefined;
   // What a page's part takes to be in view: a card out of view is opened first.
-  for (const { name, path, seed, reach = nothing, shown } of [
+  for (const { name, path, seed, reach = nothing, shown, as = "admin" as const } of [
     { name: "the Tasks page", path: "/#/tasks", seed: seedBusyWeek, shown: (page: Page) => allTasks(page).getByRole("button", { name: "Overdue 4" }) },
     { name: "the Dashboard", path: "/#/", seed: seedBusyWeek, reach: (page: Page) => openCard(page, "all-tasks"), shown: (page: Page) => page.locator(".dashboard-card--all-tasks").getByRole("link", { name: "View All 12" }) },
     { name: "the BEO editor", path: beoEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "Run of the Show") },
     { name: "the proposal editor", path: proposalEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "CATERING QUOTE") },
-    { name: "the Navigation settings", path: "/#/company-settings/navigation", seed: nothing, shown: (page: Page) => page.getByRole("list", { name: "Sidebar Headings" }).getByRole("button", { name: /\d+ pages?$/ }).first() },
+    { name: "the Navigation settings", path: "/#/developer/navigation", as: "software_engineer" as const, seed: nothing, shown: (page: Page) => page.getByRole("list", { name: "Sidebar Headings" }).getByRole("button", { name: /\d+ pages?$/ }).first() },
   ]) {
-    test(`${name} opens under 4,000 pixels tall, each fold a finger tall`, async ({ page }) => {
-      await seed();
-      await page.setViewportSize(phone);
-      await page.goto(path);
-      await reach(page);
-      await expect(shown(page)).toBeVisible();
-      await pageLoaded(page);
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(4_000);
-      for (const fold of await page.locator(".fold-group__toggle").all()) expect((await boxOf(fold)).height).toBeGreaterThanOrEqual(44);
-      await expectScreenWide(page);
+    test.describe(() => {
+      test.use({ signInAs: as });
+
+      test(`${name} opens under 4,000 pixels tall, each fold a finger tall`, async ({ page }) => {
+        await seed();
+        await page.setViewportSize(phone);
+        await page.goto(path);
+        await reach(page);
+        await expect(shown(page)).toBeVisible();
+        await pageLoaded(page);
+        expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(4_000);
+        for (const fold of await page.locator(".fold-group__toggle").all()) expect((await boxOf(fold)).height).toBeGreaterThanOrEqual(44);
+        await expectScreenWide(page);
+      });
     });
   }
 
-  test("a group of tasks, an editor's section and a sidebar heading that were opened are open after a reload", async ({ page }) => {
+  test("a group of tasks, an editor's section and a sidebar heading that were opened are open after a reload", async ({ page, browser }) => {
     await seedEditors();
     await seedTask({ title: "Fold napkins", ...dueOf(businessDay().date(3)) });
     await page.setViewportSize(phone);
@@ -733,12 +738,15 @@ test.describe("the longest pages on a phone", () => {
     await expect(editorSection(page, "Run of the Show")).toHaveAttribute("aria-expanded", "true");
     await expect(editorSection(page, "Event Summary")).toHaveAttribute("aria-expanded", "false");
 
-    await page.goto("/#/company-settings/navigation");
-    const heading = page.getByRole("list", { name: "Sidebar Headings" }).getByRole("button", { name: /\d+ pages?$/ }).nth(1);
+    const engineer = await openAs(browser, "software_engineer");
+    await engineer.setViewportSize(phone);
+    await engineer.goto("/#/developer/navigation");
+    const heading = engineer.getByRole("list", { name: "Sidebar Headings" }).getByRole("button", { name: /\d+ pages?$/ }).nth(1);
     await heading.click();
     await expect(heading).toHaveAttribute("aria-expanded", "true");
-    await page.reload();
+    await engineer.reload();
     await expect(heading).toHaveAttribute("aria-expanded", "true");
+    await engineer.context().close();
   });
 
   for (const { name, path, chip, own, other, saves } of [

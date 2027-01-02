@@ -371,15 +371,18 @@ export function RecordTitleInput({
   value,
   onChange,
   maxLength = 200,
+  placeholder,
   ...field
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   maxLength?: number;
+  // What the record is called with no name of its own.
+  placeholder?: string;
 } & ReturnType<PageEdit<unknown>["field"]>) {
   return (
-    <input className="record-title-input" aria-label={label} value={value} maxLength={maxLength}
+    <input className="record-title-input" aria-label={label} value={value} maxLength={maxLength} placeholder={placeholder}
       onChange={(event) => onChange(event.target.value)} {...field} />
   );
 }

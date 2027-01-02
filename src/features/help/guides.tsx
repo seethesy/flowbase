@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Crosshair, GripVertical, Pencil, Play, Plus, Trash2
 import { T, Plural, useCopy } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { TrailBackLink } from "../../app/navigation-trail";
-import { groupPlaces, linkableGroups } from "../../app/navigation";
+import { linkablePages } from "../../app/navigation";
 import { optimisticSetting } from "../../app/optimistic";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
@@ -202,11 +202,11 @@ function usePageOptions(current: string) {
   const profile = useCopy("help.editor.page.profile", "Profile");
   return useMemo(() => {
     const seen = new Set<string>();
-    const options = linkableGroups(developer).flatMap((group) => groupPlaces(group).flatMap((tab) => {
-      if (seen.has(tab.to)) return [];
-      seen.add(tab.to);
-      return [{ value: tab.to, label: `${group.name} › ${tab.name}`, text: `${group.name} ${tab.name}` }];
-    }));
+    const options = linkablePages(developer).flatMap(({ to, label }) => {
+      if (seen.has(to)) return [];
+      seen.add(to);
+      return [{ value: to, label, text: label.replaceAll(" › ", " ") }];
+    });
     if (!seen.has("/profile")) options.push({ value: "/profile", label: profile, text: profile });
     if (current && !options.some((option) => option.value === current)) options.push({ value: current, label: current, text: current });
     return options;

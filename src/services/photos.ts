@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { zipSync } from "fflate";
+import { photoMarkupSchema, type PhotoMarkupInput } from "../../shared/photo-markup";
 import { photoFolderSchema, photoSchema, zipNames, type Photo, type GalleryArea, type PhotoArea, type PhotoChange } from "../../shared/photos";
 import { uploadAttachment } from "./attachments";
 import { query, request, requestPage } from "./core";
@@ -12,6 +13,9 @@ export const photosApi = {
   update: (id: string, change: PhotoChange) => request(photoSchema, `/api/photos/${id}`, "PATCH", change),
   archive: (id: string) => request(archived, `/api/photos/${id}/archive`, "POST", {}),
   restore: (id: string) => request(archived, `/api/photos/${id}/restore`, "POST", {}),
+  // The drawing over a photo, kept apart from the photo itself.
+  markup: (id: string) => request(photoMarkupSchema, `/api/photos/${id}/markup`),
+  saveMarkup: (id: string, input: PhotoMarkupInput) => request(photoSchema, `/api/photos/${id}/markup`, "PUT", input),
   folders: () => request(photoFolderSchema.array(), "/api/photos/folders"),
   createFolder: (name: string) => request(photoFolderSchema, "/api/photos/folders", "POST", { name }),
   renameFolder: (id: string, name: string) => request(photoFolderSchema, `/api/photos/folders/${id}`, "PATCH", { name }),
@@ -50,6 +54,30 @@ export async function zipPhotos(photos: readonly Photo[]) {
     }),
   );
   return new Blob([new Uint8Array(zipSync(files, { level: 0 }))], { type: "application/zip" });
+}
+
+// A photo with a layer drawn over it, as a new JPEG. The photo itself stays as it is.
+export async function drawOver(photo: Blob, layer: string): Promise<Blob> {
+  const url = URL.createObjectURL(photo);
+  try {
+    const [under, over] = await Promise.all([url, layer].map(async (source) => {
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+      return image;
+    }));
+    const canvas = document.createElement("canvas");
+    canvas.width = under.naturalWidth;
+    canvas.height = under.naturalHeight;
+    const drawn = canvas.getContext("2d");
+    if (!drawn) throw new Error("This device couldn't draw the photo.");
+    for (const image of [under, over]) drawn.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    if (!blob) throw new Error("This device couldn't draw the photo.");
+    return blob;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export function saveBlob(blob: Blob, fileName: string) {

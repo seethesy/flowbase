@@ -42,12 +42,15 @@ function DashboardCard({
   onError,
   actions,
   loading = false,
+  failed,
   groups,
 }: {
   // Its folds on a phone (TaskTable).
   groups: { card: string; target: string | null };
-  // The dashboard's first load: the card's table header with grey rows.
+  // The card's first load: its table header with grey rows.
   loading?: boolean;
+  // Why the card's own load failed.
+  failed?: string;
   title: ReactNode;
   // The card's accessible name.
   label: string;
@@ -67,7 +70,7 @@ function DashboardCard({
     <div role="region" aria-label={label}>
       <Section title={title}
         action={section.count > 0 ? <Link to={listLink(filter)}><T id="task-lists.dashboard-group.view-all">View All</T></Link> : undefined}>
-        {loading || section.tasks.length
+        {failed ? <ErrorText message={failed} /> : loading || section.tasks.length
           ? <TaskTable tasks={section.tasks} staff={staff} copyKey="tasks.dashboard.table" onChanged={onChanged} onError={onError} actions={actions} loading={loading} groups={groups} />
           : <EmptyState icon={icon} title={empty}
             action={onAdd && { label: <T id="task-lists.task-dashboard-page.new-task">New Task</T>, onClick: onAdd }} />}
@@ -178,6 +181,10 @@ export function TaskDashboardPage() {
   // ?task= names a task on the page. A phone opens the group it is folded in, in
   // the first card that has it.
   const task = params.get("task");
+  // All Tasks for the chosen manager comes from a request of its own, so the other
+  // cards stay as they are. An older copy isn't shown while its answer is on its way.
+  const managed = useResource(["tasks", "dashboard", "managed-by", manager], () => tasksApi.dashboardManagedBy(manager),
+    { enabled: Boolean(manager), skipOutdated: true });
   const managerHint = useId();
   const managerOptions = peopleOptions(staff, "managers").map((person) => ({ value: person.id, label: person.name, text: person.name }));
   const [adding, setAdding] = useState(false);
@@ -187,12 +194,16 @@ export function TaskDashboardPage() {
   const loading = !dashboard.data || !actor;
   const data = dashboard.data ?? noTasksYet;
   const userId = actor?.userId ?? "";
-  const managed = data.all.tasks.filter((task) => task.managers.some((person) => person.id === manager));
-  const all = manager ? { count: managed.length, tasks: managed } : data.all;
-  const reload = () => dashboard.reload();
+  const all = (manager ? managed.data : data.all) ?? noSection;
+  const answer = manager ? managed : dashboard;
+  const allLoading = loading || answer.loading || (answer.refreshing && !all.tasks.length);
+  const reload = () => {
+    dashboard.reload();
+    if (manager) managed.reload();
+  };
   const holds = (section: TaskDashboardSection | null) => Boolean(task && section?.tasks.some((each) => each.id === task));
   const first = holds(all) ? "all-tasks" : holds(data.mine) ? "my-tasks" : holds(data.managing) ? "overseeing" : holds(data.needsDelegation) ? "needs-delegation" : "needs-approval";
-  const groups = (card: string) => ({ card, target: card === first ? task : null });
+  const groups = (card: string) => ({ card, target: card === first && !allLoading ? task : null });
   const card = { staff, onChanged: reload, onError: setError, loading };
   const add = () => setAdding(true);
   return (
@@ -212,7 +223,7 @@ export function TaskDashboardPage() {
       <ErrorText message={error} />
       <PageGrid pageKey="tasks.dashboard">
         <Block id="all-tasks" name="All Tasks" h={16}>
-          <DashboardCard {...card} groups={groups("all-tasks")} section={all} filter={manager ? { overseerId: manager, includeDone: "true" } : { includeDone: "true" }}
+          <DashboardCard {...card} loading={allLoading} failed={manager ? managed.error : undefined} groups={groups("all-tasks")} section={all} filter={manager ? { overseerId: manager, includeDone: "true" } : { includeDone: "true" }}
             label="All Tasks" title={<T id="task-lists.task-dashboard-page.all-tasks-card">All Tasks</T>}
             empty={<T id="task-lists.task-dashboard-page.no-tasks-yet">No tasks yet.</T>} onAdd={add} />
         </Block>

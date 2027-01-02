@@ -734,6 +734,11 @@ export const countLineSchema = z.object({
   code: z.string(),
   subtype: z.string().nullable(),
   category: z.string(),
+  // The Category and Type the item is listed under, "" without one: a Bar item
+  // with no inventory category goes by its Bar Category.
+  categoryName: z.string(),
+  typeId: id.nullable(),
+  typeName: z.string(),
   unit: unitSchema,
   storageOrder: z.number().nullable(),
   parLevel: z.number().nullable(),

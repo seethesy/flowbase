@@ -69,7 +69,7 @@ import "./structured-editor.css";
 // event's fields and the default template (New from template); each data field
 // is an input that saves to the event (PUT /api/events/:id, audited, which
 // keeps other proposals in step); the client-facing wording stays locked
-// (edited only in Company settings › Templates); the salesperson adds one-off custom
+// (edited only in Company settings › Company › Templates); the salesperson adds one-off custom
 // sections and photos. Save as new version renders the PDF and the Word file
 // and uploads them with the document as a new, immutable version.
 // One person edits at a time (the edit lock) and the work is kept on
@@ -501,19 +501,22 @@ export type BlockProps = {
   summaryInline?: boolean;
   // The section took something from the imported PDF.
   fromPdf?: boolean;
+  // An option of the proposal (features/sales/options) is open: its guests are its
+  // own, and it has only the priced lines of the custom sections.
+  option?: boolean;
 };
 
 // Each section is a soft card with its kind as a bar on the left
 // edge; its state chips (Prices locked, Locked client text) and totals sit at
 // the top right.
-function BlockEditor(given: BlockProps) {
+export function BlockEditor(given: BlockProps) {
   const { block, context, document } = given;
   const props = { ...given, onError: useSectionError(`block-${block.id}`, given.onError) };
   // Prices sit behind a lock per section, locked each time the editor opens.
   const [locked, setLocked] = useState(true);
   // On a phone a section's total is a row at its end instead.
   const phone = usePhone();
-  const lockedHint = useCopy("structured-editor.locked.hint", "Locked client text: edited only in Company Settings › Templates.");
+  const lockedHint = useCopy("structured-editor.locked.hint", "Locked client text: edited only in Company Settings › Company › Templates.");
   const syncedHint = useCopy("structured-editor.fields.synced", "These are the event's own details: a change here saves to the event.");
   const optionalHint = useCopy("structured-editor.priced.optional", "Optional: printed only when it has lines.");
   const title = blockTitle(block);
@@ -565,7 +568,7 @@ function BlockEditor(given: BlockProps) {
         </>,
       );
     case "custom":
-      return card(<CustomSections {...props} />);
+      return card(<CustomSections {...props} linesOnly={props.option} />);
     case "photos":
       return card(<PhotosEditor {...props} block={block} />);
     case "page_break":
@@ -785,8 +788,10 @@ export const blankCustomSection = (): CustomSection => ({ id: newId("custom"), t
 
 // A BEO's custom sections have no priced lines (`priced` false).
 // `mark` is shown beside a section's title (the BEO says which don't print).
-export function CustomSections({ context, document, editable, onChange, pictureUrls, priced = true, mark }: Pick<BlockProps, "context" | "document" | "editable" | "onChange" | "pictureUrls"> & {
+// `linesOnly` leaves a section's text out, and a section that is only text stays.
+export function CustomSections({ context, document, editable, onChange, pictureUrls, priced = true, linesOnly = false, mark }: Pick<BlockProps, "context" | "document" | "editable" | "onChange" | "pictureUrls"> & {
   priced?: boolean;
+  linesOnly?: boolean;
   mark?: (section: CustomSection) => ReactNode;
 }) {
   // On a phone the text shows as text until tapped, and the priced
@@ -804,13 +809,15 @@ export function CustomSections({ context, document, editable, onChange, pictureU
             <input aria-label={`Title of Custom Section ${index + 1}`} value={section.title} maxLength={200} disabled={!editable}
               onChange={(event) => update(index, { title: event.target.value })} />
             {mark?.(section)}
-            <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${section.title || `custom section ${index + 1}`}`} disabled={!editable}
-              onClick={() => onChange({ ...document, customSections: sections.filter((_, at) => at !== index) })}><Trash2 size={14} aria-hidden /></Button>
+            {!(linesOnly && !section.lines.length && hasText(section.content)) && (
+              <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${section.title || `custom section ${index + 1}`}`} disabled={!editable}
+                onClick={() => onChange({ ...document, customSections: sections.filter((_, at) => at !== index) })}><Trash2 size={14} aria-hidden /></Button>
+            )}
           </div>
-          {phone
+          {!linesOnly && (phone
             ? <PhoneRichText {...text} label={`Text of ${section.title || `custom section ${index + 1}`}`} value={section.content} disabled={!editable} onChange={(content) => update(index, { content })} />
             : <RichField {...text} label={`Text of ${section.title || `custom section ${index + 1}`}`} value={section.content} disabled={!editable}
-              onChange={(content) => update(index, { content })} />}
+              onChange={(content) => update(index, { content })} />)}
           {priced && (phone
             ? <PhoneCustomLines section={section} editable={editable} onChange={(lines) => update(index, { lines })} />
             : <CustomLines section={section} editable={editable} onChange={(lines) => update(index, { lines })} />)}

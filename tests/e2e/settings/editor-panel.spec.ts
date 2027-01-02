@@ -17,7 +17,7 @@ const tabs = (page: Page) => page.getByRole("tablist", { name: "Editor Panel Tab
 async function seed(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(PATH);
-  expect((await putLayout(page, KEY, rowsDoc([row([5000, 5000], 3000)], [builtin("filters", 0, 0), builtin("list", 1, 0)]))).status).toBe(200);
+  expect((await putLayout(page, KEY, rowsDoc([row([5000, 5000], 3000)], [builtin("photos", 0, 0), builtin("list", 1, 0)]))).status).toBe(200);
   await page.reload();
   await expect(viewBlock(page, KEY, "list")).toBeVisible();
 }

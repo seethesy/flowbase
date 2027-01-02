@@ -28,7 +28,7 @@ import { defineImportModule } from "../settings/imports";
 import { createRecipe, getRecipe, updateRecipe } from "./recipes";
 
 // The Recipes importer: the recipe book's Menu tab, one dish per row,
-// on Company settings › Imports (Admin) and from Kitchen › Recipes' Import recipes. Each
+// on Developer › Imports (Software Engineer) and from Kitchen › Recipes' Import recipes. Each
 // ingredient line is matched to the catalog: a line whose name is a catalog
 // consumable's is matched; any other must be matched to a suggestion or marked
 // to create a new kitchen ingredient in the dry-run review. Allergens map
@@ -220,7 +220,7 @@ const owned = (recipe: Pick<RecipeInputParsed, "piecesPerGuest" | "name" | "cate
 export const recipesImporter = defineImportModule<RecipeImportRow>({
   key: "recipes",
   label: "Recipes",
-  // Company settings › Imports is Admin only.
+  // Developer › Imports is for a Software Engineer only.
   permission: "imports.run",
   fields: recipeImportFields,
   transforms: [{ type: "recipe_rows" }],

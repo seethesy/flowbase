@@ -48,6 +48,31 @@ describe("a multi-select filter", () => {
   });
 });
 
+describe("a multi-select filter that asks the server", () => {
+  it("lists what was found for the text typed, and counts and unticks a choice it doesn't show", async () => {
+    const user = userEvent.setup();
+    function Filter() {
+      const [value, setValue] = useState(["old"]);
+      const [text, setText] = useState("");
+      const found = text === "cafe" ? { text, options: [{ value: "opening", label: "Café Opening" }] } : null;
+      const held = value.includes("old") ? [{ value: "old", label: "Old dinner" }] : [];
+      return <MultiFilter label="Event" value={value} onChange={setValue} options={[...held, { value: "next", label: "Next gala" }]} found={found} onQueryChange={setText} />;
+    }
+    render(<Filter />);
+    const trigger = screen.getByRole("combobox", { name: "Event" });
+    const shown = () => screen.queryAllByRole("option").map((option) => option.textContent);
+    await user.click(trigger);
+    expect(shown()).toEqual(["Old dinner", "Next gala"]);
+    await user.type(screen.getByRole("searchbox"), "cafe");
+    expect(shown()).toEqual(["Café Opening"]);
+    await user.keyboard("{Enter}");
+    expect(trigger).toHaveTextContent(/^Event.*2$/);
+    await user.clear(screen.getByRole("searchbox"));
+    await user.click(screen.getByRole("option", { name: "Old dinner" }));
+    expect(trigger).toHaveAttribute("data-value", "opening");
+  });
+});
+
 describe("Clear", () => {
   it("is greyed with nothing set, and resets search and every filter in one click", async () => {
     const user = userEvent.setup();

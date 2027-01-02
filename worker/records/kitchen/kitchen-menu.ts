@@ -575,7 +575,42 @@ export async function restoreKitchenLine(db: Db, actor: Actor, eventId: string, 
   return getKitchenMenu(db, actor, eventId);
 }
 
-// The time food leaves the kitchen, on the event date in New York time.
+// The event's one time for when food leaves the kitchen, on the event date in New
+// York time, written in the caller's transaction. `seen` is the time the person
+// saw: when it isn't the time any more, nothing is written and the answer is false.
+export async function writeLeavesKitchen(
+  tx: DbLike,
+  actor: Actor,
+  event: { id: string; startsAt: Date },
+  time: string | null,
+  seen?: string | null,
+): Promise<boolean> {
+  let leavesKitchenAt: Date | null = null;
+  if (time !== null) {
+    try {
+      leavesKitchenAt = businessTimeToUtc(utcToBusinessTime(event.startsAt).date, time);
+    } catch {
+      throw new ApiError(400, "INVALID_REQUEST", "That time doesn't exist on the event date.");
+    }
+  }
+  const { id } = await ensureMenu(tx, actor, event.id);
+  const [menu] = await tx.select().from(kitchenMenus).where(eq(kitchenMenus.id, id)).for("update");
+  if (seen !== undefined && (menu.leavesKitchenAt ? utcToBusinessTime(menu.leavesKitchenAt).time : null) !== seen) return false;
+  const [row] = await tx
+    .update(kitchenMenus)
+    .set({ leavesKitchenAt, updatedBy: actor.userId })
+    .where(eq(kitchenMenus.id, id))
+    .returning();
+  await writeAudit(tx, actor, {
+    entityType: "kitchen_menu",
+    entityId: id,
+    action: "update",
+    before: { leavesKitchenAt: menu.leavesKitchenAt?.toISOString() ?? null },
+    after: { leavesKitchenAt: row.leavesKitchenAt?.toISOString() ?? null },
+  });
+  return true;
+}
+
 export async function setLeavesKitchen(
   db: Db,
   actor: Actor,
@@ -584,28 +619,6 @@ export async function setLeavesKitchen(
 ) {
   if (!mayEditKitchenMenu(actor)) throw forbidden();
   const event = await findVisibleEvent(db, actor, eventId);
-  await db.transaction(async (tx) => {
-    let leavesKitchenAt: Date | null = null;
-    if (time !== null) {
-      try {
-        leavesKitchenAt = businessTimeToUtc(utcToBusinessTime(event.startsAt).date, time);
-      } catch {
-        throw new ApiError(400, "INVALID_REQUEST", "That time doesn't exist on the event date.");
-      }
-    }
-    const menu = await ensureMenu(tx, actor, eventId);
-    const [row] = await tx
-      .update(kitchenMenus)
-      .set({ leavesKitchenAt, updatedBy: actor.userId })
-      .where(eq(kitchenMenus.id, menu.id))
-      .returning();
-    await writeAudit(tx, actor, {
-      entityType: "kitchen_menu",
-      entityId: menu.id,
-      action: "update",
-      before: { leavesKitchenAt: menu.leavesKitchenAt?.toISOString() ?? null },
-      after: { leavesKitchenAt: row.leavesKitchenAt?.toISOString() ?? null },
-    });
-  });
+  await db.transaction((tx) => writeLeavesKitchen(tx, actor, event, time));
   return getKitchenMenu(db, actor, eventId);
 }

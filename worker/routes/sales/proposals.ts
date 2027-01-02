@@ -6,6 +6,8 @@ import {
   proposalUploadSchema,
   proposalEditLockInputSchema,
 } from "../../../shared/proposals";
+import { proposalOptionApplySchema, proposalOptionCreateSchema, proposalOptionNameSchema, proposalOptionSaveSchema } from "../../../shared/proposal-options";
+import { applyOption, createOption, getOptionEditor, getProposalOptions, renameOption, saveOption, setOptionArchived } from "../../records/sales/proposal-options";
 import { releaseProposalEditLock, takeProposalEditLock } from "../../records/sales/proposal-edit-locks";
 import { id as uuid } from "../../../shared/schema-primitives";
 import { proposalMappingSchema } from "../../../shared/proposal-mapping";
@@ -198,6 +200,42 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
   routes.delete("/:id/edit-lock", requirePermission("proposals.write"), async (c) => {
     const id = proposalId(c);
     return c.json(await record(c, (db, actor) => releaseProposalEditLock(db, actor, id)));
+  });
+  // Its options (shared/proposal-options.ts): what-if copies that stay off everything
+  // else until one is applied. ?option= names the one to compare.
+  const optionId = (c: AppContext) => idParam(c, "Option", "optionId");
+  routes.get("/:id/options", requirePermission("proposals.read"), async (c) => {
+    const shown = uuid.safeParse(c.req.query("option"));
+    return c.json(await record(c, (db, actor) => getProposalOptions(db, actor, proposalId(c), shown.data)));
+  });
+  routes.post("/:id/options", requirePermission("proposals.write"), async (c) => {
+    const id = proposalId(c);
+    const input = await parseBody(c, proposalOptionCreateSchema);
+    return c.json(await record(c, (db, actor) => createOption(db, actor, id, input)), 201);
+  });
+  routes.get("/:id/options/:optionId", requirePermission("proposals.write"), async (c) =>
+    c.json(await record(c, (db, actor) => getOptionEditor(db, actor, env(c), proposalId(c), optionId(c)))),
+  );
+  routes.put("/:id/options/:optionId", requirePermission("proposals.write"), async (c) => {
+    const [id, option] = [proposalId(c), optionId(c)];
+    const input = await parseBody(c, proposalOptionSaveSchema);
+    return c.json(await record(c, (db, actor) => saveOption(db, actor, id, option, input)));
+  });
+  routes.put("/:id/options/:optionId/name", requirePermission("proposals.write"), async (c) => {
+    const [id, option] = [proposalId(c), optionId(c)];
+    const { name } = await parseBody(c, proposalOptionNameSchema);
+    return c.json(await record(c, (db, actor) => renameOption(db, actor, id, option, name)));
+  });
+  routes.delete("/:id/options/:optionId", requirePermission("proposals.write"), async (c) =>
+    c.json(await record(c, (db, actor) => setOptionArchived(db, actor, proposalId(c), optionId(c), true))),
+  );
+  routes.post("/:id/options/:optionId/restore", requirePermission("proposals.write"), async (c) =>
+    c.json(await record(c, (db, actor) => setOptionArchived(db, actor, proposalId(c), optionId(c), false))),
+  );
+  routes.post("/:id/options/:optionId/apply", requirePermission("proposals.write"), async (c) => {
+    const [id, option] = [proposalId(c), optionId(c)];
+    const input = await parseBody(c, proposalOptionApplySchema);
+    return c.json(await record(c, (db, actor) => applyOption(db, actor, env(c), id, option, input)));
   });
   // Delete archives the proposal with its versions (Company settings ›
   // Archived restores it). 403 for anyone but the Admin and the record's

@@ -5,7 +5,7 @@ import { usePageLayoutContext } from "../../../app/live-edit/layout-context";
 import { LayoutItem, LayoutRow } from "../../../app/live-edit/layout-row";
 import { Button, confirmDialog } from "../../../components/shared";
 
-// What every list on Company settings › Lists shares, the skills included: a
+// What every list on Company settings › Setup › Lists shares, the skills included: a
 // row's icon buttons, its rename form and the Archived section.
 
 type RowButtonProps = { name: string; disabled?: boolean; onClick: () => void };

@@ -920,7 +920,7 @@ describe("proposals without a file, and Word drafts", () => {
   });
 
   // The Proposals list's notice follows the structured default
-  // template (Company settings › Templates), seeded as the base default.
+  // template (Company settings › Company › Templates), seeded as the base default.
   it("reports whether a default structured proposal template exists", async () => {
     expect(await admin.send("GET", "/api/proposals/template")).toMatchObject({ structured: true });
     const [base] = await db.select({ id: schema.documentTemplates.id }).from(schema.documentTemplates)

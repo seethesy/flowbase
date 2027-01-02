@@ -189,7 +189,7 @@ export async function structuredCatalog(db: Db, actor: Actor, id: string): Promi
 // brought in (nothing is written until the version is saved).
 export async function structuredRentals(db: Db, actor: Actor, id: string, input: z.output<typeof structuredRentalsInputSchema>): Promise<{ rentals: RentalLine[] }> {
   const proposal = await findVisibleProposal(db, actor, id);
-  const guests = (await proposalLead(db, proposal.leadId))?.guestCount ?? 0;
+  const guests = (input.guestCount === undefined ? (await proposalLead(db, proposal.leadId))?.guestCount : input.guestCount) ?? 0;
   const wanted = input.recipeIds.length
     ? await db.select({ id: recipes.id, name: recipes.name }).from(recipes).where(and(isNull(recipes.archivedAt), inArray(recipes.id, [...new Set(input.recipeIds)])))
     : [];
@@ -271,7 +271,8 @@ export async function savedDrinks(db: DbLike, eventId: string) {
 // POST /api/proposals/:id/structured/drinks: the section for drinks not saved yet.
 export async function structuredDrinks(db: Db, actor: Actor, id: string, input: z.output<typeof structuredDrinksInputSchema>): Promise<{ drinks: DrinkPackageCopy[] }> {
   const proposal = await findVisibleProposal(db, actor, id);
-  const event = await drinksRecordOfLead(db, proposal.leadId);
+  const record = await drinksRecordOfLead(db, proposal.leadId);
+  const event = input.guestCount === undefined ? record : { ...record, guestCount: input.guestCount };
   await checkEventDrinks(db, event.eventId ? await savedValue(db, event.eventId) : emptyValue, input.eventDrinks);
   return { drinks: drinksCopy(await computeDrinks(db, event, input.eventDrinks), input.eventDrinks) };
 }
@@ -281,7 +282,7 @@ export async function structuredDrinks(db: Db, actor: Actor, id: string, input: 
 const activeStaff = and(isNull(users.archivedAt), eq(users.status, "active"));
 
 // Each member's live name, title and bio (members no longer on staff keep theirs).
-async function liveTeam(db: DbLike, team: TeamMember[]): Promise<TeamMember[]> {
+export async function liveTeam(db: DbLike, team: TeamMember[]): Promise<TeamMember[]> {
   const ids = [...new Set(team.flatMap((member) => (member.userId ? [member.userId] : [])))];
   if (!ids.length) return team;
   const rows = await db.select({ id: users.id, name: users.name, title: users.proposalTitle, bio: users.proposalBio })

@@ -29,9 +29,10 @@ describe("help guides", () => {
     expect(guidePagePermission("/events/overview")).toBe("events.read");
     expect(guidePagePermission("/profile")).toBeUndefined();
     // Developer's pages, at the addresses they had before too.
-    for (const path of ["/developer/connections", "/company-settings/connections", "/company-settings/analytics"])
+    for (const path of ["/developer/connections", "/company-settings/connections", "/company-settings/analytics", "/company-settings/imports", "/company-settings/navigation", "/settings/imports/kitchen_inventory"])
       expect(guidePagePermission(path), path).toBe("developer.read");
     expect(guidePagePermission("/company-settings/lists")).toBe("settings.manage");
+    expect(guidePagePermission("/company-settings/setup?tab=lists")).toBe("settings.manage");
     expect(mayReadGuide(actor("kitchen_staff"), guide)).toBe(false);
     expect(mayReadGuide(actor("salesperson"), guide)).toBe(true);
     expect(mayReadGuide(actor("salesperson"), { ...guide, published: false })).toBe(false);
@@ -42,6 +43,13 @@ describe("help guides", () => {
     expect(can(actor("admin"), "help.manage")).toBe(true);
     for (const role of ["technical", "sales_manager", "salesperson", "kitchen_lead", "kitchen_staff", "staff", "part_time_staff", "marketing"] as const)
       expect(can(actor(role), "help.manage"), role).toBe(false);
+  });
+
+  it("takes a page or one of its sub-tabs, and no other address", () => {
+    const input = { title: "Edit a list", area: "Settings", published: true, steps: [{ title: "Open the list", content: doc("In Lists") }] };
+    for (const path of ["/events/beos", "/company-settings/setup?tab=lists"]) expect(guideInputSchema.parse({ ...input, path }).path).toBe(path);
+    for (const path of ["https://example.com", "/leads?next=/x", "/company-settings/setup?tab=lists&list=x", "/leads?tab="])
+      expect(guideInputSchema.safeParse({ ...input, path }).success, path).toBe(false);
   });
 
   it("keeps each step's target key and page, in order, and refuses a malformed key", () => {

@@ -1,7 +1,7 @@
-import { useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from "react";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { clsx } from "clsx";
-import { Download, File as FileIcon, FileSpreadsheet, FileText, Image as ImageIcon, LayoutGrid, List, MoreHorizontal, Play, Trash2, Upload, Video, X } from "lucide-react";
+import { Download, File as FileIcon, FileSpreadsheet, FileText, Image as ImageIcon, LayoutGrid, List, MoreHorizontal, Play, Trash2, Upload, Video } from "lucide-react";
 import { DOCUMENT_TYPES, sizeText } from "../../../shared/attachments";
 import {
   checkEventContent,
@@ -10,7 +10,6 @@ import {
   formatSeconds,
   MEDIA_TYPES,
   newestContentFirst,
-  type EventContent,
   type EventContentItem,
 } from "../../../shared/content";
 import { formatBusinessDate } from "../../../shared/time";
@@ -27,7 +26,7 @@ import { uploadAttachment } from "../../services/attachments";
 import { contentApi, uploadMedia } from "../../services/content";
 import { MediaViewer } from "../common/media-viewer";
 import { FILE_UNAVAILABLE, linkExpired, openFreshLink, saveLink } from "../common/signed-links";
-import { useUploadError } from "../common/upload-error";
+import { UploadQueue, useFileDrop, useUploadQueue } from "../common/upload-queue";
 import { useViewedItem } from "../common/viewed-item";
 import "./event-content.css";
 
@@ -49,9 +48,6 @@ const writeView = (userId: string | undefined, view: View) => {
 
 const message = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
-type Adding = { key: number; name: string; state: "waiting" | "uploading" | "failed"; error?: string };
-let nextKey = 0;
-
 export const useEventContent = (eventId: string) =>
   usePagedList(["event-content", eventId], (cursor) => contentApi.eventContent(eventId, cursor), {
     ownRows: true,
@@ -64,8 +60,6 @@ export function EventContentCard({ eventId }: { eventId: string }) {
   const content = useEventContent(eventId);
   const [view, setView] = useState<View>(() => readView(actor?.userId));
   const [error, setError] = useState("");
-  const [dragging, setDragging] = useState(false);
-  const uploads = useUploads(eventId, content.pages?.[0], () => content.reload());
   const input = useRef<HTMLInputElement>(null);
   const viewLabel = useCopy("events.content.view", "Show Files As");
   const galleryLabel = useCopy("events.content.gallery", "Gallery");
@@ -75,6 +69,12 @@ export function EventContentCard({ eventId }: { eventId: string }) {
   // that were left, so the loaded pages are put in one order here.
   const items = [...(content.data ?? [])].sort(newestContentFirst);
   const { mayAddFiles = false, mayAddMedia: mayAdd = false } = content.pages?.[0] ?? {};
+  const uploads = useUploadQueue({
+    check: (file) => checkEventContent(file, { mayAddFiles }),
+    send: (file) => MEDIA_TYPES.includes(file.type) ? uploadMedia(file, eventAlbumId(eventId)) : uploadAttachment(file, { recordType: "event", recordId: eventId }),
+    onAdded: () => content.reload(),
+  });
+  const { dragging, drop } = useFileDrop(mayAdd, uploads.add);
   const accept = [...MEDIA_TYPES, ...(mayAddFiles ? DOCUMENT_TYPES : [])].join(",");
   const viewer = useViewedItem({
     rows: mediaOf(items),
@@ -133,25 +133,6 @@ export function EventContentCard({ eventId }: { eventId: string }) {
     }),
   };
 
-  // The whole card takes a drop; the drop area handles one made on it.
-  const carriesFiles = (event: DragEvent) => mayAdd && event.dataTransfer.types.includes("Files");
-  const drop = {
-    onDragOver: (event: DragEvent) => {
-      if (!carriesFiles(event)) return;
-      event.preventDefault();
-      setDragging(true);
-    },
-    onDragLeave: (event: DragEvent) => {
-      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
-    },
-    onDrop: (event: DragEvent) => {
-      setDragging(false);
-      if (!carriesFiles(event) || event.defaultPrevented) return;
-      event.preventDefault();
-      uploads.add([...event.dataTransfer.files]);
-    },
-  };
-
   return (
     <div className={clsx("event-content", dragging && "is-dragging")} {...drop}>
       <Section title={<T id="events.content.title">Content and Files</T>} action={<>
@@ -208,37 +189,7 @@ export function EventContentCard({ eventId }: { eventId: string }) {
   );
 }
 
-// The files being added: each is checked at once, then sent one after another,
-// and one that fails says why without stopping the rest.
-function useUploads(eventId: string, may: Pick<EventContent, "mayAddFiles"> | undefined, onAdded: () => void) {
-  const [adding, setAdding] = useState<Adding[]>([]);
-  const line = useRef<Promise<void>>(Promise.resolve());
-  const uploadError = useUploadError();
-  const set = (key: number, change: Partial<Adding>) =>
-    setAdding((now) => now.map((one) => (one.key === key ? { ...one, ...change } : one)));
-  const dismiss = (key: number) => setAdding((now) => now.filter((one) => one.key !== key));
-  const send = async (file: File, key: number) => {
-    set(key, { state: "uploading" });
-    try {
-      if (MEDIA_TYPES.includes(file.type)) await uploadMedia(file, eventAlbumId(eventId));
-      else await uploadAttachment(file, { recordType: "event", recordId: eventId });
-      dismiss(key);
-      onAdded();
-    } catch (cause) {
-      set(key, { state: "failed", error: uploadError(cause) });
-    }
-  };
-  const add = (files: File[]) => {
-    if (!may) return;
-    const entries = files.map((file) => ({ file, key: ++nextKey, problem: checkEventContent(file, may) }));
-    setAdding((now) => [...now, ...entries.map(({ file, key, problem }): Adding =>
-      ({ key, name: file.name, state: problem ? "failed" : "waiting", error: problem }))]);
-    for (const { file, key, problem } of entries) if (!problem) line.current = line.current.then(() => send(file, key));
-  };
-  return { adding, add, dismiss };
-}
-
-function AddFiles({ files, accept, uploads }: { files: boolean; accept: string; uploads: ReturnType<typeof useUploads> }) {
+function AddFiles({ files, accept, uploads }: { files: boolean; accept: string; uploads: ReturnType<typeof useUploadQueue> }) {
   return (
     <>
       <UploadDropZone className="event-content__drop" label="Add Files to This Event" multiple accept={accept} onFiles={uploads.add}
@@ -249,24 +200,7 @@ function AddFiles({ files, accept, uploads }: { files: boolean; accept: string; 
         hint={files
           ? <T id="events.content.limits">Photos and videos up to 200 MB each; PDFs, Word and Excel files up to 25 MB each.</T>
           : <T id="events.content.limits-media">Photos and videos up to 200 MB each.</T>} />
-      {uploads.adding.length > 0 && (
-        <ul className="event-content__adding" aria-label="Files Being Added">
-          {uploads.adding.map((one) => (
-            <li key={one.key} data-state={one.state}>
-              <span className="event-content__adding-name">{one.name}</span>
-              <span className="event-content__adding-state" role={one.state === "failed" ? "alert" : undefined}>
-                {one.state === "waiting" ? <T id="events.content.waiting">Waiting</T>
-                  : one.state === "uploading" ? <T id="events.content.uploading">Uploading…</T>
-                  : one.error}
-              </span>
-              {one.state === "uploading" && <progress aria-label={`Uploading ${one.name}`} />}
-              {one.state === "failed" && (
-                <Button variant="ghost" size="icon" aria-label={`Dismiss ${one.name}`} onClick={() => uploads.dismiss(one.key)}><X size={14} /></Button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <UploadQueue uploads={uploads} label="Files Being Added" />
     </>
   );
 }

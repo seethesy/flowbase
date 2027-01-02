@@ -12,7 +12,7 @@ import type { Db, DbLike } from "../../db/client";
 import { fieldAvailability } from "../../db/schema";
 import { ApiError } from "../../hono";
 
-// Company settings › Fields: one row per record type with the field keys the
+// Company settings › Setup › Events › Fields: one row per record type with the field keys the
 // Admin made unavailable. Only the browser applies it; the API keeps returning
 // every field's data.
 

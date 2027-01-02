@@ -1,0 +1,7 @@
+[
+  { "kind": "Improved", "text": "Company Settings has four tabs: Company, Staff, Setup and History. Saved links to the old tabs open the same page in its new place.", "area": "Settings", "link": "/company-settings", "keys": ["FLOW-1095"] },
+  { "kind": "Improved", "text": "Imports, Navigation and the Monthly Text Limit moved from Company Settings to the Developer page, for Software Engineers.", "area": "Settings", "keys": ["FLOW-1095"] },
+  { "kind": "Improved", "text": "Company Settings pages are more compact: every card has its own Save, explanations open from an info icon, and each Defaults card has an icon in its own color.", "area": "Settings", "link": "/company-settings/company?tab=defaults", "keys": ["FLOW-1099"] },
+  { "kind": "Improved", "text": "The logo is now inside the Company Profile card, and Invoices is its own card with its own Save.", "area": "Settings", "link": "/company-settings/company", "keys": ["FLOW-1099"] },
+  { "kind": "Improved", "text": "Readiness questions on an event show their kind in color, the same one it has in Company Settings › Defaults.", "area": "Events", "keys": ["FLOW-1099"] }
+]

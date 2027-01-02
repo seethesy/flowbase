@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   taskCreateManyResultSchema,
   taskDashboardSchema,
+  taskDashboardSectionSchema,
   taskAssignmentSchema,
   taskBulkArchiveResultSchema,
   taskSchema,
@@ -41,6 +42,9 @@ export const tasksApi = {
     return requestPage(taskSummarySchema, query ? `${base}?${query}` : base);
   },
   dashboard: () => request(taskDashboardSchema, `${base}/dashboard`),
+  // Its All Tasks card alone, with a manager chosen.
+  dashboardManagedBy: (managerId: string) =>
+    request(taskDashboardSectionSchema, `${base}/dashboard/all?${new URLSearchParams({ managerId }).toString()}`),
   get: (id: string) => request(taskSchema, task(id)),
   create: (input: TaskInput) =>
     request(taskSchema, base, "POST", input).then((task) => {

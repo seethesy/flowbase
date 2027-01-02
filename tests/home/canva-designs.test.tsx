@@ -7,7 +7,9 @@ import { clearLoaded, queryClient } from "../../src/app/queryClient";
 import { BACKGROUND_FLOOR_MS, resetRefetchCauses } from "../../src/app/refetch-causes";
 import { CanvaDesignsCard } from "../../src/features/home/marketing-cards";
 import { MarketingTabLinks } from "../../src/features/home/marketing-tab-links";
+import { eventsApi } from "../../src/services/core";
 import type { Role } from "../../shared/access";
+import type { FlowEvent } from "../../shared/core-records";
 import { LIST_PAGE } from "../../shared/list-pages";
 import { designTabs, type CanvaDesign, type DesignCounts, type DesignTab } from "../../shared/marketing";
 import { POLL_FALLBACK_MS, type ChangeArea } from "../../shared/realtime";
@@ -29,7 +31,7 @@ const every = (count: number, make = (n: number) => design(n)) => Array.from({ l
 
 // The server: its designs, whole and by tab, their numbers and their pictures.
 // `asked` counts the requests for each design's picture.
-function server(designs: CanvaDesign[]) {
+function server(designs: CanvaDesign[], more: Parameters<typeof serve>[0] = {}) {
   const inTab = (tab: DesignTab) => state.all.rows.filter((row) => row.tab === tab);
   const state = {
     all: portionsOf(designs, PORTION),
@@ -52,7 +54,7 @@ function server(designs: CanvaDesign[]) {
     return Response.json(state.all.rows.find((each) => each.id === row.id));
   }]));
   serve({
-    ...pictureRoutes, ...changes,
+    ...pictureRoutes, ...changes, ...more,
     "GET /api/marketing/designs/counts": () => state.numbers(),
     "GET /api/marketing/designs": async (url) => {
       state.lists.push(url.searchParams);
@@ -86,7 +88,7 @@ beforeEach(() => {
   act(() => clearLoaded());
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("while the designs arrive in portions", () => {
   // The Orders designs are the oldest: they come with the last portion.
@@ -310,5 +312,61 @@ describe("Edit Design", () => {
 
     dialog = await open("Design 003");
     expect(dialog.queryByRole("button", { name: "Remove Preview" })).toBeNull();
+  });
+
+  describe("with an event", () => {
+    const night = { id: id(900), title: "Movie night" };
+    const tagged = design(1, { eventId: night.id, eventTitle: night.title });
+    const answers = {
+      "while the event is on its way": () => new Promise<Response>(() => {}),
+      "when the event couldn't be loaded": async () => failure(500, "The server is busy."),
+    };
+    const field = (dialog: Awaited<ReturnType<typeof open>>) => dialog.queryByRole("combobox", { name: "Event" });
+    const party = { id: id(901), title: "Garden party", date: "2026-11-21" } as FlowEvent;
+
+    it.each(Object.entries(answers))("leaves it on the design when saved %s", async (_when, answer) => {
+      const state = server([tagged], { [`GET /api/events/${night.id}`]: answer });
+      show();
+      const dialog = await open("Design 001");
+      await wait(500);
+      expect(dialog.queryByText("No event")).toBeNull();
+      await save(dialog);
+      expect(state.saved).toEqual([{ title: "Design 001", url: tagged.url, tab: "overview" }]);
+    });
+
+    it.each(Object.entries(answers))("tags that event from Add Design on its page %s", async (_when, answer) => {
+      const added: unknown[] = [];
+      server([tagged], {
+        [`GET /api/events/${night.id}`]: answer,
+        "POST /api/marketing/designs": (_url, init) => {
+          added.push(JSON.parse(String(init!.body)));
+          return Response.json(tagged, { status: 201 });
+        },
+      });
+      render(<TestAuth><QueryClientProvider client={queryClient}><MemoryRouter><CanvaDesignsCard event={night} /></MemoryRouter></QueryClientProvider></TestAuth>);
+      fireEvent.click(await screen.findByRole("button", { name: "Add Design" }));
+      const dialog = within(await screen.findByRole("dialog", { name: "Add Design" }));
+      await wait(500);
+      expect(dialog.queryByText("No event")).toBeNull();
+      fireEvent.change(dialog.getByRole("textbox", { name: "Title" }), { target: { value: "Poster" } });
+      fireEvent.change(dialog.getByRole("textbox", { name: "Canva Link" }), { target: { value: "https://canva.link/made-up" } });
+      fireEvent.click(dialog.getByRole("button", { name: "Save Design" }));
+      await waitFor(() => expect(added).toEqual([expect.objectContaining({ title: "Poster", tab: "events", eventId: night.id })]));
+    });
+
+    it.each([["Garden party · Nov 21, 2026", party.id], ["No event", null]])("reads An event you can't open to who can't, who may pick %s", async (choice, saved) => {
+      const state = server([design(1, { eventId: night.id })], {
+        [`GET /api/events/${night.id}`]: () => failure(404, "Event not found."),
+      });
+      vi.spyOn(eventsApi, "list").mockResolvedValue({ rows: [party], next: null });
+      show();
+      const dialog = await open("Design 001");
+      await waitFor(() => expect(field(dialog)).toHaveTextContent("An event you can't open"));
+      fireEvent.click(field(dialog)!);
+      fireEvent.click(await dialog.findByRole("option", { name: choice }));
+      expect(field(dialog)).toHaveTextContent(choice);
+      await save(dialog);
+      expect(state.saved).toEqual([expect.objectContaining({ eventId: saved })]);
+    });
   });
 });

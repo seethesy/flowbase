@@ -8,11 +8,11 @@ import { builtin, editBlock, editGrid, namedBlock, putLayout, reloadWithLayout, 
 // On the real Worker and database: the Quick Actions button floating over the
 // page in edit mode, at 1280 × 800 and in a window narrowed to 390 px.
 
-const KEY = "inventory.photos";
+const KEY = "kitchen.photos";
 
 async function seed(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/inventory/photos");
+  await page.goto("/#/kitchen/photos");
   const doc = rowsDoc([row([5000, 5000], 1500), row([5000, 5000], 1500), row([5000, 5000], 1500)], [builtin("filters", 0, 0), builtin("gallery", 1, 0)]);
   const result = await putLayout(page, KEY, doc);
   expect(result.status, JSON.stringify(result.body)).toBe(200);

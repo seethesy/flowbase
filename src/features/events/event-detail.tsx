@@ -32,7 +32,7 @@ import { GuestRestrictionsCard, type RestrictionsDraft } from "./guest-restricti
 import { cardCounts, EventCardsMenu } from "./event-cards-menu";
 import { useEventDocs } from "./event-docs";
 import { EditingNote } from "../../components/shared/page-edit";
-import { refreshRecords } from "../common/shared-details";
+import { refreshEventDays, refreshRecords } from "../common/shared-details";
 import { EventEditButtons, useEventEdit, useOwnSavingCards } from "./event-edit";
 import { EventHistoryDialog } from "./event-history";
 import { EventFinancialsCard } from "./event-financials-card";
@@ -99,6 +99,7 @@ export function EventDetail() {
       cards.reload();
       void refreshCards();
       refreshRecords({ clientId: saved.client?.id, leadId: saved.lead?.id ?? hub.data?.event.lead?.id });
+      refreshEventDays(id);
     },
   });
   const ownSaving = useOwnSavingCards("event", visibleIds.filter((block) => !cards.data?.hidden.includes(block)));
@@ -260,7 +261,7 @@ export function EventDetail() {
               : <TabbedCardPending error={cards.error} />)}</Block>}
             {/* The poster of an event on Marketing › Events (hidden by default elsewhere; the Cards menu shows it). */}
             <Block id="poster" name="Poster" h={heights.poster}><PosterCard event={e} onChanged={savedHere} canEdit={canEdit || can("marketing.write")} /></Block>
-            {Boolean(designs.data?.length) && <Block id="canva-designs" name="Canva Designs" h={heights["canva-designs"]}><CanvaDesignsCard eventId={e.id} /></Block>}
+            {Boolean(designs.data?.length) && <Block id="canva-designs" name="Canva Designs" h={heights["canva-designs"]}><CanvaDesignsCard event={e} /></Block>}
             {/* Who was tagged on this event; Marketing readers see it, writers tag.
                 Shown on marketing events and events with someone tagged
                 unless the event's Cards say otherwise (hiddenCardsOf). */}

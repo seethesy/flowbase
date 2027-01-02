@@ -1,6 +1,7 @@
 .readiness-questions > header, .readiness-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .readiness-questions > header h3 { margin: 0; }
 .readiness-question { padding: 12px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.readiness-question__tags { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
 .readiness-question p { margin: 8px 0; }
 .readiness-question .page-actions { margin-top: 8px; flex-wrap: wrap; }
 .readiness-answer { display: grid; gap: 8px; margin-top: 12px; }

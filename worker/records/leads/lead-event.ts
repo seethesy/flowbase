@@ -138,8 +138,6 @@ async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: 
       pocContactId: linked?.pocContactId ?? null,
       leadId: lead.id,
       status,
-      channel: lead.channel,
-      receivedAt: lead.receivedAt,
       createdBy: actor?.userId ?? null,
       updatedBy: actor?.userId ?? null,
     })

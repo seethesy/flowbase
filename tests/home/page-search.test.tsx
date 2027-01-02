@@ -32,13 +32,35 @@ describe("finding a page by its name", () => {
     expect(find("past events")).toEqual(["Past Events · Sales"]);
     expect(find("clients")).toEqual(["Clients · Sales", "Clients & Venues · Analytics"]);
     expect(find("venues")).toEqual(["Venues · Sales", "Clients & Venues · Analytics"]);
-    expect(find("imports")).toEqual(["Imports · Company Settings"]);
     // Developer's pages, only for who opens them.
+    expect(find("imports")).toEqual([]);
+    expect(find("imports", actor("software_engineer"))).toEqual(["Imports · Developer"]);
     expect(find("connections")).toEqual([]);
     expect(find("connections", actor("software_engineer"))).toEqual(["Connections · Developer"]);
+    expect(find("roles")).toEqual([]);
+    expect(find("roles", actor("software_engineer"))).toEqual(["Roles & Access · Developer"]);
     expect(find("help")).toEqual(["Help & Resources · Workspace"]);
     expect(find("profile")).toEqual(["Profile · Settings"]);
     expect(find("contracts")[0]).toMatch(/^Contracts · /);
+  });
+
+  it("finds each page of a Company Settings tab that holds several, for who may open it", () => {
+    expect(find("text messages")).toEqual(["Text Messages · Company Settings › Company"]);
+    expect(find("lists")).toContain("Lists · Company Settings › Setup");
+    expect(matchPages(searchablePages(admin, {}), "text messages")[0].to).toBe("/company-settings/company?tab=sms");
+    expect(find("picklists", admin, { "settings.setup.tab.lists": "Picklists" })).toEqual(["Picklists · Company Settings › Setup"]);
+    // A salesperson opens only the company's templates there.
+    expect(find("text messages", actor("salesperson"))).toEqual([]);
+    expect(find("templates", actor("salesperson"))).toContain("Templates · Company Settings › Company");
+  });
+
+  it("finds Company Settings › Staff by the buttons that add a person, for who may use them", () => {
+    expect(find("invite")).toEqual(["Invite User · Company Settings › Staff"]);
+    expect(find("invite staff")).toEqual(["Invite User · Company Settings › Staff"]);
+    expect(find("create staff")[0]).toBe("Create Staff · Company Settings › Staff");
+    expect(matchPages(searchablePages(admin, {}), "invite")[0].to).toBe("/company-settings/staff");
+    expect(find("onboard", admin, { "settings.staff.invite-user": "Onboard someone" })).toEqual(["Onboard someone · Company Settings › Staff"]);
+    for (const role of ["sales_manager", "technical", "staff"] as const) expect(find("invite", actor(role)), role).toEqual([]);
   });
 
   it("matches words that start with what was typed, from two letters", () => {

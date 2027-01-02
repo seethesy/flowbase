@@ -84,6 +84,49 @@ test("counts with − / + on a phone, saves each row on its own and resumes", as
   await expect(page).toHaveURL(/#\/inventory$/);
 });
 
+test("filters a count by category on a phone without losing what was typed or hiding what Finish leaves out", async ({ page }) => {
+  await seedInventory({
+    items: [
+      consumable("Heavy Cream", { unit: "qt", category: "Dairy", details: { storageOrder: 1 } }),
+      consumable("Butter", { unit: "lb", category: "Dairy", details: { storageOrder: 2 } }),
+      ...["Flour", "Rice", "Sugar"].map((name, index) =>
+        consumable(name, { unit: "lb", category: "Dry Goods", details: { storageOrder: index + 3 } })),
+      consumable("Mystery Jar", { details: { storageOrder: 6 } }),
+    ],
+  });
+  await page.goto("/#/kitchen/ingredients");
+  await choose(page.getByRole("combobox", { name: "Start Stock Count" }), fridge.id);
+  await expect(page.getByText("0 of 6 counted")).toBeVisible();
+  const lines = page.locator(".count-line");
+  const category = page.getByRole("combobox", { name: "Category" });
+
+  // A quantity typed before filtering is there once the filter is cleared.
+  await page.getByRole("spinbutton", { name: "Count of Flour (lb)" }).fill("9");
+  await choose(category, ["Dairy"]);
+  await expect(lines.locator("strong")).toHaveText(["Heavy Cream", "Butter"]);
+  await expect(page.getByText("0 of 2 counted in Dairy · 1 of 6 in all")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expectNoCrowding(page.locator(".count-controls"));
+  await page.getByRole("button", { name: "Clear Filters" }).click();
+  await expect(page.getByRole("spinbutton", { name: "Count of Flour (lb)" })).toHaveValue("9");
+
+  // The filters are there after a visit elsewhere.
+  await choose(category, ["Dairy"]);
+  await page.getByRole("link", { name: "← Ingredients" }).click();
+  await choose(page.getByRole("combobox", { name: "Start Stock Count" }), fridge.id);
+  await expect(page.getByText("0 of 2 counted in Dairy · 1 of 6 in all")).toBeVisible();
+  await expect(lines).toHaveCount(2);
+
+  // Finish covers the whole count: three uncounted items are out of view.
+  await page.getByRole("button", { name: "Finish" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("5 items weren't counted; their stock stays as it is.");
+  await expect(dialog).toContainText("3 uncounted items are hidden by your filters.");
+  await dialog.getByRole("button", { name: "Show Them" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(lines.locator("strong")).toHaveText(["Heavy Cream", "Butter", "Rice", "Sugar", "Mystery Jar"]);
+});
+
 test("the location dropdown switches to another location's count", async ({ page }) => {
   await seed();
   await page.goto("/#/kitchen/ingredients");
@@ -106,6 +149,8 @@ test("count mode with the editor open at 1280×800 is uncrowded", async ({ page,
   await expect(page.getByRole("heading", { name: `Count: ${fridge.name}` })).toBeVisible();
   await startEditing(page);
   await expect(page.getByRole("button", { name: "Increase Heavy Cream" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Category" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Type" })).toBeVisible();
   await expectNoCrowding(page.locator(".count-controls"));
   await expectNoCrowding(page.getByRole("listitem", { name: "Heavy Cream" }).locator(".count-entry"));
 });

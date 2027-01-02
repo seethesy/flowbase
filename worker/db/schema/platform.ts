@@ -12,6 +12,7 @@ import { fieldRecordTypes } from "../../../shared/field-availability";
 import { backupRestoreResults, backupRunStatuses } from "../../../shared/backup-runs";
 import { usageEventKinds, usageRecordKinds } from "../../../shared/app-usage";
 import type { GuideStep } from "../../../shared/help-guides";
+import type { Mark } from "../../../shared/photo-markup";
 import { baseColumns, oneOf, timestamptz } from "../conventions";
 
 const attachmentStatuses = ["pending", "ready"] as const;
@@ -183,10 +184,7 @@ export const attachments = pgTable(
     caption: text("caption").notNull().default(""),
     sortOrder: integer("sort_order").notNull().default(0),
     // Photo galleries: tags and the photo's own date (null
-    // means the upload date). approved_for_marketing is retired (
-    // content_status replaced it; migration 0187 copied it); a later release
-    // drops the column.
-    approvedForMarketing: boolean("approved_for_marketing").notNull().default(false),
+    // means the upload date).
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     photoDate: date("photo_date", { mode: "string" }),
     photoFolderId: uuid("photo_folder_id").references(() => photoFolders.id),
@@ -208,6 +206,13 @@ export const attachments = pgTable(
     oneOf("attachments_content_status_check", table.contentStatus, contentStatuses),
   ],
 ).enableRLS();
+// The drawing over a photo (shared/photo-markup.ts), a layer of its own beside the
+// file it is drawn on: a new version of the photo starts without one.
+export const photoMarkups = pgTable("photo_markups", {
+  ...baseColumns(),
+  attachmentId: uuid("attachment_id").notNull().unique().references(() => attachments.id, { onDelete: "cascade" }),
+  marks: jsonb("marks").$type<Mark[]>().notNull(),
+}).enableRLS();
 // Notifications: one row per recipient per domain event. source_key is
 // the event job's idempotency key, so a retried job never notifies anyone twice.
 // emailed_at is set once the email is accepted by the provider.
@@ -425,7 +430,7 @@ export const helpGuides = pgTable(
   },
   (table) => [index("help_guides_sort_idx").on(table.sortOrder)],
 ).enableRLS();
-// Company settings › Fields: per record type, the registry field keys the
+// Company settings › Setup › Events › Fields: per record type, the registry field keys the
 // Admin made unavailable. No row means every field is available.
 export const fieldAvailability = pgTable(
   "field_availability",

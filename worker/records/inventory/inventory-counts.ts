@@ -10,8 +10,10 @@ import type { Db, DbLike } from "../../db/client";
 import {
   inventoryConsumableDetails,
   allInventoryItems,
+  inventoryCategories,
   inventoryLocations,
   inventoryStock,
+  inventoryTypes,
   stockCountLines,
   stockCounts,
   stockMovements,
@@ -148,12 +150,24 @@ export async function getCount(
       )
     : [];
   const movementIds = lines.map((line) => line.movementId);
-  const differences = movementIds.length
-    ? await db
-        .select({ id: stockMovements.id, quantity: stockMovements.quantity })
-        .from(stockMovements)
-        .where(inArray(stockMovements.id, movementIds))
-    : [];
+  const [differences, filed] = await Promise.all([
+    movementIds.length
+      ? db
+          .select({ id: stockMovements.id, quantity: stockMovements.quantity })
+          .from(stockMovements)
+          .where(inArray(stockMovements.id, movementIds))
+      : [],
+    // What the count is filtered by.
+    ids.length
+      ? db
+          .select({ itemId: allInventoryItems.id, category: inventoryCategories.name, type: inventoryTypes.name })
+          .from(allInventoryItems)
+          .leftJoin(inventoryCategories, eq(inventoryCategories.id, allInventoryItems.categoryId))
+          .leftJoin(inventoryTypes, eq(inventoryTypes.id, allInventoryItems.typeId))
+          .where(inArray(allInventoryItems.id, ids))
+      : [],
+  ]);
+  const filedById = new Map(filed.map((row) => [row.itemId, row]));
   const order = (item: InventoryItem) =>
     item.consumable?.storageOrder ?? Number.MAX_SAFE_INTEGER;
   return {
@@ -168,6 +182,9 @@ export async function getCount(
           code: item.code,
           subtype: item.subtype,
           category: item.category,
+          categoryName: filedById.get(item.id)?.category ?? item.category.trim(),
+          typeId: item.typeId,
+          typeName: filedById.get(item.id)?.type ?? "",
           unit: item.unit,
           storageOrder: item.consumable?.storageOrder ?? null,
           parLevel: item.consumable?.parLevel ?? null,

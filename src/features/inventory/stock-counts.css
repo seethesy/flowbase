@@ -84,6 +84,8 @@
 }
 .count-show { display: inline-flex; gap: 8px; }
 .count-show button { min-height: 44px; }
+.count-out-of-view { display: grid; gap: var(--space-2); justify-items: start; }
+.count-out-of-view p { margin: 0; }
 .count-summary { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
 .count-summary th,
 .count-summary td { padding: 4px 6px; text-align: left; border-bottom: 1px solid var(--border); }

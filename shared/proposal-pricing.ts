@@ -46,6 +46,10 @@ export function parsePercent(text: string): number | null | undefined {
 export const formatCents = (cents: number) =>
   (cents < 0 ? "-$" : "$") + (Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+// The house format's money: whole dollars without cents ("$2,025"), anything else
+// to the cent ("$12.50").
+export const money = (cents: number) => (Number.isInteger(cents / 100) ? formatCents(cents).replace(/\.00$/, "") : formatCents(cents));
+
 // What a person typed as a price ("25", "$1,250.5", "") → cents, null when
 // empty, undefined when it isn't a price.
 export function parseDollars(text: string): number | null | undefined {

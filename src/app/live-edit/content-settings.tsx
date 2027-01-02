@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { LINK_MAX, listStyleOptions, type BlockStyle, type ButtonLink } from "../../../shared/layout";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { contentTextKind } from "../../components/content-view";
-import { groupPlaces, linkableGroups } from "../navigation";
+import { linkablePages } from "../navigation";
 import { usePermissions } from "../permissions";
 import { appendOnOpen } from "../copy";
 import { Choice, TextStyleControls } from "./inspector-controls";
@@ -28,7 +28,7 @@ export type ContentChange = Partial<Omit<ContentValues, "kind">>;
 // The Flowbase pages a Button can open: every heading's tabs and its pages without one, by name.
 function usePageChoices() {
   const { can } = usePermissions();
-  return linkableGroups(can("developer.read")).flatMap((group) => groupPlaces(group).map((tab) => ({ value: tab.to, label: `${group.name} › ${tab.name}` })));
+  return linkablePages(can("developer.read")).map(({ to, label }) => ({ value: to, label }));
 }
 
 export function ButtonLinkField({ link, onChange }: { link: ButtonLink | undefined; onChange: (link: ButtonLink | undefined) => void }) {

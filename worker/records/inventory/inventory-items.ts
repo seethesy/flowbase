@@ -342,6 +342,8 @@ export type ItemFilter = {
   sectionId?: string[];
   vendor?: string[];
   belowPar?: boolean;
+  // Only what can go on an order list: active, and bought and used up.
+  orderable?: boolean;
   search?: string;
   tier?: string[];
   // Bar stock.
@@ -412,6 +414,13 @@ export async function listItems(
         filter.belowPar
           ? sql`exists (select 1 from ${inventoryConsumableDetails} where ${inventoryConsumableDetails.itemId} = ${item} and ${inventoryConsumableDetails.parLevel} > 0 and coalesce((select sum(${inventoryStock.quantity}) from ${inventoryStock} where ${inventoryStock.itemId} = ${item}), 0) <= ${inventoryConsumableDetails.parLevel})`
           : undefined,
+        filter.orderable
+          ? and(
+              eq(allInventoryItems.kind, "consumable"),
+              eq(allInventoryItems.active, true),
+              sql`exists (select 1 from ${inventoryConsumableDetails} where ${inventoryConsumableDetails.itemId} = ${item})`,
+            )
+          : undefined,
         filter.subcategory?.length
           ? and(
               eq(allInventoryItems.kind, "consumable"),
@@ -476,8 +485,9 @@ export async function getItemsByIds(db: DbLike, actor: Actor, ids: string[]) {
 
 // The item as an audit snapshot: every field, whoever is writing.
 // Stock is left out; it changes only through movements, which the ledger audits
-export async function itemSnapshot(db: DbLike, id: string) {
-  const snapshot: Record<string, unknown> = { ...(await getItem(db, fullView, id)) };
+export const itemSnapshot = async (db: DbLike, id: string) => snapshotOf(await getItem(db, fullView, id));
+export function snapshotOf(item: InventoryItem) {
+  const snapshot: Record<string, unknown> = { ...item };
   delete snapshot.stock;
   delete snapshot.totalQuantity;
   delete snapshot.belowPar;

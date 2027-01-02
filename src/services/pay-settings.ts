@@ -10,7 +10,7 @@ import {
 } from "../../shared/pay-rates";
 import { request } from "./core";
 
-// Company Settings › Compensation: people with the Staff Pay area.
+// Company Settings › Setup › Compensation: people with the Staff Pay area.
 const base = "/api/pay-settings";
 const rate = (id: string) => `${base}/staff-rates/${encodeURIComponent(id)}`;
 export const paySettingsApi = {

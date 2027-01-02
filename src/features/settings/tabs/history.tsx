@@ -8,7 +8,7 @@ import { usePermissions } from "../../../app/permissions";
 import { useBusinessSettings, settingsApi } from "../../../services/settings";
 import { recentChangeActionLabels, recentChangeKindLabels, recentChangeKinds, recentChangeLines, type RecentChange, type RecentChangeKind } from "../../../../shared/recent-changes";
 import { LabelT, T, useCopy } from "../../../app/copy";
-import { ArchivedRolesCard, DeletedRecordsCard, dateTimeOf } from "../archived";
+import { DeletedRecordsCard, dateTimeOf } from "../archived";
 import { useFilterSet } from "../../../components/filter-row";
 import { FilterItem, useTableWhere } from "../../../components/table-filters";
 import { Dropdown } from "../../../components/ui/Dropdown";
@@ -18,7 +18,6 @@ export function HistoryTab() {
   const manage = usePermissions().can("settings.manage");
   return <PageGrid pageKey="settings.history">
     {manage && <Block id="deleted-records" name="Deleted Records" h={16}><DeletedRecordsCard /></Block>}
-    {manage && <Block id="roles" name="Archived Roles" h={8}><ArchivedRolesCard /></Block>}
     <Block id="history" name="Recent Changes" h={14}><SettingsHistory /></Block>
   </PageGrid>;
 }

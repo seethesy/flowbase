@@ -59,7 +59,7 @@ export function settingsRoutes(options: { withDb?: RunWithDb; isolateCaches?: bo
   routes.get("/", requirePermission("settings.read"), async (c) =>
     c.json(await record(c, (db) => cached(c) ? getCachedSettings(db) : getSettings(db))),
   );
-  // Company settings › Fields: everyone signed in reads which fields each
+  // Company settings › Setup › Events › Fields: everyone signed in reads which fields each
   // record type offers, because the browser applies it; only an Admin saves.
   routes.get("/fields", requirePermission("auth.read"), async (c) =>
     c.json(await record(c, (db) => loadFieldAvailability(db))),

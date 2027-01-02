@@ -115,9 +115,9 @@ describe("the pages that swipe", () => {
     expect(swiped).toEqual([
       "analytics.clients-venues", "analytics.operations", "analytics.overview", "analytics.sales", "clients.detail", "compensation.earnings",
       "dashboard.home", "documents.overview",
-      "events.detail", "events.operations", "help.page", "inventory.detail", "inventory.order-detail", "kitchen.event-menu", "leads.dashboard", "leads.detail",
+      "events.detail", "events.operations", "help.page", "inventory.detail", "inventory.order-detail", "leads.dashboard", "leads.detail",
       "marketing.influencer", "marketing.overview", "notes.doc", "recipes.detail", "recipes.menu-item", "reports.operations", "reports.time", "sales.invoice",
-      "sales.overview", "sales.reports", "sales.time-tracking", "sops.detail", "staff.detail", "staffing.my-schedule", "tasks.dashboard", "tasks.detail",
+      "sales.overview", "sales.reports", "sops.detail", "staff.detail", "staffing.my-schedule", "tasks.dashboard", "tasks.detail",
       "vendors.detail", "venues.detail",
     ]);
     for (const page of ["settings.company", "settings.notifications", "imports.log"]) expect(cardsSwipeOnPhone(page)).toBe(false);

@@ -2,7 +2,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { extractBeo, eventFromSummary, type BeoImportDraft } from "../../../shared/beo-import";
 import { proposalDate, proposalTime } from "../../../shared/beo-from-proposal";
-import { companySettingsLink } from "../../../shared/settings-tabs";
+import { NoAccess } from "../../components/shared/no-access";
+import { developerLink, mySettingsLink } from "../../../shared/settings-tabs";
 import { suggestCatalog, unmatchedLines, type ProposalMapping } from "../../../shared/proposal-mapping";
 import { checkProposalFiles, lostLeadRefusal, takesNewVersions } from "../../../shared/proposals";
 import { pipelineOptions, type PipelineStatus } from "../../../shared/pipeline";
@@ -44,7 +45,7 @@ import { date as eventDay } from "../events/event-format";
 import "../inventory/inventory.css";
 import "./imports.css";
 
-// Bulk file imports on Company settings › Imports, Admin only: many proposal
+// Bulk file imports on Developer › Imports, for a Software Engineer: many proposal
 // files or many BEO files at once. Each file is read in the browser (Word, or a
 // PDF through the PDF layout reader) and matched to its event from its
 // name ("Luana_ Holiday Party 12.5.docx") and, failing that, its text; a review
@@ -58,7 +59,7 @@ import "./imports.css";
 
 const SKIP = "skip";
 const NEW = "new";
-const adminOnly = <p role="alert"><T id="imports.files.admin-only">Only an Admin can import files.</T></p>;
+const noAccess = <NoAccess backTo={mySettingsLink} title={<T id="imports.files.no-access">You don't have access to Imports.</T>} />;
 
 function useAllEvents() {
   return useResource(["events", "file-import"], () => allPages((cursor) => eventsApi.list({}, cursor)), { reference: true });
@@ -220,7 +221,7 @@ function Page({ title, subtitle, children }: { title: ReactNode; subtitle: React
     <>
       <PageHeader pageKey="imports.files" eyebrow={<T id="imports.files.imports">Imports</T>} title={title} subtitle={subtitle}>
         <Button asChild variant="outline">
-          <Link to={companySettingsLink("imports")}><T id="imports.files.all-imports">All Imports</T></Link>
+          <Link to={developerLink("imports")}><T id="imports.files.all-imports">All Imports</T></Link>
         </Button>
       </PageHeader>
       {children}
@@ -305,7 +306,7 @@ function matchExact(mapping: ProposalMapping, catalog: Awaited<ReturnType<typeof
 }
 
 export function ProposalFileImport() {
-  return usePermissions().can("imports.run") ? <ProposalFileImportPage /> : adminOnly;
+  return usePermissions().can("imports.run") ? <ProposalFileImportPage /> : noAccess;
 }
 
 function ProposalFileImportPage() {
@@ -586,7 +587,7 @@ type BeoRow = {
 };
 
 export function BeoFileImport() {
-  return usePermissions().can("imports.run") ? <BeoFileImportPage /> : adminOnly;
+  return usePermissions().can("imports.run") ? <BeoFileImportPage /> : noAccess;
 }
 
 function BeoFileImportPage() {

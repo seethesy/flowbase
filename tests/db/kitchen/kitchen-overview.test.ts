@@ -15,7 +15,7 @@ import { structuredDocumentSchema } from "../../../shared/structured-document";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 
 // Kitchen › Overview through the real API and
-// database: which events show and their order, an event's kitchen menu page,
+// database: which events show and their order, an event's Kitchen BEO,
 // Display, and a line's Who, Progress and Notes.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -41,8 +41,8 @@ const roles: Record<Who, Role> = {
   server: "staff",
   gone: "kitchen_staff",
 };
-const as = (who: Who) => {
-  const actor: Actor = { userId: people[who], role: roles[who], employmentType: "full_time" };
+const as = (who: Who, role: Role = roles[who]) => {
+  const actor: Actor = { userId: people[who], role, employmentType: "full_time" };
   // The stored permissions matrix applies, so a test can change a role's levels.
   const app = createApp({ withDb, resolveActor: async () => actor, loadPolicy: true, isolateCaches: false });
   return async <T>(method: string, path: string, body?: unknown, status = 200) => {
@@ -56,6 +56,8 @@ const as = (who: Who) => {
   };
 };
 const admin = as("admin");
+// Changes what a role may do.
+const engineer = as("admin", "software_engineer");
 
 const tables = sql`truncate table marketing_orders, kitchen_menu_lines, kitchen_menus, recipes, audit_log, notes_docs, event_salespeople, events, users cascade`;
 beforeAll(async () => {
@@ -145,10 +147,20 @@ describe("Kitchen › Overview", () => {
     expect(overview.rows[4].salespeople).toEqual([{ id: people.server, name: "Server" }]);
   });
 
-  it("the kitchen menu page has the facts, restrictions, event notes, dishes and non-alcoholic drinks", async () => {
+  it("the Kitchen BEO has the facts, restrictions, event notes, dishes and non-alcoholic drinks", async () => {
     const rib = await dish("Short rib", ["Milk"]);
     const { event, menu } = await eventWithMenu("Gala", 4, { leaves: "16:30" });
-    await db.update(schema.events).set({ servingsCount: 55, assignedSalespersonId: people.server }).where(eq(schema.events.id, event.id));
+    const [venue] = await db.insert(schema.venues).values({ name: "Synthetic hall", address: "100 Synthetic Way" }).returning();
+    await db.update(schema.events).set({
+      servingsCount: 55, assignedSalespersonId: people.server, productionLeadId: people.lead, venueId: venue.id, endsAt: businessTimeToUtc(addLocalDays(today, 4), "22:00"),
+    }).where(eq(schema.events.id, event.id));
+    const [shift] = await db.insert(schema.eventShifts).values({ eventId: event.id, kind: "event_day", startsAt: event.startsAt, endsAt: businessTimeToUtc(addLocalDays(today, 4), "22:00") }).returning();
+    await db.insert(schema.eventStaffSlots).values([
+      { shiftId: shift.id, position: "Sous Chef", department: "kitchen", assigneeId: people.cook, sortOrder: 0 },
+      { shiftId: shift.id, position: "Chef on site", department: "kitchen", assigneeId: people.chef, sortOrder: 1 },
+      { shiftId: shift.id, position: "Chef on site", department: "kitchen", personName: "Ian or John", sortOrder: 2 },
+      { shiftId: shift.id, position: "Chef on site", department: "kitchen", sortOrder: 3 },
+    ]);
     await db.insert(schema.notesDocs).values({ title: "Event notes", content: noteFromText("Severe nut allergy: pack items separately"), eventId: event.id });
     await db.insert(schema.kitchenMenuLines).values([
       { menuId: menu.id, recipeId: rib.id, course: "Mains", notes: "Sauce on the side", display: "plated" },
@@ -159,22 +171,30 @@ describe("Kitchen › Overview", () => {
       eventId: event.id,
       title: "Gala",
       date: addLocalDays(today, 4),
-      venue: null,
+      venue: "Synthetic hall",
+      address: "100 Synthetic Way",
       foodReadyTime: "16:30",
+      startTime: "18:00",
+      endTime: "22:00",
       servings: 55,
+      captain: "Lead",
+      chef: "Chef, Ian or John",
       salesManager: "Server",
       restrictions: { allergies: [], dietary: [], detail: "", noneReported: null, updatedAt: null },
       eventNotes: paragraphsDoc("Severe nut allergy: pack items separately"),
       drinks: [],
     });
     expect(page.dishes).toEqual([{
-      id: expect.any(String), recipeId: rib.id, name: "Short rib", category: "Mains", display: "plated",
+      id: expect.any(String), recipeId: rib.id, name: "Short rib", course: "Mains", category: "Mains", display: "plated",
       allergens: ["Milk"], dietaryTags: [], servings: null, pieces: null, notes: "Sauce on the side", beoNote: "",
     }]);
+    expect(JSON.stringify(page)).not.toMatch(/cost|price/i);
 
     // None entered.
     const other = await eventWithMenu("Picnic", 5);
-    expect((await admin<KitchenEventMenu>("GET", `/api/kitchen/events/${other.event.id}`)).eventNotes).toBeNull();
+    expect(await admin<KitchenEventMenu>("GET", `/api/kitchen/events/${other.event.id}`)).toMatchObject({
+      eventNotes: null, venue: null, address: "", foodReadyTime: null, endTime: null, captain: null, chef: null,
+    });
     await admin("GET", "/api/kitchen/events/00000000-0000-4000-8000-000000000000", undefined, 404);
   });
 
@@ -234,7 +254,7 @@ describe("Kitchen › Overview", () => {
     const { rib, tart, event } = await notedDishes();
     await db.insert(schema.beos).values({ eventId: event.id, document: beoDocument(rib.id, tart.id) });
     const matrix: Matrix = { ...defaultMatrix, kitchen_staff: { ...defaultMatrix.kitchen_staff, events: "read", beos: "none" } };
-    await admin("PUT", "/api/permissions", { matrix });
+    await engineer("PUT", "/api/permissions", { matrix });
     try {
       const cook = as("cook");
       await cook("GET", `/api/events/${event.id}/beo`, undefined, 403);
@@ -244,7 +264,7 @@ describe("Kitchen › Overview", () => {
       expect(page.kitchenNotes.map((note) => note.note)).toEqual(["Fire at 7", "Plate at 9"]);
       expect(JSON.stringify(page)).not.toContain("Synthetic doors open");
     } finally {
-      await admin("PUT", "/api/permissions", { matrix: defaultMatrix });
+      await engineer("PUT", "/api/permissions", { matrix: defaultMatrix });
     }
   });
 

@@ -1,7 +1,5 @@
-import { Activity, MessageSquare } from "lucide-react";
+import { Activity } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { formatPhone } from "../../../shared/phone";
-import { formatBusinessDateTime } from "../../../shared/time";
 import { useState } from "react";
 import { z } from "zod";
 import { useResource } from "../../app/useResource";
@@ -15,8 +13,6 @@ const healthSchema = z.object({ site: z.string(), lastSuccessfulAt: z.string().n
   lastRunAt: z.string().nullable(), leadsFound: z.number().nullable(), status: z.string(),
   lastError: z.string().nullable(), noLeadsGapHours: z.number(), failureThreshold: z.number(),
   recentRuns: runSchema.array() });
-const smsSchema = z.object({ id: z.string(), mobile: z.string(), body: z.string(),
-  status: z.string(), provider: z.string(), createdAt: z.string() });
 const instructions = "https://github.com/seethesy/Flowbase/blob/main/collector/README.md#ops-repo-setup";
 
 // Developer › Connections › Collector (the /settings/collector page
@@ -65,19 +61,5 @@ export function CollectorHealthPage() {
       <ul>{site.recentRuns.map((run) => <li key={run.at}><Plural id="collector-health.collector-health-page.leads" count={run.leadsFound} values={{ at: run.at, status: run.status, leadsFound: run.leadsFound }} one="{at}: {status}, {leadsFound} lead" other="{at}: {status}, {leadsFound} leads" /></li>)}</ul>
     </Section>)}
     </Block>
-  </PageGrid>;
-}
-
-// Developer › Connections › SMS outbox (a card of the collector page
-// before): the stub provider's recorded texts.
-export function SmsOutboxPage() {
-  const sms = useResource(["sms-outbox"], () => request(smsSchema.array(), "/api/admin/sms-outbox"));
-  return <PageGrid pageKey="settings.sms-outbox">
-    <Block id="sms" name="SMS Outbox" h={10}><Section title={<T id="collector-health.collector-health-page.sms-outbox">SMS Outbox</T>}>
-      <p className="settings-hint"><T id="collector-health.collector-health-page.stub-messages-are-recorded-here">Stub messages are recorded here; no text is sent.</T></p>
-      {sms.error && <p role="alert"><T id="collector-health.collector-health-page.unable-to-load-sms-outbox">Unable to load SMS Outbox.</T></p>}
-      {sms.data?.length === 0 && <EmptyState compact icon={MessageSquare} title={<T id="collector-health.collector-health-page.no-messages">No messages yet.</T>} />}
-      <ul>{sms.data?.map((message) => <li key={message.id}>{formatBusinessDateTime(message.createdAt)} · {formatPhone(message.mobile)} · {message.status} · {message.body}</li>)}</ul>
-    </Section></Block>
   </PageGrid>;
 }

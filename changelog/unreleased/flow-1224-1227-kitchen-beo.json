@@ -1,0 +1,23 @@
+[
+  {
+    "kind": "Improved",
+    "text": "The Kitchen BEO has a card for each course with large quantities, the guests' allergies and dietary needs across the top, and Food Ready By, the event's facts, drinks and notes beside them.",
+    "area": "Kitchen",
+    "link": "/kitchen/overview",
+    "keys": ["FLOW-1224"]
+  },
+  {
+    "kind": "Improved",
+    "text": "The printed Kitchen BEO never splits a dish over two pages, and every page has the guests' allergies and dietary needs and its page number.",
+    "area": "Kitchen",
+    "link": "/kitchen/overview",
+    "keys": ["FLOW-1226"]
+  },
+  {
+    "kind": "New",
+    "text": "The kitchen can edit a Kitchen BEO by hand: quantities, names, notes, tags, courses, drinks and dishes of its own. Edited lines are marked, and the event, its BEO and its orders stay as they are.",
+    "area": "Kitchen",
+    "link": "/kitchen/overview",
+    "keys": ["FLOW-1227"]
+  }
+]

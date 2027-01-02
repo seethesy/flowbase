@@ -64,7 +64,7 @@ type FirstVersion = {
   pricing: ProposalPricing | null;
 };
 
-const fileKey = (proposalId: string, versionId: string, extension: "docx" | "pdf") => `proposal/${proposalId}/${versionId}/proposal.${extension}`;
+export const fileKey = (proposalId: string, versionId: string, extension: "docx" | "pdf") => `proposal/${proposalId}/${versionId}/proposal.${extension}`;
 
 export async function startProposal(db: Db, actor: Actor, env: Partial<Bindings>, input: CreateInput): Promise<CreatedProposal> {
   const { start } = input;
@@ -171,7 +171,10 @@ async function fromProposal(db: Db, actor: Actor, facts: LeadFacts, proposalId: 
 }
 
 // The version's PDF, drawn here and put in the file store under its key.
-async function storedPdf(db: Db, env: Partial<Bindings>, key: string, facts: LeadFacts, template: PublishedTemplate, document: StructuredDocument): Promise<ProposalFile> {
+export async function storedPdf(
+  db: Db, env: Partial<Bindings>, key: string, facts: Omit<LeadFacts, "leadId" | "eventId" | "company">, template: PublishedTemplate, document: StructuredDocument,
+  number = 1,
+): Promise<ProposalFile> {
   const { logo, watermark } = template.content.style;
   const pictures = await storedPictures(db, env, [logo, watermark, ...document.photos].flatMap((one) => (one ? [one.attachmentId] : [])));
   const picture = (one: { attachmentId: string } | null | undefined): DocImage | null => (one && pictures.get(one.attachmentId)) || null;
@@ -189,7 +192,7 @@ async function storedPdf(db: Db, env: Partial<Bindings>, key: string, facts: Lea
   }), pdfFonts, await loadCrmName(db), title);
   const stored = new Uint8Array(bytes).buffer;
   await env.FILES?.put?.(key, stored, { httpMetadata: { contentType: PDF_TYPE } });
-  return { key, fileName: generatedFileName(title, "Proposal v1", PDF_TYPE), contentType: PDF_TYPE, size: stored.byteLength };
+  return { key, fileName: generatedFileName(title, `Proposal v${number}`, PDF_TYPE), contentType: PDF_TYPE, size: stored.byteLength };
 }
 
 // --- From a file --------------------------------------------------------------

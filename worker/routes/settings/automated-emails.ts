@@ -5,7 +5,7 @@ import { ApiError, parseBody, recordRunner, type AppEnv, type RunWithDb } from "
 import { unchanged } from "../../realtime";
 import { getAutomatedEmails, saveAutomatedEmails, sendTestEmail } from "../../records/settings/automated-emails";
 
-// /api/automated-emails: Company Settings › Templates › Automated Emails, for
+// /api/automated-emails: Company Settings › Company › Templates › Automated Emails, for
 // Admins and Sales Managers (email_templates.manage).
 //   GET  /             the switches, the templates and how sending is set up
 //   PUT  /             change the switches named

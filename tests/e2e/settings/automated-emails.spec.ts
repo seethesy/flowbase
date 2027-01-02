@@ -7,12 +7,13 @@ import { seedUsers } from "../../../worker/db/seed";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Company Settings › Templates › Automated Emails: how sending is set up, the
+// Company Settings › Company › Templates › Automated Emails: how sending is set up, the
 // switches of the emails the app sends to clients by itself, and Send me a
 // test. The test Worker sends in test mode: nothing leaves it.
 
-const ADDRESS = "/#/company-settings/templates?tab=automated-emails";
-const sections = (page: Page) => page.getByRole("tablist", { name: "Sections" });
+const ADDRESS = "/#/company-settings/company?tab=templates&section=automated-emails";
+// Templates' two sections, a switch above the page.
+const sections = (page: Page) => page.getByRole("radiogroup", { name: "Template Pages" });
 const panel = (page: Page) => page.locator("#sub-panel");
 const card = (page: Page, name: string) =>
   panel(page).locator("section.panel").filter({ has: page.getByRole("heading", { name, exact: true, level: 2 }) });
@@ -21,18 +22,18 @@ const saved = (page: Page) =>
   page.waitForResponse((response) => new URL(response.url()).pathname === "/api/automated-emails" && response.request().method() === "PUT" && response.ok());
 async function open(page: Page) {
   await page.goto(ADDRESS);
-  await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Company", level: 1 })).toBeVisible();
   await expect(card(page, "Inquiry Received")).toBeVisible();
 }
 
 test("an Admin opens Automated Emails from Templates and sees test mode, both emails and the sources", async ({ page }) => {
-  await page.goto("/#/company-settings/templates");
-  await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
-  await expect(sections(page).getByRole("tab")).toHaveText(["Templates", "Automated Emails"]);
-  // The page's own content is the first sub-tab.
+  await page.goto("/#/company-settings/company?tab=templates");
+  await expect(page.getByRole("heading", { name: "Company", level: 1 })).toBeVisible();
+  await expect(sections(page).getByRole("radio")).toHaveText(["Templates", "Automated Emails"]);
+  // The page's own content is the first section.
   await expect(page.getByRole("region", { name: "Email Templates" })).toBeVisible();
-  await sections(page).getByRole("tab", { name: "Automated Emails" }).click();
-  await expect(page).toHaveURL(/tab=automated-emails$/);
+  await sections(page).getByRole("radio", { name: "Automated Emails" }).click();
+  await expect(page).toHaveURL(/tab=templates&section=automated-emails$/);
   await expect(page.getByRole("region", { name: "Email Templates" })).toHaveCount(0);
 
   await expect(panel(page).locator("[data-setup='test']")).toHaveText("Test mode: emails go only to the shared inbox");
@@ -105,13 +106,13 @@ test("Send Me a Test says it went to the signed-in person", async ({ page }) => 
 test("an email's template name opens that template's editor in Templates", async ({ page }) => {
   await open(page);
   await card(page, "Inquiry Received").getByRole("link", { name: "We got your inquiry" }).click();
-  await expect(page).toHaveURL(/#\/company-settings\/templates\?email-template=[0-9a-f-]+$/);
+  await expect(page).toHaveURL(/#\/company-settings\/company\?tab=templates&email-template=[0-9a-f-]+$/);
   const editor = page.getByRole("dialog", { name: "Edit Email Template" });
   await expect(editor.getByRole("textbox", { name: "Name" })).toHaveValue("We got your inquiry");
   // Closing it leaves Templates, with the editor's address gone.
   await editor.getByRole("button", { name: "Cancel" }).click();
   await expect(editor).toHaveCount(0);
-  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
+  await expect(page).toHaveURL(/#\/company-settings\/company\?tab=templates$/);
   await expect(page.getByRole("region", { name: "Email Templates" })).toBeVisible();
 });
 
@@ -144,26 +145,28 @@ test("Automated Emails fits at 1280×800 with the editor open and at 390 px with
 databaseTest("a Sales Manager has Automated Emails too", async ({ page }) => {
   const manager = seedUsers.find((user) => user.role === "sales_manager")!;
   await mockBrowserAuth(page, { userId: manager.id });
-  await page.goto("/#/company-settings/templates");
-  await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
-  await expect(sections(page).getByRole("tab")).toHaveText(["Templates", "Automated Emails"]);
-  await sections(page).getByRole("tab", { name: "Automated Emails" }).click();
+  await page.goto("/#/company-settings/company?tab=templates");
+  await expect(page.getByRole("heading", { name: "Company", level: 1 })).toBeVisible();
+  await expect(sections(page).getByRole("radio")).toHaveText(["Templates", "Automated Emails"]);
+  await sections(page).getByRole("radio", { name: "Automated Emails" }).click();
   await expect(card(page, "Inquiry Received").getByRole("switch", { name: "Send Inquiry Received Emails" })).toBeChecked();
   await card(page, "Proposal Delivery").getByRole("button", { name: "Send Me a Test" }).click();
   await expect(card(page, "Proposal Delivery").getByRole("status")).toHaveText(`Test sent to ${manager.email}`);
 });
 
-databaseTest("a Salesperson has no Automated Emails sub-tab, by its address either, and the API refuses them", async ({ page }) => {
+databaseTest("a Salesperson has no Automated Emails section, by its address either, and the API refuses them", async ({ page }) => {
   const seller = seedUsers.find((user) => user.role === "salesperson")!;
   await mockBrowserAuth(page, { userId: seller.id });
   const anyApi = page.waitForRequest((request) => request.url().includes("/api/") && Boolean(request.headers().authorization));
   await page.goto(ADDRESS);
   const authorization = (await anyApi).headers().authorization ?? "";
-  await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
-  // Their Templates page as it is without the sub-tab: no row of sub-tabs at all.
+  await expect(page.getByRole("heading", { name: "Company", level: 1 })).toBeVisible();
+  // Their Templates page as it is without the section: no switch, and no row of
+  // sub-tabs, as Templates is the only page of Company they open.
   await expect(page.getByRole("region", { name: "Email Templates" })).toBeVisible();
   await expect(sections(page)).toHaveCount(0);
-  await expect(page.getByRole("tab", { name: "Automated Emails" })).toHaveCount(0);
+  await expect(page.getByRole("tablist", { name: "Sections" })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Automated Emails" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Inquiry Received", exact: true })).toHaveCount(0);
   const refused = await page.request.get("/api/automated-emails", { headers: { authorization } });
   expect(refused.status()).toBe(403);

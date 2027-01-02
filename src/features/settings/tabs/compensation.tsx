@@ -3,7 +3,7 @@ import { PayScheduleCard } from "../../staff/compensation/pay-schedule-card";
 import { PositionRatesCard } from "../../staff/compensation/position-rates";
 import { StaffRatesCard } from "../../staff/compensation/staff-rates";
 
-// Company Settings › Compensation, for people with the Staff Pay area: when
+// Company Settings › Setup › Compensation, for people with the Staff Pay area: when
 // people are paid, what each position pays, and who is paid differently.
 export function CompensationTab() {
   return <PageGrid pageKey="settings.compensation"

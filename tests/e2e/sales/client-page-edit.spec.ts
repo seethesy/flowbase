@@ -5,6 +5,7 @@ import { juniper } from "../fixtures";
 import { choose } from "../dropdown";
 import { answerDialog } from "../dialog";
 import { expectNoCrowding } from "../no-crowding";
+import { openAs } from "../notes-card";
 import { startEditing } from "../live-edit";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
@@ -133,15 +134,16 @@ test("with unsaved changes, a sidebar link or Cancel asks before discarding", as
   expect(await contactRows()).toHaveLength(2);
 });
 
-test("a role that can't change clients sees no Edit", async ({ page, browser }) => {
+test("a role that can't change clients sees no Edit", async ({ browser }) => {
   await seed();
   const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
-  // The Admin makes Clients read-only for Salespeople.
-  await page.goto("/#/company-settings/staff?tab=roles");
-  const cell = page.getByLabel("Clients for Salesperson", { exact: true });
+  // A Software Engineer makes Clients read-only for Salespeople.
+  const engineer = await openAs(browser, "software_engineer");
+  await engineer.goto("/#/developer/roles");
+  const cell = engineer.getByLabel("Clients for Salesperson", { exact: true });
   await choose(cell, { label: "Read" });
-  await page.getByRole("button", { name: "Save Permissions" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
+  await engineer.getByRole("button", { name: "Save Permissions" }).click();
+  await expect(engineer.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 
   const context = await browser.newContext();
   const other = await context.newPage();
@@ -154,8 +156,9 @@ test("a role that can't change clients sees no Edit", async ({ page, browser }) 
 
   // The Worker keeps the matrix in memory: put the seeded rule back.
   await choose(cell, { label: "Own" });
-  await page.getByRole("button", { name: "Save Permissions" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
+  await engineer.getByRole("button", { name: "Save Permissions" }).click();
+  await expect(engineer.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
+  await engineer.context().close();
 });
 
 test("a long value in Client facts wraps onto a second line at 1280 wide, in and out of Edit", async ({ page }) => {

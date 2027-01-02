@@ -8,17 +8,17 @@ import { putLayout } from "./page-grid-helpers";
 import { fieldAvailability, uiLayout } from "../../../worker/db/schema";
 import { emptyLayout } from "../../../shared/layout";
 
-// Company settings › Fields: Lead, Event and Client are separate record types, each
+// Company settings › Setup › Events › Fields: Lead, Event and Client are separate record types, each
 // with its own fields and its own Available toggles.
-const fieldsOf = (page: Page, type: "Lead" | "Event" | "Client") => page.getByRole("table", { name: `${type} Fields` });
+const fieldsOf = (page: Page, type: "Lead" | "Event" | "Client") => page.getByRole("group", { name: `${type} Fields` });
 const pick = (page: Page, type: "Lead" | "Event" | "Client") =>
   page.getByRole("radiogroup", { name: "Record Type" }).getByRole("radio", { name: type, exact: true }).click();
 const fieldNames = async (page: Page, type: "Lead" | "Event" | "Client") =>
-  (await fieldsOf(page, type).locator("tbody tr td:first-child").allTextContents()).map((text) => text.trim());
+  fieldsOf(page, type).getByRole("checkbox").evaluateAll((boxes) => boxes.map((box) => box.getAttribute("aria-label")!.replace(/ Available$/, "")));
 
 test("Lead and Event are two record types: Source and Budget are a lead's, and Event lists neither", async ({ page, isMobile }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/company-settings/events");
+  await page.goto("/#/company-settings/setup?tab=events");
   const types = page.getByRole("radiogroup", { name: "Record Type" });
   await expect(types.getByRole("radio")).toHaveText(["Lead", "Event", "Client"]);
 
@@ -43,15 +43,15 @@ test("Lead and Event are two record types: Source and Budget are a lead's, and E
 });
 
 test("a field made unavailable on Lead stays available on Event, and the save is kept", async ({ page }) => {
-  await page.goto("/#/company-settings/events");
+  await page.goto("/#/company-settings/setup?tab=events");
   await pick(page, "Lead");
   await fieldsOf(page, "Lead").getByRole("checkbox", { name: "Guests Available", exact: true }).uncheck();
   await fieldsOf(page, "Lead").getByRole("checkbox", { name: "Budget Available", exact: true }).uncheck();
   // Switching type keeps the draft.
   await pick(page, "Event");
   await expect(fieldsOf(page, "Event").getByRole("checkbox", { name: "Guests Available", exact: true })).toBeChecked();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await page.getByRole("button", { name: "Save Fields", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Fields saved." })).toBeVisible();
   const rows = await browserDb((db) => db.select({ type: fieldAvailability.recordType, unavailable: fieldAvailability.unavailable }).from(fieldAvailability));
   expect(Object.fromEntries(rows.map((row) => [row.type, row.unavailable]))).toEqual({ lead: ["budget", "guestCount"] });
 

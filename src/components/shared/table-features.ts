@@ -75,7 +75,7 @@ declare module "@tanstack/react-table" {
     // Columns (a table with codePicker in layoutTables).
     defaultHidden?: boolean;
     // The registry field a code column shows; the column is left out
-    // where the Admin made that field unavailable (Company settings › Fields).
+    // where the Admin made that field unavailable (Company settings › Setup › Events › Fields).
     field?: { source: SourceKey; key: string };
     // The Admin's header for the column (shown and exported in place
     // of the default), its alignment and its long text (wrap, or one line cut

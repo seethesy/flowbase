@@ -14,26 +14,22 @@ import { openPanel, saveAndExit, selectElement, startEditing } from "../live-edi
 const storedOf = async (pageKey: string) =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, pageKey)))[0]?.layout as LayoutDoc | undefined);
 const deleted = { at: "2026-12-04T09:00:00.000Z", by: "Admin", name: "Restore" };
-const tools = (page: Page, name: string | RegExp) => page.getByRole("toolbar", { name: typeof name === "string" ? `${name} Tools` : name });
+const tools = (page: Page, name: string) => page.getByRole("toolbar", { name: `${name} Tools` });
 
-test("Event cards' Save moves up, its hint hides, and Save still saves", async ({ page }) => {
+test("Event Cards' Save moves above the cards and still saves", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/#/company-settings/events");
+  await page.goto("/#/company-settings/setup?tab=events");
   await startEditing(page);
   await selectElement(page, "Save Event Cards");
   await tools(page, "Save Event Cards").getByRole("button", { name: "Move Save Event Cards Up", exact: true }).click();
-  await selectElement(page, /^Which cards an event page shows/);
-  await tools(page, /^Which cards an event page shows.* Tools$/).getByRole("button", { name: /^Hide / }).click();
   await saveAndExit(page);
 
   const row = (await storedOf("settings.events"))?.rows?.["settings.event-cards.title.parts"];
   expect(row?.order?.[0]).toBe("settings.event-cards.save");
-  expect(row?.items?.["settings.event-cards.hint"]?.hidden).toBe(true);
 
   await page.reload();
   const card = page.locator('[data-block-id="event-cards"]').first();
   await expect(card.getByRole("button", { name: "Save Event Cards" })).toBeVisible();
-  await expect(card).not.toContainText("Which cards an event page shows");
   // Moved first in the card, it still submits the card's form.
   await card.getByRole("checkbox").first().click();
   await card.getByRole("button", { name: "Save Event Cards" }).click();
@@ -45,7 +41,7 @@ test("the Lists card's deleted Restore leaves the archived rows and comes back f
   await browserDb((db) => db.insert(listValues).values({ listKey: "staff_position", label: "Retired position", archivedAt: new Date() }));
   const doc: LayoutDoc = { ...emptyLayout(), rows: { "lists.archived-row": { items: { "settings.list-settings.restore": { deleted } } } } };
   await browserDb((db) => db.insert(uiLayout).values({ pageKey: "settings.lists", layout: doc }));
-  await page.goto("/#/company-settings/lists");
+  await page.goto("/#/company-settings/setup?tab=lists");
   const lists = page.locator('[data-block-id="lists"]').first();
   await lists.getByRole("button", { name: /^Archived/ }).click();
   await expect(lists.getByText("Retired position")).toBeVisible();
