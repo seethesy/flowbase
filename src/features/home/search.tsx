@@ -92,7 +92,7 @@ export function GlobalSearch({ onOpen }: { onOpen: (path: string) => void }) {
         <section className="search-pages" aria-labelledby="search-pages-heading">
           <h3 id="search-pages-heading" className="search-heading"><T id="search.global-search.pages">Pages</T></h3>
           {pages.map((page) => (
-            <button key={page.to} className="search-result" onClick={() => open(page.to)}>
+            <button key={`${page.to} ${page.name}`} className="search-result" onClick={() => open(page.to)}>
               <div><strong>{page.name}</strong><span className="search-place"> · {page.place}</span></div>
               <ArrowUpRight size={17} />
             </button>

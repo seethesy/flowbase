@@ -9,7 +9,7 @@ import * as s from "../../../worker/db/schema";
 import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 import { syntheticBeoDocx, syntheticBeoPdf, syntheticBeoPdfLines } from "../../fixtures/beo/synthetic-beo";
 
-// Company settings › Imports bulk file imports as the seeded Admin, with
+// Developer › Imports bulk file imports as a Software Engineer, with
 // synthetic files only. Proposals: ten files (some .docx + PDF pairs) named the
 // team's way are matched to their events, one match is changed, the unmatched
 // file must be skipped first, and Confirm creates the proposals on the
@@ -17,6 +17,7 @@ import { syntheticBeoDocx, syntheticBeoPdf, syntheticBeoPdfLines } from "../../f
 // BEOs: five Word and PDF BEOs land on their events after review, a PDF's
 // sections filled from its text, and an event that has a BEO asks Replace or
 // Skip. E2E has no file storage, so the storage steps are answered here.
+test.use({ signInAs: "software_engineer" });
 
 const event = (id: string, title: string, date: string, status: SeedEvent["status"]): SeedEvent => ({
   ...fallGala(), id: `e0000000-0000-4000-8000-00000000${id}`, title, date, startsAt: `${date}T22:00:00.000Z`, status,
@@ -53,7 +54,7 @@ async function mockProposalStorage(page: Page) {
 test("ten proposal files land on their events, after one match is changed", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [luana, acmeThisYear, acmeNextYear, garden, testwood, brightside] });
   await mockProposalStorage(page);
-  await page.goto("/#/company-settings/imports");
+  await page.goto("/#/developer/imports");
   await page.getByRole("link", { name: "Proposal Files" }).click();
   await page.getByLabel("Proposal Files").setInputFiles([
     word("Luana_ Holiday Party 12.5.docx"), pdf("Luana_ Holiday Party 12.5.pdf"),

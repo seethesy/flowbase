@@ -54,7 +54,7 @@ test("an account someone else deactivates shows in an open Recent Changes, and S
     await mockBrowserAuth(staff);
     await staff.goto("/#/company-settings/staff");
     // Ten people a page: the search brings theirs up.
-    await staff.locator("section.panel", { hasText: "Staff Access" }).getByRole("textbox", { name: "Search", exact: true }).fill(person.email);
+    await staff.getByRole("textbox", { name: "Search name or email…" }).fill(person.email);
     const access = staff.getByRole("row").filter({ hasText: person.email });
     await access.getByRole("button", { name: "Deactivate", exact: true }).click();
     await access.getByRole("button", { name: "Reactivate", exact: true }).click();
@@ -80,6 +80,6 @@ test("the History cards fit at 1280×800 with the editor open", async ({ page })
   const cards = page.locator("#record-panel section.panel");
   await expect(page.getByRole("row", { name: /Synthetic flour/ })).toBeVisible();
   await startEditing(page);
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(2);
   for (const card of await cards.all()) await expectNoCrowding(card);
 });

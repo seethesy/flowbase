@@ -12,13 +12,6 @@
 .event-content__drop .upload-drop-zone__prompt strong { color: var(--primary-text); font-weight: 600; }
 .event-content__drop .upload-drop-zone__hint { flex-basis: 100%; }
 
-.event-content__adding { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 13px; }
-.event-content__adding li { display: flex; align-items: center; gap: 8px; min-height: 28px; }
-.event-content__adding-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.event-content__adding-state { color: var(--muted); }
-.event-content__adding li[data-state="failed"] .event-content__adding-state { color: var(--error); }
-.event-content__adding progress { flex: 0 1 120px; min-width: 40px; accent-color: var(--primary); }
-.event-content__adding li > button { margin-left: auto; }
 .event-content__empty { margin: 0; }
 
 .event-content__gallery {

@@ -148,11 +148,11 @@ test("New task starts with you as manager, no assignee, due today, and the saved
 
   const admins = seedUsers.filter((user) => user.role === "admin");
   await page.goto("/#/company-settings/company?tab=defaults");
-  await choose(page.getByLabel("Default Task Managers"), { label: "Specific People" });
+  await choose(page.getByRole("combobox", { name: "Default Task Managers" }), { label: "Specific People" });
   const named = admins.slice(0, 2);
   await choose(page.getByLabel("Specific Task Managers"), named.map((user) => user.id));
-  await page.getByRole("button", { name: "Save Defaults" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Defaults saved." })).toBeVisible();
+  await page.getByRole("button", { name: "Save Tasks" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Task defaults saved." })).toBeVisible();
 
   const context = await browser.newContext();
   const other = await context.newPage();
@@ -724,6 +724,12 @@ test("the task page doesn't crowd at 1280×800, in Edit and with the page editor
   for (const id of ["details", "notes"]) await expectNoCrowding(block(page, id));
   // Due date and time share a line inside Details.
   await expect(timeGroup(block(page, "details"), "Due Time")).toBeVisible();
+  // Event opens its list with a search box on top.
+  await block(page, "details").getByRole("combobox", { name: "Event", exact: true }).click();
+  await expect(page.getByRole("searchbox", { name: "Search Options" })).toBeVisible();
+  await expect(page.getByRole("listbox").last().getByRole("option", { name: new RegExp(fallGala().title) })).toBeVisible();
+  await expectNoCrowding(page.locator(".fb-select-list"));
+  await page.keyboard.press("Escape");
   await cancelRecord(page, pageKey);
   await startEditing(page);
   await expectNoCrowding(page.locator(".record-page-heading"));

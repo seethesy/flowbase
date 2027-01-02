@@ -7,6 +7,7 @@ import { emptyLayout } from "../../../shared/layout";
 import { baseInvoiceContent } from "../../../shared/document-template";
 import { fallGala, juniper, lead } from "../fixtures";
 import { expectNoCrowding } from "../no-crowding";
+import { openAs } from "../notes-card";
 import { editRecord } from "../record-page";
 import { eventBasics } from "../event-page";
 import { cancelEditing, inspectorTab, saveAndExit, select, startEditing } from "../live-edit";
@@ -55,8 +56,9 @@ test.describe("every routed page (sweep)", () => {
         expect.soft(block.shortBy, `${path} ${block.id}: its card stops short of the cell`).toBeLessThanOrEqual(1);
         // At a glance is the page's facts, not a card, and never folds; nor
         // does a card on a single-row page, until an Admin lets it, nor
-        // Settings' General card, whose title (what folds a card) doesn't show.
-        expect.soft(block.folds, `${path} ${block.id}: fold control`).toBe(block.id !== "at-a-glance" && !singleRowScreens.includes(path) && !(path === "/settings" && block.id === "general"));
+        // Settings' General card, whose title (what folds a card) doesn't show,
+        // nor a Photos card, which closes to one row of its own.
+        expect.soft(block.folds, `${path} ${block.id}: fold control`).toBe(block.id !== "at-a-glance" && !(path.startsWith("/inventory") && block.id === "photos") && !singleRowScreens.includes(path) && !(path === "/settings" && block.id === "general"));
         expect.soft(block.overflow, `${path} ${block.id}: content past the card's right edge`).toEqual([]);
       }
       for (const table of await reportTables(page)) {
@@ -231,14 +233,16 @@ test.describe("one table look", () => {
     await expectNoCrowding(page.locator(".invoice-actions").first());
   });
 
-  test("the permission grid keeps its sticky first column and its checkboxes", async ({ page }) => {
+  test("the permission grid keeps its sticky first column and its checkboxes", async ({ browser }) => {
+    const page = await openAs(browser, "software_engineer");
     await page.setViewportSize(desktop);
-    await page.goto("/#/company-settings/staff?tab=roles");
+    await page.goto("/#/developer/roles");
     const grid = page.getByRole("table", { name: "Area Permissions By Role" });
     await expect(grid).toBeVisible();
     expect(await grid.locator("tbody tr").first().locator(":is(th, td)").first().evaluate((cell) => getComputedStyle(cell).position)).toBe("sticky");
     await expect(grid.locator("thead th").first()).toHaveCSS("background-color", tableLook.headerFill);
     await expect(grid.locator("thead th").first()).toHaveCSS("font-size", tableLook.headerPx);
+    await page.context().close();
   });
 });
 

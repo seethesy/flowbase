@@ -51,7 +51,7 @@ import {
 import { navIconNames, type NavIconName } from "../../shared/nav-icon-names";
 
 // The navigation's icon library. The sidebar, the section tabs, the
-// editor's Page menu and the Company settings › Navigation picker all read this map;
+// editor's Page menu and the Developer › Navigation picker all read this map;
 // the saved document stores the name (shared/nav-icon-names.ts).
 export const navIcons: Record<NavIconName, { icon: LucideIcon; label: string }> = {
   dashboard: { icon: LayoutDashboard, label: "Dashboard" },

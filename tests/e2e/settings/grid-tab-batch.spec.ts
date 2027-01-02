@@ -11,8 +11,8 @@ import { expectNoCrowding } from "../no-crowding";
 // merge down, drop rules, Fit content and Equal columns, and Page defaults on the
 // real Worker and database, at 1280 × 800 with the editor open.
 
-const KEY = "inventory.photos";
-const PATH = "/#/inventory/photos";
+const KEY = "kitchen.photos";
+const PATH = "/#/kitchen/photos";
 const stored = async () =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, KEY)))[0]?.layout as LayoutDoc | undefined);
 

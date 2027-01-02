@@ -32,7 +32,7 @@ import { Attachments } from "../common/attachments";
 import { NotesCard } from "../notes/notes-card";
 import { TaskStatusPill, taskStatusPillClass } from "./task-status";
 import { ClaimButton } from "./task-table";
-import { useUpcomingEvents } from "./task-form";
+import { useEventSearch, type HeldEvent } from "../events/event-search";
 import { dateTimeLabel } from "../inventory/inventory-labels";
 import { TimeInput } from "../../components/shared/time-input";
 import { AtAGlance, useInGlance } from "../../app/live-edit/glance";
@@ -230,7 +230,8 @@ export function TaskDetail() {
   });
   const choosing = edit.editing && managing;
   const staff = useResource(["staff"], () => staffApi.list(), { reference: true, enabled: choosing });
-  const upcoming = useUpcomingEvents(choosing);
+  const offered = useEventSearch(choosing);
+  const [pickedEvent, setPickedEvent] = useState<HeldEvent>();
   if (task.error) return <ErrorText message={task.error} />;
   if (!task.data) return <RecordPlaceholder pageKey="tasks.detail" columns={taskColumns} />;
   const data = task.data;
@@ -270,13 +271,20 @@ export function TaskDetail() {
   };
   const { draft, set } = edit;
   // Details' inputs, for whoever manages the task. Inactive people already on
-  // the task stay choices; so does the task's own event when it is past.
+  // the task stay choices; so do the task's own event and the one picked here,
+  // where the list doesn't offer them by itself.
   const people = (staff.data ?? []).filter(
     (member) => member.active || draft?.assigneeIds.includes(member.id) || draft?.managerIds.includes(member.id),
   );
-  const events = data.eventId && !upcoming.some((event) => event.id === data.eventId)
-    ? [{ id: data.eventId, title: data.eventTitle ?? "Another Event", date: data.eventDate }, ...upcoming]
-    : upcoming;
+  const ownEvent: HeldEvent | null = data.eventId
+    ? { id: data.eventId, title: data.eventTitle ?? "Another Event", date: data.eventDate, dateTbd: Boolean(data.eventTitle && !data.eventDate) }
+    : null;
+  const heldEvents = [ownEvent, pickedEvent?.id === ownEvent?.id ? null : pickedEvent]
+    .filter((event): event is HeldEvent => Boolean(event && !offered.first.some((each) => each.id === event.id)));
+  const eventOption = (event: HeldEvent) => {
+    const day = offered.day(event, formatBusinessWeekdayDate);
+    return { value: event.id, label: `${event.title}${day ? ` (${day})` : ""}` };
+  };
   const inputs: TaskInputs | null = draft && managing
     ? {
         title: null,
@@ -295,11 +303,9 @@ export function TaskDetail() {
         assignees: <PeoplePicker label="Assignee" staff={people} kind="assignees" value={draft.assigneeIds} onChange={(ids) => set("assigneeIds", ids)} />,
         overseer: <PeoplePicker label="Manager" staff={people} kind="managers" value={draft.managerIds} onChange={(ids) => set("managerIds", ids)} />,
         eventTitle: (
-          <Dropdown aria-label="Event" variant="field" value={draft.eventId} onValueChange={(next) => set("eventId", next)}
-            options={[{ value: "", label: "-" }, ...events.map((event) => ({
-              value: event.id,
-              label: `${event.title}${event.date ? ` (${formatBusinessWeekdayDate(event.date)})` : ""}`,
-            }))]} />
+          <Dropdown aria-label="Event" variant="field" searchable value={draft.eventId} {...offered.asks(eventOption)}
+            onValueChange={(next) => { setPickedEvent(offered.find(next) ?? pickedEvent); set("eventId", next); }}
+            options={[{ value: "", label: "-" }, ...[...heldEvents, ...offered.first].map(eventOption)]} />
         ),
         description: (
           <textarea aria-label="Description" rows={3} maxLength={5000} value={draft.description}

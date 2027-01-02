@@ -13,7 +13,7 @@ import { NAV_LAYOUT_KEY, type NavLayoutDoc } from "../../../shared/navigation-la
 import { setPolicyMatrix } from "../../../shared/role-permissions";
 import { invalidatePolicy } from "../../../worker/records/settings/permissions";
 
-// Deleting and renaming the Admin's own tabs through the real API and
+// Deleting and renaming tabs a Software Engineer added, through the real API and
 // database: the tab's page layout, Notes docs, page header wording and "Who
 // sees this" key go or move with it, in one transaction, audit-logged.
 
@@ -23,10 +23,10 @@ const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
 const withDb: RunWithDb = (_env, run) => run(db);
 const env = { ASSETS: { fetch } } as Bindings;
-const adminId = "67200000-0000-4000-8000-000000000001";
+const engineerId = "67200000-0000-4000-8000-000000000001";
 
 const signedInAs = (role: Role) => {
-  const actor: Actor = { userId: adminId, role };
+  const actor: Actor = { userId: engineerId, role };
   const app = createApp({ withDb, resolveActor: async () => actor, loadPolicy: true });
   return (method: string, path: string, body?: unknown) =>
     app.request(
@@ -35,7 +35,8 @@ const signedInAs = (role: Role) => {
       env,
     );
 };
-const admin = signedInAs("admin");
+// Who arranges the sidebar.
+const engineer = signedInAs("software_engineer");
 const staff = signedInAs("staff");
 
 const page = "custom.sales.vendors-list";
@@ -43,7 +44,7 @@ const doc: NavLayoutDoc = {
   version: 1,
   groups: [{ id: "sales", tabs: [{ id: "pricing" }, { id: "vendors-list", custom: true, name: "Vendors list" }] }],
 };
-const tabs = (body: unknown) => admin("POST", "/api/permissions/navigation-layout/tabs", body);
+const tabs = (body: unknown) => engineer("POST", "/api/permissions/navigation-layout/tabs", body);
 const storedDoc = async () =>
   (await db.select().from(schema.uiLayout).where(eq(schema.uiLayout.pageKey, NAV_LAYOUT_KEY)))[0]?.layout as unknown as NavLayoutDoc;
 const pageKeys = async () => (await db.select({ key: schema.uiLayout.pageKey }).from(schema.uiLayout)).map((row) => row.key).sort();
@@ -59,19 +60,19 @@ beforeEach(async () => {
   invalidatePolicy();
   setPolicyMatrix(null);
   await db.insert(schema.users).values({
-    id: adminId, role: "admin", email: "nav-tabs-admin@example.test", name: "Nav Admin", mobile: "2025556720", status: "active",
+    id: engineerId, role: "software_engineer", email: "nav-tabs-engineer@example.test", name: "Nav Engineer", mobile: "2025556720", status: "active",
   });
-  // The Admin's Vendors list tab under Sales, with a page, a Note, a header
+  // A Vendors list tab of their own under Sales, with a page, a Note, a header
   // name and hidden from Salesperson.
-  expect((await admin("PUT", "/api/permissions/navigation-layout", doc)).status).toBe(200);
-  await db.insert(schema.uiLayout).values({ pageKey: page, layout: { version: 6, blocks: [] } as never, createdBy: adminId, updatedBy: adminId });
+  expect((await engineer("PUT", "/api/permissions/navigation-layout", doc)).status).toBe(200);
+  await db.insert(schema.uiLayout).values({ pageKey: page, layout: { version: 6, blocks: [] } as never, createdBy: engineerId, updatedBy: engineerId });
   await db.insert(schema.notesDocs).values({ title: "Linen", content: { type: "doc", content: [] }, source: `${page}:note-1` });
   await db.insert(schema.uiCopy).values([
     { key: `page-header.${page}.name`, text: "Vendors" },
     { key: "page-header.sales.pricing.name", text: "Prices" },
   ]);
   const hidden = { ...emptyNavHidden(), salesperson: ["sales.pricing", "sales.vendors-list"] };
-  expect((await admin("PUT", "/api/permissions/navigation", { hidden })).status).toBe(200);
+  expect((await engineer("PUT", "/api/permissions/navigation", { hidden })).status).toBe(200);
   await db.execute(sql`truncate table audit_log`);
 });
 afterAll(async () => {

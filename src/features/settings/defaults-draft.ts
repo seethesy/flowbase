@@ -1,34 +1,45 @@
 import type { BusinessDefaults } from "../../../shared/settings";
 
-// The Company tab's Defaults and SMS settings cards and the Records tab's
-// Per-guest ratio defaults card edit one settings document through
-// PUT /api/settings/defaults. Each card owns some of its fields and saves only
-// those, onto the latest saved defaults, so a save never changes another card's
-// values, saved meanwhile or still being edited.
+// Company Settings' cards for Defaults, Text Messages, Event Cards, Per-Guest
+// Ratio Defaults and the Pull List Buffer, and Developer's Monthly Text Limit,
+// edit one settings document through PUT /api/settings/defaults. Each card owns
+// some of its fields and saves only those, onto the latest saved defaults, so a
+// save never changes another card's values, saved meanwhile or still being
+// edited. The usage limits (freeTierLimits) are Developer › Connections ›
+// Usage's, which merges them the same way.
 
-export type DefaultsCard = "defaults" | "sms" | "ratios";
-const smsFields = ["urgentNotificationTypes", "monthlySmsCap"] as const satisfies readonly (keyof BusinessDefaults)[];
-const ratioFields = ["ratioDefaults"] as const satisfies readonly (keyof BusinessDefaults)[];
-const others = new Set<keyof BusinessDefaults>([...smsFields, ...ratioFields, "pullListBufferPercent"]);
+const fieldsOf = {
+  tasks: ["defaultTaskManagers", "hideCompletedTasksAfterDays"],
+  rentals: ["rentalBufferDaysBefore", "rentalBufferDaysAfter"],
+  "time-tracking": ["idleCutoffMinutes", "timeIntervalMinutes"],
+  reminders: ["addendumReminderDays", "paymentReminderDays", "productionEscalationHours", "balanceWarningDays"],
+  readiness: ["readinessStartDays"],
+  beo: ["cleanupTemplate"],
+  "payment-terms": ["paymentTerms"],
+  sms: ["urgentNotificationTypes"],
+  // The server takes it from a Software Engineer only.
+  "text-limit": ["monthlySmsCap"],
+  "event-cards": ["hiddenEventCards"],
+  ratios: ["ratioDefaults"],
+  "pull-list-buffer": ["pullListBufferPercent"],
+} as const satisfies Record<string, readonly (keyof BusinessDefaults)[]>;
+export type DefaultsCard = keyof typeof fieldsOf;
+export const defaultsCards = Object.keys(fieldsOf) as DefaultsCard[];
 
-// The fields a card owns; Defaults owns every field the other two don't.
-export function cardFields(card: DefaultsCard, defaults: BusinessDefaults): (keyof BusinessDefaults)[] {
-  if (card === "sms") return [...smsFields];
-  if (card === "ratios") return [...ratioFields];
-  return (Object.keys(defaults) as (keyof BusinessDefaults)[]).filter((key) => !others.has(key));
-}
+// The fields a card owns.
+export const cardFields = (card: DefaultsCard): readonly (keyof BusinessDefaults)[] => fieldsOf[card];
 
 // The card's fields from `values`, over the latest saved defaults.
 export function mergeCard(latest: BusinessDefaults, card: DefaultsCard, values: Partial<Record<keyof BusinessDefaults, unknown>>) {
   const merged: Record<string, unknown> = { ...latest };
-  for (const key of cardFields(card, latest)) if (key in values) merged[key] = values[key];
+  for (const key of cardFields(card)) if (key in values) merged[key] = values[key];
   return merged;
 }
 
 // Whether the card's own saved fields differ between two versions: only then
 // does its unsaved draft give way to what was saved.
 export const cardChanged = (card: DefaultsCard, before: BusinessDefaults, after: BusinessDefaults) =>
-  cardFields(card, after).some((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
+  cardFields(card).some((key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]));
 
 // ---- The form's text draft ---------------------------------------------------------------------
 
@@ -41,7 +52,8 @@ export type NumberKey =
   | "addendumReminderDays"
   | "paymentReminderDays"
   | "productionEscalationHours"
-  | "balanceWarningDays";
+  | "balanceWarningDays"
+  | "pullListBufferPercent";
 const numberKeys: NumberKey[] = [
   "rentalBufferDaysBefore",
   "rentalBufferDaysAfter",
@@ -52,6 +64,7 @@ const numberKeys: NumberKey[] = [
   "paymentReminderDays",
   "productionEscalationHours",
   "balanceWarningDays",
+  "pullListBufferPercent",
 ];
 
 export type DefaultsDraft = Omit<BusinessDefaults, NumberKey | "cleanupTemplate" | "ratioDefaults"> &

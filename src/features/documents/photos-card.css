@@ -1,0 +1,58 @@
+/* The Photos card of Inventory and of Bar Inventory. Closed it keeps one height:
+   a heading row and a row of thumbnails, whatever has loaded. */
+.photos-card { border-radius: var(--radius); }
+.photos-card.is-dragging { outline: 2px dashed var(--primary); outline-offset: 2px; }
+.photos-card > .panel { padding-block: var(--space-3); }
+.photos-card .section-heading { margin-bottom: var(--space-2); }
+.photos-card__count { color: var(--muted); font-weight: 400; }
+
+.photos-card__strip {
+  display: flex;
+  gap: 8px;
+  height: 52px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.photos-card__strip.is-message {
+  align-items: center;
+  overflow: auto;
+}
+.photos-card__strip.is-message p { margin: 0; }
+.photos-card__place {
+  flex: 0 0 70px;
+  box-sizing: border-box;
+  height: 52px;
+  border-radius: 8px;
+  background: var(--placeholder-fill);
+}
+.photos-card__open,
+.photos-card__more {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--media-tile-bg);
+  color: var(--muted);
+  cursor: zoom-in;
+}
+.photos-card__open:hover { border-color: var(--primary); }
+.photos-card__open img { width: 100%; height: 100%; object-fit: cover; }
+.photos-card__more {
+  border: 0;
+  background: var(--soft);
+  color: var(--primary-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.photos-card__more:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .photos-card__place { flex: 1 1 0; min-width: 0; max-width: 25%; }
+}

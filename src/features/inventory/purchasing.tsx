@@ -3,14 +3,15 @@ import { useState } from "react";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 import { useNavigate } from "../../app/use-navigate";
 import type { ColumnDef } from "../../components/shared/table-features";
-import { isDeletableList, orderListStatuses, type OrderList, type OrderListStatus } from "../../../shared/order-lists";
-import { addLocalDays, formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
-import { LabelT, T } from "../../app/copy";
+import { isDeletableList, listDates, orderListStatuses, type OrderList, type OrderListStatus } from "../../../shared/order-lists";
+import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
+import { LabelT, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useDeletable } from "../../app/live-edit/deletable";
 import { centsLabel } from "./inventory-labels";
 import { useResource } from "../../app/useResource";
 import { Button, DataTable, FilterBar, FormDrawer, FormField, ErrorText, ListLimit } from "../../components/shared";
+import { SegmentedControl } from "../../components/ui/segmented-control";
 import { orderListsApi } from "../../services/order-lists";
 import { weekday } from "../events/calendar-entries";
 import { FilterItem } from "../../app/live-edit/layout-row";
@@ -50,10 +51,6 @@ function OrderListStatusPill({ status }: { status: OrderListStatus }) {
   );
 }
 
-// "Dec 7 – Dec 21", month and day without the year.
-export const shortDate = (date: string) => formatBusinessDate(date).replace(/, \d{4}$/, "");
-export const listDates = (list: Pick<OrderList, "from" | "to">) =>
-  list.from === list.to ? shortDate(list.from) : `${shortDate(list.from)} – ${shortDate(list.to)}`;
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
 
 export const OrderListsLimit = ({ more }: { more: boolean | undefined }) => (
@@ -76,6 +73,7 @@ export function OrderListsTable() {
       accessorFn: (list) => statusLabels[list.status],
       cell: ({ row }) => <OrderListStatusPill status={row.original.status} />,
     },
+    { id: "title", header: "Title", accessorFn: (list) => list.title || "—" },
     { id: "dates", header: "Dates", accessorFn: (list) => list.from, cell: ({ row }) => listDates(row.original) },
     { id: "events", header: "Events", accessorFn: (list) => unique(list.lines.flatMap((line) => line.eventTitles)).join(", ") || "—" },
     { id: "lines", header: "Lines", accessorFn: (list) => list.lines.length },
@@ -166,23 +164,28 @@ export function NewOrderListButton() {
 }
 
 // "+ New order list": a date range; the list is built from the events and low
-// stock in it and opens for editing.
+// stock in it, or starts empty, and opens for editing.
 function NewOrderList({ onClose, onCreated }: { onClose: () => void; onCreated: (list: OrderList) => void }) {
   const today = utcToBusinessTime(new Date()).date;
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(addLocalDays(today, 30));
+  const [start, setStart] = useState<"suggested" | "empty">("suggested");
+  const suggestedLabel = useCopy("purchasing.new-order-list.start-suggested", "Suggested Items");
+  const emptyLabel = useCopy("purchasing.new-order-list.start-empty", "Empty List");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const create = async () => {
     setError("");
     setSaving(true);
-    try { onCreated(await orderListsApi.create(from, to)); }
+    try { onCreated(await orderListsApi.create(from, to, start === "empty")); }
     catch (cause) { setError((cause as Error).message); }
     finally { setSaving(false); }
   };
   return (
     <FormDrawer onClose={onClose} title={<T id="purchasing.new-order-list.new-order-list">New Order List</T>}
-      description={<T id="purchasing.new-order-list.built-from-the-events">Built from the events and low stock in these dates.</T>}
+      description={start === "empty"
+        ? <T id="purchasing.new-order-list.starts-empty">Starts with no items. Add Items on the list fills it.</T>
+        : <T id="purchasing.new-order-list.built-from-the-events">Built from the events and low stock in these dates.</T>}
       noValidate={false} onSubmit={create} error={error} saving={saving}
       saveLabel={<T id="purchasing.new-order-list.build-list">Build List</T>}
       cancelLabel={<T id="purchasing.new-order-list.cancel">Cancel</T>}>
@@ -192,6 +195,11 @@ function NewOrderList({ onClose, onCreated }: { onClose: () => void; onCreated: 
       <FormField label={<T id="purchasing.new-order-list.to">To</T>}>
         <input aria-label="To" type="date" required value={to} onChange={(event) => setTo(event.target.value)} />
       </FormField>
+      <div className="form-field">
+        <span><T id="purchasing.new-order-list.start-with">Start With</T></span>
+        <SegmentedControl quiet label="Start With" value={start} onChange={setStart}
+          options={[{ value: "suggested", label: suggestedLabel }, { value: "empty", label: emptyLabel }]} />
+      </div>
     </FormDrawer>
   );
 }

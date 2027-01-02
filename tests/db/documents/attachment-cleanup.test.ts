@@ -26,7 +26,7 @@ beforeAll(async () => {
 });
 // Cleared before each test and again when the file ends, so no
 // rows it wrote reach the next file on this database.
-const clearTables = sql`truncate table contracts, attachments`;
+const clearTables = sql`truncate table photo_markups, contracts, attachments`;
 beforeEach(async () => {
   await db.execute(clearTables);
 });

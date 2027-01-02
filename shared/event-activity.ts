@@ -3,8 +3,8 @@ import { fileEntrySchema } from "./file-history";
 import { id, timestamp } from "./schema-primitives";
 
 // The event page's History: one list of who changed what on the event, its
-// menu, its staffing, its payments and its files (GET /api/events/<id>/activity), read
-// from the audit rows and the status history.
+// menu, its staffing, its timeline, its payments and its files
+// (GET /api/events/<id>/activity), read from the audit rows and the status history.
 
 export const eventActivityKinds = ["details", "menu", "staffing", "payments", "files"] as const;
 export const eventActivityKindSchema = z.enum(eventActivityKinds);
@@ -17,15 +17,16 @@ export const eventActivitySchema = z.object({
   id,
   kind: eventActivityKindSchema,
   // What the entry is about: the event itself, its status, or one of its rows.
-  record: z.enum(["event", "status", "dish", "shift", "position", "payment", "scheduled_payment", "file"]),
+  // "kitchen_beo" is one save of what the kitchen changed on the Kitchen BEO by hand.
+  record: z.enum(["event", "status", "dish", "kitchen_beo", "shift", "position", "timeline", "payment", "scheduled_payment", "file"]),
   action: z.enum(["create", "update", "archive", "restore"]),
   // The app made the change on its own.
   automatic: z.boolean(),
   actorId: id.nullable(),
   actorName: z.string().nullable(),
   at: timestamp,
-  // The row's name: the dish, the position, the shift's kind or the scheduled
-  // payment's label. Empty for the event itself and for a payment.
+  // The row's name: the dish, the position, the shift's kind, the timeline
+  // entry's activity or the scheduled payment's label. Empty for the event itself and for a payment.
   subject: z.string(),
   // The amount of a payment or a scheduled payment.
   amountCents: z.number().int().nullable(),

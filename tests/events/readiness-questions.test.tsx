@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { ReadinessQuestions, readinessDue } from "../../src/features/events/readiness-questions";
+import { readinessKindTones } from "../../src/features/common/readiness-kind";
+import { readinessKindLabels } from "../../shared/recent-changes";
 import { productionApi } from "../../src/services/production";
 
 const base = { eventId: "e0000000-0000-4000-8000-000000000001", key: "one", kind: "data_gap" as const, signature: "v1", question: "Is the loading bay open?", state: "open" as const, response: null, respondedBy: null, respondedAt: null, askedByName: "Jordan Ellis", askedAt: "2026-12-01T14:00:00Z" };
@@ -20,6 +22,15 @@ describe("readiness question rows", () => {
     expect(screen.queryByText("Extra table?")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "All" }));
     expect(screen.getByText("Extra table?")).toBeInTheDocument();
+  });
+  it("shows each question's kind in the colour Company Settings gives it", () => {
+    const kinds = Object.keys(readinessKindTones) as (keyof typeof readinessKindTones)[];
+    render(<ReadinessQuestions questions={kinds.map((kind) => ({ ...base, key: kind, kind, question: `About ${kind}?` }))} onChanged={() => {}} />);
+    for (const kind of kinds) {
+      const chip = within(screen.getByText(`About ${kind}?`).closest("article")!).getByText(readinessKindLabels[kind]).closest<HTMLElement>(".pill")!;
+      expect(chip.style.getPropertyValue("--pill-fg")).toBe(`var(${readinessKindTones[kind].text})`);
+      expect(chip.style.getPropertyValue("--pill-bg")).toBe(`var(${readinessKindTones[kind].fill})`);
+    }
   });
   it("groups open staff-slot questions into one line per event with Assign", () => {
     const slot = (n: number, eventId = base.eventId, eventTitle = "Holiday party") =>

@@ -2,34 +2,43 @@ import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { startEditing, cancelEditing, saveAndExit } from "../live-edit";
 
-// Which roles see each sidebar heading and tab, on the real Worker and
-// database. Each scenario starts from an empty database: nothing hidden.
+// Which roles see each sidebar heading and tab, set by a Software Engineer on the
+// real Worker and database. Each scenario starts from an empty database: nothing
+// hidden.
+test.use({ signInAs: "software_engineer" });
 const partTime = seedUsers.find((user) => user.role === "part_time_staff")!;
 
-const saveSettings = async (page: Page) => {
-  await page.getByRole("region", { name: "Unsaved changes" }).getByRole("button", { name: "Save Permissions" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
+const openNavigation = async (page: Page) => {
+  await page.goto("/#/developer/navigation");
+  await expect(page.getByRole("list", { name: "Sidebar Headings" })).toBeVisible();
 };
-// Venues are on Network, a page of Sales without a tab.
-const venuesCell = (page: Page) => page.getByLabel("Sales › Network for Part Time Staff", { exact: true });
-const timeCell = (page: Page) => page.getByLabel("Sales › Time Tracking for Part Time Staff", { exact: true });
+const saveNavigation = async (page: Page) => {
+  await page.getByRole("button", { name: "Save Navigation" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Navigation saved." })).toBeVisible();
+};
+// Who sees one heading, tab or page without a tab: its roles, opened in its row.
+const rolesOf = async (page: Page, label: string) => {
+  await page.getByRole("button", { name: `Visible to: ${label}`, exact: true }).click();
+  return page.getByRole("group", { name: `Visible to ${label}`, exact: true });
+};
 
-test("Admin hides Sales › Network and Time Tracking from Part-time Staff", async ({ page, browser }) => {
+test("a Software Engineer hides Sales › Network and Time Tracking from Part-time Staff", async ({ page, browser }) => {
+  // The address that chose it in a grid opens Navigation.
   await page.goto("/#/company-settings/staff?tab=navigation");
-  const grid = page.getByRole("table", { name: "Navigation By Role" });
-  // Admin's column can be changed: it hides things from Admin's normal view
-  // only.
-  await expect(grid.getByLabel("Sales for Admin", { exact: true })).toBeChecked();
-  await expect(grid.getByLabel("Sales for Admin", { exact: true })).toBeEnabled();
+  await expect(page).toHaveURL(/#\/developer\/navigation$/);
+  // Admin's own view can be changed: it hides things from Admin's normal view only.
+  const admin = (await rolesOf(page, "Sales")).getByRole("checkbox", { name: /^Admin/ });
+  await expect(admin).toBeChecked();
+  await expect(admin).toBeEnabled();
   // A tab the role can't open anyway is disabled with the reason.
-  const leadsCell = grid.getByLabel("Sales › Leads for Part Time Staff", { exact: true });
-  await expect(leadsCell).toBeDisabled();
-  await expect(grid.getByRole("row").filter({ has: page.getByLabel("Sales › Leads for Part Time Staff", { exact: true }) }))
-    .toContainText("No access to Leads");
+  const leads = await rolesOf(page, "Sales › Leads");
+  await expect(leads.getByRole("checkbox", { name: /^Part Time Staff/ })).toBeDisabled();
+  await expect(leads.getByRole("listitem").filter({ hasText: "Part Time Staff" })).toContainText("No access to Leads");
 
-  await venuesCell(page).uncheck();
-  await grid.getByLabel("Sales › Time Tracking for Part Time Staff", { exact: true }).uncheck();
-  await saveSettings(page);
+  // Venues are on Network, a page of Sales without a tab.
+  for (const label of ["Sales › Network", "Sales › Time Tracking"])
+    await (await rolesOf(page, label)).getByRole("checkbox", { name: /^Part Time Staff/ }).uncheck();
+  await saveNavigation(page);
 
   const context = await browser.newContext();
   const other = await context.newPage();
@@ -53,13 +62,13 @@ test("Admin hides Sales › Network and Time Tracking from Part-time Staff", asy
   // The API still answers by area permissions: tests/db/settings/permissions.test.ts.
   await context.close();
 
-  // Admin still sees everything.
+  // The Software Engineer still sees everything.
   await page.goto("/#/sales/network?view=venues");
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sales" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Not available for your role" })).toHaveCount(0);
 });
 
-test("the live-edit popover and the Settings grid show and save the same values", async ({ page }) => {
+test("the live-edit popover and Navigation show and save the same values, and a hidden page can be shown again", async ({ page }) => {
   await page.goto("/#/sales/overview");
   await startEditing(page);
   await page.getByRole("button", { name: "Who Sees Sales › Time Tracking" }).click();
@@ -68,12 +77,13 @@ test("the live-edit popover and the Settings grid show and save the same values"
   await popover.getByRole("checkbox", { name: /^Part Time Staff/ }).uncheck();
   await saveAndExit(page);
 
-  // The grid shows what the popover saved.
-  await page.goto("/#/company-settings/staff?tab=navigation");
-  await expect(timeCell(page)).not.toBeChecked();
-  // And the popover shows what the grid saves.
-  await timeCell(page).check();
-  await saveSettings(page);
+  // Navigation shows what the popover saved.
+  await openNavigation(page);
+  const staff = (await rolesOf(page, "Sales › Time Tracking")).getByRole("checkbox", { name: /^Part Time Staff/ });
+  await expect(staff).not.toBeChecked();
+  // And the popover shows what Navigation saves.
+  await staff.check();
+  await saveNavigation(page);
   await page.goto("/#/sales/overview");
   await startEditing(page);
   await page.getByRole("button", { name: "Who Sees Sales › Time Tracking" }).click();

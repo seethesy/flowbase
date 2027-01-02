@@ -64,19 +64,25 @@ const tablePages: Record<string, string> = {
   "settings.staff-access": "/#/company-settings/staff",
   "settings.deleted-records": "/#/company-settings/history",
   "settings.settings-history": "/#/company-settings/history",
-  "settings.locations": "/#/company-settings/inventory",
-  "settings.categories": "/#/company-settings/inventory",
-  "settings.import-log": "/#/company-settings/imports",
+  "settings.locations": "/#/company-settings/setup?tab=inventory",
+  "settings.categories": "/#/company-settings/setup?tab=inventory",
+  "settings.import-log": "/#/developer/imports",
 };
 
 const fieldCardPages: Record<string, string> = {
   "settings.company/company": "/#/company-settings/company",
-  "settings.defaults/defaults": "/#/company-settings/company?tab=defaults",
+  "settings.company/invoices": "/#/company-settings/company",
+  ...Object.fromEntries(settingsFieldCards["settings.defaults"].map((card) => [`settings.defaults/${card}`, "/#/company-settings/company?tab=defaults"])),
   "settings.sms/sms-settings": "/#/company-settings/company?tab=sms",
-  "settings.staff/invite": "/#/company-settings/staff",
-  "settings.inventory/ratio-defaults": "/#/company-settings/inventory",
-  "settings.inventory/pull-list-buffer": "/#/company-settings/inventory",
+  "settings.inventory/ratio-defaults": "/#/company-settings/setup?tab=inventory",
+  "settings.inventory/pull-list-buffer": "/#/company-settings/setup?tab=inventory",
+  "settings.sms-outbox/text-limit": "/#/developer/connections?tab=sms",
 };
+// Developer's pages open for the Software Engineer alone.
+const signedInFor = (path: string, tests: () => void) => test.describe(() => {
+  test.use({ signInAs: path.startsWith("/#/developer/") ? "software_engineer" : "admin" });
+  tests();
+});
 
 test("the sweep covers every built-in card and every table with a source", () => {
   expect(Object.keys(cardPages).sort()).toEqual(Object.keys(builtinCards).sort());
@@ -106,36 +112,40 @@ for (const [key, { path, name }] of Object.entries(cardPages))
   });
 
 for (const [key, path] of Object.entries(tablePages))
-  test(`${key}: selecting the table opens its Columns`, async ({ page, isMobile }) => {
-    test.skip(isMobile, "Live edit is a desktop tool.");
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await seedEverything();
-    await opened(page, path);
-    const table = page.locator(`[data-layout-table="${key}"]`).first();
-    await table.focus();
-    await table.press("Enter");
-    const content = await inspectorTab(page, "Content");
-    await expect(content.locator(".layout-column-picker").getByRole("checkbox").first()).toBeVisible();
-    await expect(await inspectorTab(page, "Visibility")).toBeVisible();
+  signedInFor(path, () => {
+    test(`${key}: selecting the table opens its Columns`, async ({ page, isMobile }) => {
+      test.skip(isMobile, "Live edit is a desktop tool.");
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await seedEverything();
+      await opened(page, path);
+      const table = page.locator(`[data-layout-table="${key}"]`).first();
+      await table.focus();
+      await table.press("Enter");
+      const content = await inspectorTab(page, "Content");
+      await expect(content.locator(".layout-column-picker").getByRole("checkbox").first()).toBeVisible();
+      await expect(await inspectorTab(page, "Visibility")).toBeVisible();
+    });
   });
 
 for (const [key, path] of Object.entries(fieldCardPages))
-  test(`${key}: Settings form fields open their own grid`, async ({ page, isMobile }) => {
-    test.skip(isMobile, "Live edit is a desktop tool.");
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await opened(page, path);
-    const card = key.split("/")[1];
-    const grid = page.getByRole("group", { name: `Fields of ${card}`, exact: true });
-    await expect(grid).toBeVisible();
-    await expect(grid.locator("[data-box-id]").first()).toBeVisible();
-    await expect(grid.getByRole("toolbar", { name: `Fields of ${card}: Layout` })).toBeVisible();
+  signedInFor(path, () => {
+    test(`${key}: Settings form fields open their own grid`, async ({ page, isMobile }) => {
+      test.skip(isMobile, "Live edit is a desktop tool.");
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await opened(page, path);
+      const card = key.split("/")[1];
+      const grid = page.getByRole("group", { name: `Fields of ${card}`, exact: true });
+      await expect(grid).toBeVisible();
+      await expect(grid.locator("[data-box-id]").first()).toBeVisible();
+      await expect(grid.getByRole("toolbar", { name: `Fields of ${card}: Layout` })).toBeVisible();
+    });
   });
 
 test("hiding Logo keeps its saved value when Company profile is saved", async ({ page, isMobile }) => {
   test.skip(isMobile, "Live edit is a desktop tool.");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/company-settings/company");
-  await page.getByLabel("Logo").setInputFiles({
+  await page.getByLabel("Logo File").setInputFiles({
     name: "logo.png", mimeType: "image/png",
     buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==", "base64"),
   });
@@ -150,12 +160,12 @@ test("hiding Logo keeps its saved value when Company profile is saved", async ({
   await opened(page, "/#/company-settings/company");
   await (await tool(page, "Logo", "Hide Logo")).click();
   await saveAndExit(page);
-  await expect(page.getByLabel("Logo")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Logo" })).toHaveCount(0);
   await page.getByLabel("Website").fill("https://example.test");
   await page.getByRole("button", { name: "Save Company Profile" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Company profile saved." })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel("Logo")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Logo" })).toHaveCount(0);
   const saved = await readCompany();
   expect(saved.logo).toBe(originalLogo);
   expect(saved.website).toBe("https://example.test");

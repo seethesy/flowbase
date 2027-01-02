@@ -5,7 +5,7 @@ import { Facebook, Globe, Instagram, Linkedin, type LucideIcon, Music2, Plus, St
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { T, useCopy } from "../../app/copy";
-import { Allowed } from "../../app/permissions";
+import { Allowed, usePermissions } from "../../app/permissions";
 import { LoadMore, useWholeList } from "../../app/paging";
 import { useResource } from "../../app/useResource";
 import {
@@ -22,6 +22,7 @@ import {
   OptionalGroup,
   PageHeader,
   RecordBubble,
+  recordHref,
   RequiredGroup,
   RequiredStatus,
   SearchInput,
@@ -31,6 +32,7 @@ import { useFilterSet } from "../../components/filter-row";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
 import { SegmentedControl } from "../../components/ui/segmented-control";
+import { readsLeads, socialLeadScope } from "../../../shared/policy";
 import { formatPhone } from "../../../shared/phone";
 import { formatBusinessDate } from "../../../shared/time";
 import {
@@ -59,8 +61,9 @@ import "./influencers.css";
 // Marketing › Influencers: the influencers Marketing works with,
 // favorites first, with their channels and followers. A quiet switch shows the
 // Social leads view instead: leads whose source is a social channel,
-// still ordinary leads on Sales › Leads. marketing.read sees both; marketing.write
-// adds, edits and stars.
+// still ordinary leads on Sales › Leads. marketing.read sees the influencers;
+// socialLeadScope says who gets the social leads, and only they see the switch.
+// marketing.write adds, edits and stars.
 
 export const platformIcons: Record<InfluencerPlatform, LucideIcon> = {
   instagram: Instagram,
@@ -146,7 +149,10 @@ const marketingEyebrow = <T id="heading-overview.marketing.eyebrow">Marketing</T
 type View = "influencers" | "social-leads";
 
 export function MarketingInfluencers() {
-  const [view, setView] = useState<View>("influencers");
+  const { actor } = usePermissions();
+  const getsSocialLeads = actor !== null && socialLeadScope(actor) !== "none";
+  const [chosen, setView] = useState<View>("influencers");
+  const view = getsSocialLeads ? chosen : "influencers";
   const [adding, setAdding] = useState(false);
   const navigate = useNavigate();
   const influencers = useResource(["influencers", "list"], () => influencersApi.list());
@@ -158,10 +164,10 @@ export function MarketingInfluencers() {
         {/* The tab's Canva designs on Overview. */}
         <LayoutItem id="marketing-tab.links" name="Designs Link"><MarketingTabLinks tab="influencers" /></LayoutItem>
         {/* a quiet switch: it changes the list, it isn't a filter. */}
-        <LayoutItem id="marketing.influencers.view" name="Influencers or Social Leads">
+        {getsSocialLeads && <LayoutItem id="marketing.influencers.view" name="Influencers or Social Leads">
           <SegmentedControl quiet label="View" value={view} onChange={setView}
             options={[{ value: "influencers", label: influencersLabel }, { value: "social-leads", label: socialLeadsLabel }]} />
-        </LayoutItem>
+        </LayoutItem>}
       </PageHeader>
       <PageGrid pageKey="marketing.influencers">
         <Block id="list" name="List" h={20} fold={false}>
@@ -295,6 +301,9 @@ function InfluencersTable({ list, onAdd }: { list: Loaded<Influencer[]>; onAdd: 
 // ---- Social leads -----------------------------------------------------
 
 function SocialLeadsTable({ adding, onAdding }: { adding: boolean; onAdding: (adding: boolean) => void }) {
+  const { actor } = usePermissions();
+  // A row opens its lead for a person who reads leads; for anyone else it is no link.
+  const opensLeads = actor !== null && readsLeads(actor);
   const list = useWholeList(["marketing", "social-leads"], influencersApi.socialLeads);
   const [search, setSearch] = useState("");
   const filters = useFilterSet({ search: [search, setSearch, ""] });
@@ -371,7 +380,7 @@ function SocialLeadsTable({ adding, onAdding }: { adding: boolean; onAdding: (ad
       {(list.data || !list.error) && (
         <DataTable loading={!list.data} paging={{ ...list, listKey: `${list.listKey}|${term}` }} search={false} copyKey="marketing.social-leads"
           data={rows} columns={columns}
-          rowHref={(row) => `/events/${row.id}`}
+          rowHref={opensLeads ? (row) => recordHref("lead", row.id) : undefined}
           label={<T id="marketing.social-leads.label">social leads</T>} labelOne={<T id="marketing.social-leads.label-one">social lead</T>}
           tip={<T id="marketing.social-leads.empty.description">A lead whose source is Instagram, Facebook, TikTok or LinkedIn shows here and on Sales › Leads.</T>}
           empty={{ title: <T id="marketing.social-leads.empty.title">No social leads yet.</T>, icon: UserPlus }} />

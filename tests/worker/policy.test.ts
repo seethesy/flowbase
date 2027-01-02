@@ -6,6 +6,7 @@ import {
   isAdminRole,
   roles,
   type Actor,
+  type Role,
 } from "../../shared/access";
 import {
   actions,
@@ -18,6 +19,7 @@ import {
   taskScope,
   engineerOnly,
   mayOverrideStatus,
+  socialLeadScope,
   type Action,
 } from "../../shared/policy";
 import { createApp } from "../../worker/app";
@@ -89,10 +91,12 @@ const expected: Record<Action, string> = {
   "order_lists.approve": "10000000",
   "order_lists.write": "10001000",
   "users.manage": "10000000",
-  "imports.run": "10000000",
+  "imports.run": "E0000000",
   "help.manage": "10000000",
   "usage.analytics": "E0000000",
   "developer.read": "E0000000",
+  "roles.manage": "E0000000",
+  "navigation.manage": "E0000000",
   "analytics.targets": "10000000",
   "inventory.sections": "10000000",
   "inventory.write": "11101000",
@@ -127,7 +131,7 @@ it("gives every Admin both live-edit permissions", () => {
   expect(can(actor("admin"), "copy.edit")).toBe(true);
   expect(can(actor("admin"), "layout.edit")).toBe(true);
 });
-it("lets a Software Engineer do everything an Admin can, and the two actions that are theirs alone", () => {
+it("lets a Software Engineer do everything an Admin can, and the actions that are theirs alone", () => {
   for (const action of actions.filter((each) => can(actor("admin"), each)))
     expect(can(actor("software_engineer"), action), action).toBe(true);
   const alone = actions.filter((action) => roles.filter((role) => can(actor(role), action)).join() === "software_engineer");
@@ -165,6 +169,22 @@ for (const [index, role] of roles.entries()) {
     );
   });
 }
+// Whose social leads each built-in role gets on Marketing › Influencers.
+const socialLeads: Record<Role, ReturnType<typeof socialLeadScope>> = {
+  admin: "all",
+  software_engineer: "all",
+  technical: "all",
+  sales_manager: "all",
+  salesperson: "own",
+  marketing: "all",
+  kitchen_lead: "none",
+  kitchen_staff: "none",
+  staff: "none",
+  part_time_staff: "none",
+};
+it("gives each role all social leads, its own or none", () => {
+  expect(Object.fromEntries(roles.map((role) => [role, socialLeadScope(actor(role))]))).toEqual(socialLeads);
+});
 it("keeps status overrides on Admin or the assigned salesperson", () => {
   for (const role of roles) {
     const who = actor(role);

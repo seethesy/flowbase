@@ -51,7 +51,7 @@ describe("a built-in card with nothing in it", () => {
 
 describe("a built-in block meant to stay blank", () => {
   it("draws no empty card", () => {
-    render(<BlockContent pageKey="inventory.photos" block={block("filters")} content={new Map([["filters", <></>]])} record={null} builtinName="Photo Filters" />);
+    render(<BlockContent pageKey="kitchen.photos" block={block("filters")} content={new Map([["filters", <></>]])} record={null} builtinName="Photo Filters" />);
     expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.queryByText("Nothing here yet.")).toBeNull();
   });

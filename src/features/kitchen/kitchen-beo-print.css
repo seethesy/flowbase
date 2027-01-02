@@ -1,0 +1,133 @@
+/* The Kitchen BEO on paper (kitchen-beo-print.tsx). A sheet's parts are measured on
+   screen and then printed, so nothing in here depends on the medium: the rules
+   other files keep for print or for phones are set again for both. */
+@page kitchen-beo {
+  size: letter portrait;
+  margin: 0.5in;
+  /* Each sheet has its own page number. */
+  @bottom-right { content: none; }
+}
+.kitchen-event-print,
+.kitchen-sheet { page: kitchen-beo; }
+.kitchen-sheet { break-after: page; }
+.kitchen-sheet:last-of-type { break-after: auto; }
+.kitchen-paper__page {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 7.5in;
+  min-height: 936px;
+  color: var(--paper-text);
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-rendering: geometricPrecision;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.kitchen-paper__page > * { flex: none; }
+.kitchen-paper__page > .kitchen-paper__foot { margin-top: auto; }
+
+/* Measured out of sight, taking no room on screen or paper. */
+.kitchen-paper-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* The top of the first page. */
+.kitchen-paper__head { display: flow-root; }
+.kitchen-paper__head > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding-bottom: var(--space-3);
+  border-bottom: 3px solid var(--paper-accent);
+}
+.kitchen-paper__head > header > div { min-width: 0; }
+.kitchen-paper__head > header h1 { font-size: 24px; line-height: 1.25; }
+.kitchen-paper__head > header strong { display: block; font-weight: 700; }
+.kitchen-paper__head > header p { color: var(--paper-doc-muted); }
+.kitchen-paper__head > header > dl { flex: none; margin: 0; text-align: right; }
+.kitchen-paper__head dt { color: var(--paper-doc-muted); font-size: 12px; font-weight: 500; letter-spacing: 0.04em; line-height: 1.4; text-transform: uppercase; }
+.kitchen-paper__head dd { margin: 0; color: var(--paper-text); font-size: 14px; font-weight: 700; line-height: 1.4; }
+.kitchen-paper__head > header > dl > dd { font-size: 32px; line-height: 1.1; white-space: nowrap; }
+.kitchen-paper__facts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-3) 0; }
+.kitchen-paper__facts > div { min-width: 0; }
+
+/* A course's heading is a band; the space above it belongs to it. */
+.kitchen-paper__heading { padding-top: var(--space-4); }
+.kitchen-paper__heading > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--tag-dietary-border);
+  border-radius: 6px;
+  background: var(--tag-dietary-bg);
+}
+.kitchen-paper__heading h2 { min-width: 0; font-size: 16px; line-height: 1.4; letter-spacing: 0; }
+.kitchen-paper__heading small { flex: none; color: var(--paper-doc-muted); }
+.kitchen-paper__page .kitchen-course__facts { flex: none; color: var(--paper-text); }
+.kitchen-paper__page .kitchen-course__facts > span { color: var(--paper-text); }
+
+/* A dish on one line, as on the page. */
+.kitchen-paper__page .kitchen-line { grid-template-columns: 112px minmax(0, 1fr) minmax(0, 190px); gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-3); break-inside: avoid; }
+.kitchen-paper__page .kitchen-line > .kitchen-line__tags { grid-column: auto; }
+.kitchen-paper__page .kitchen-lines--uncounted > .kitchen-line { grid-template-columns: minmax(0, 1fr) minmax(0, 190px); }
+.kitchen-paper__page .kitchen-line__quantity > strong { font-size: 18px; }
+.kitchen-paper__page .kitchen-line__quantity > small,
+.kitchen-paper__page .kitchen-line__facts,
+.kitchen-paper__page .kitchen-event-value { color: var(--paper-doc-muted); }
+.kitchen-paper__page .kitchen-mark { border-color: var(--paper-ink); color: var(--paper-ink); }
+.kitchen-paper__page .kitchen-line + .kitchen-line,
+.kitchen-paper__page .kitchen-drink + .kitchen-drink { border-top: 1px solid var(--paper-rule); }
+.kitchen-paper__page .kitchen-group-note { margin: 0; padding: var(--space-2) var(--space-3); border-radius: 0; background: none; break-inside: avoid; }
+
+/* The drinks and the notes, side by side at the end. */
+.kitchen-paper__ends { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--space-5); align-items: start; }
+.kitchen-paper__ends--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kitchen-paper__page .kitchen-drink { padding: var(--space-1) var(--space-3); break-inside: avoid; }
+.kitchen-paper__text { display: flow-root; padding: var(--space-1) var(--space-3) 0; }
+.kitchen-paper__text .rich-text { color: var(--paper-text); font-size: 14px; line-height: 1.4; }
+.kitchen-paper__text .rich-text > * { margin-top: 0; margin-bottom: 0; }
+.kitchen-paper__text .rich-text a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; }
+
+/* At the foot of every page; the space above it belongs to it. */
+.kitchen-paper__foot { padding-top: var(--space-4); }
+.kitchen-paper__foot > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--paper-rule);
+  font-size: 12px;
+  font-weight: 600;
+}
+.kitchen-paper__foot span:first-child { min-width: 0; }
+.kitchen-paper__foot span:last-child { flex: none; }
+
+/* A tag reads without colour: a dark outline, thin for an allergen nobody is
+   allergic to, heavy with a warning sign for one a guest is. */
+.kitchen-paper__page .guest-tag { border: 1.25px solid var(--paper-ink); color: var(--paper-ink); }
+.kitchen-paper__page .guest-tag--plain { border-width: 0.75px; background: var(--paper); }
+.kitchen-paper__page .guest-tag--warning { border-width: 3px; box-shadow: none; font-weight: 800; }
+.kitchen-paper__page .guest-block { padding: var(--space-3); border: 1.25px solid var(--paper-ink); }
+.kitchen-paper__page .guest-block--not_reviewed { border-style: dashed; }
+.kitchen-paper__page .guest-block__columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kitchen-paper__page .guest-block--band > .guest-block__columns { flex: 2 1 420px; }
+.kitchen-paper__page .guest-block--band > .guest-block__detail { flex: 1 1 200px; }
+.kitchen-paper__page .guest-block--band > .guest-block__state { flex: 1 1 320px; }
+.kitchen-paper__page :is(.guest-block__heading, .guest-block__state) { color: var(--paper-ink); }
+
+/* The preview on screen: the sheets of paper one under another. */
+@media screen {
+  .kitchen-paper { max-width: none; overflow-x: auto; }
+  .kitchen-sheet { box-sizing: border-box; width: 8.5in; margin: 0 auto var(--space-5); padding: 0.5in; box-shadow: 0 0 0 1px var(--paper-rule); }
+}

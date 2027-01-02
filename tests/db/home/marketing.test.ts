@@ -41,6 +41,7 @@ const as = (userId: string, role: Role) => {
 const admin = as("c7800000-0000-4000-8000-000000000001", "admin");
 const marketer = as("c7800000-0000-4000-8000-000000000002", "marketing");
 const staff = as("c7800000-0000-4000-8000-000000000003", "staff");
+const salesperson = as("c7800000-0000-4000-8000-000000000004", "salesperson");
 
 const noLinks = { instagram: "", facebook: "", tiktok: "", linkedin: "", partiful: "", eventbrite: "", fever: "" };
 const poster = "https://www.canva.com/design/DAExample/view";
@@ -209,6 +210,21 @@ describe("Canva designs", () => {
     const history = JSON.stringify(await db.select().from(schema.auditLog));
     expect(history).toContain('"picture"');
     expect(history).not.toContain("data:image");
+  });
+
+  it("keeps the event of a design whose title is changed by a person who can't open the event", async () => {
+    const night = await eventId();
+    const { id } = await marketer.send<CanvaDesign>("POST", "/api/marketing/designs", { title: "Poster", url: poster, tab: "socials", eventId: night }, 201);
+    setPolicyMatrix({ ...defaultMatrix, salesperson: { ...defaultMatrix.salesperson, marketing_photos: "write" } });
+    try {
+      expect(await salesperson.send<CanvaDesign>("PATCH", `/api/marketing/designs/${id}`, { title: "New name", url: poster, tab: "socials" }))
+        .toMatchObject({ title: "New name", eventId: night, eventTitle: null });
+      expect((await salesperson.call("PATCH", `/api/marketing/designs/${id}`, { eventId: await eventId("Another night") })).status).toBe(404);
+    } finally {
+      setPolicyMatrix(null);
+    }
+    const [design] = await admin.send<CanvaDesign[]>("GET", "/api/marketing/designs?tab=socials");
+    expect(design).toMatchObject({ title: "New name", eventId: night, eventTitle: "Synthetic movie night" });
   });
 
   it("gives the numbers and a picture to whoever reads Marketing, also of an event they can't open, and to nobody else", async () => {

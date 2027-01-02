@@ -15,7 +15,7 @@ import "./lists.css";
 type Category = SkillCategory & { skills: Skill[] };
 type Run = (work: () => Promise<unknown>, notice: string) => Promise<boolean>;
 
-// Company settings › Lists › Skills: a row per category that opens on its
+// Company settings › Setup › Lists › Skills: a row per category that opens on its
 // skills, with a field to add one there. Admins add, rename, reorder and
 // archive categories and skills, and move a skill to another category as they
 // rename it. A category is archived once nothing active is left in it; archived

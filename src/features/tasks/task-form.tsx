@@ -6,10 +6,8 @@ import { peopleOptions } from "../../components/ui/people-picker";
 import { quickDue, dueDateOf, taskTypeLabels, taskTypes, type DueChoice, type TaskType } from "../../../shared/tasks";
 import { formatBusinessDate, formatBusinessTime, isBusinessTime } from "../../../shared/time";
 import { isAdminRole, taskManagerRoles } from "../../../shared/access";
-import type { FlowEvent } from "../../../shared/core-records";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { useDebounced } from "../../app/paging";
 import { AddField, created, ErrorText, FactDot, FactText, FormDrawer, HintTip, MissingBanner, RecordBubble, RequiredStatus, useRequiredFields } from "../../components/shared";
 import { eventsApi } from "../../services/core";
 import { tasksApi } from "../../services/tasks";
@@ -17,28 +15,16 @@ import { useBusinessSettings } from "../../services/settings";
 import { RoundCheck } from "../../components/ui/round-check";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { LabelT, T, useCopy } from "../../app/copy";
-import { date as eventDay } from "../events/event-format";
+import { useEventSearch, type HeldEvent } from "../events/event-search";
 import { chipSummary, peopleValue } from "./task-chips";
 import { useActiveStaff } from "./task-people";
 import { ReviewCount, ReviewCreateLabel, TaskReviewList, useTaskReview } from "./task-review-list";
 import "./tasks.css";
 
-// The new-task form, and the upcoming-event picker it shares with the task
-// lists.
+// The new-task form.
 
 export const names = (people: { name: string }[]) =>
   people.map((person) => person.name).join(", ") || "Unassigned";
-
-// Upcoming events, for the event filter and the task page's Edit (loaded
-// only once `enabled`).
-export function useUpcomingEvents(enabled = true) {
-  const events = useResource(
-    ["tasks", "event-options"],
-    async () => (await eventsApi.list({})).rows,
-    { reference: true, enabled },
-  );
-  return events.data ?? [];
-}
 
 type Required = "title" | "managers";
 
@@ -71,7 +57,7 @@ export function NewTaskDrawer({
   const [time, setTime] = useState("");
   const [timeShown, setTimeShown] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [event, setEvent] = useState<{ id: string; title: string; date?: string } | null>(
+  const [event, setEvent] = useState<HeldEvent & { title: string } | null>(
     eventId ? { id: eventId, title: eventTitle ?? "" } : null);
   const [notes, setNotes] = useState("");
   const [notesOpen, setNotesOpen] = useState(false);
@@ -88,14 +74,15 @@ export function NewTaskDrawer({
   const review = useTaskReview({ mode: "entry", rows: [], shared: { record: null, due: null, assigneeIds: [], managerIds: null }, active: many });
   const form = useRef<HTMLDivElement>(null);
   const dateInput = useRef<HTMLInputElement>(null);
-  const [eventSearch, setEventSearch] = useState("");
-  const eventTerm = useDebounced(eventSearch.trim());
-  const events = useResource(["events", "picker", eventTerm],
-    async () => (await eventsApi.list({ search: eventTerm || undefined })).rows, { reference: true, keepPrevious: true });
+  const events = useEventSearch();
+  const eventOption = (each: HeldEvent) => {
+    const text = [each.title, events.day(each)].filter(Boolean).join(" · ");
+    return { value: each.id, label: text, text };
+  };
   // Opened from an event whose name the caller didn't pass: read it.
   const opened = useResource(["events", "task-form", eventId ?? ""], () => eventsApi.get(eventId!), { enabled: Boolean(eventId && !eventTitle) });
   useEffect(() => {
-    if (opened.data && event?.id === opened.data.id && !event.title) setEvent({ id: opened.data.id, title: opened.data.title, date: opened.data.date });
+    if (opened.data && event?.id === opened.data.id && !event.title) setEvent(opened.data);
   }, [opened.data, event]);
   useEffect(() => {
     if (picking) dateInput.current?.focus();
@@ -124,10 +111,7 @@ export function NewTaskDrawer({
         : dueDate ? formatBusinessDate(dueDate) : "-";
   const dueValue = due.kind !== "none" && time ? <FactText>{dueName}<FactDot />{formatBusinessTime(time)}</FactText> : dueName;
   const tomorrow = dueDateOf({ kind: "tomorrow" }, now)!;
-  const listedEvents: Pick<FlowEvent, "id" | "title" | "date">[] = [
-    ...(event && !events.data?.some((each) => each.id === event.id) ? [{ id: event.id, title: event.title, date: event.date ?? "" }] : []),
-    ...(events.data ?? []),
-  ];
+  const listedEvents = [...(event && !events.first.some((each) => each.id === event.id) ? [event] : []), ...events.first];
   const people = (ids: "assignees" | "managers") => {
     // Someone who can't delegate picks only themself.
     const options = delegates ? peopleOptions(staff, ids) : staff.filter((member) => member.id === actor.userId);
@@ -270,15 +254,9 @@ export function NewTaskDrawer({
             onChange={(e) => e.target.value && setDue({ kind: "date", date: e.target.value })} />}
           {(timeShown || time) && due.kind !== "none" && <TimeInput compact aria-label="Due Time" value={time} onChange={(e) => setTime(e.target.value)} />}
           <span className="task-chip">
-            <Dropdown variant="pill" searchable aria-label="Event" value={event?.id ?? ""} onQueryChange={setEventSearch} placeholder={searchEvents}
-              options={listedEvents.map((each) => {
-                const text = each.date ? `${each.title} · ${eventDay(each.date)}` : each.title;
-                return { value: each.id, label: text, text };
-              })}
-              onValueChange={(id) => {
-                const picked = listedEvents.find((each) => each.id === id);
-                setEvent(picked ? { id: picked.id, title: picked.title, date: picked.date } : null);
-              }}
+            <Dropdown variant="pill" searchable aria-label="Event" value={event?.id ?? ""} placeholder={searchEvents}
+              {...events.asks(eventOption)} options={listedEvents.map(eventOption)}
+              onValueChange={(id) => setEvent(events.find(id) ?? null)}
               summary={chipSummary(<CalendarDays size={14} aria-hidden="true" />, <T id="task-lists.new-task-drawer.event">Event</T>,
                 event ? <RecordBubble kind="event" id={event.id} oneLine>{event.title || "…"}</RecordBubble> : "-")} />
             {event && <button type="button" className="task-chip__remove" aria-label={`Remove ${event.title}`} onClick={() => setEvent(null)}>

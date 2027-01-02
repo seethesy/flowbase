@@ -1,6 +1,7 @@
 import { listKeys, listLabels, type ListKey } from "../../../../shared/settings";
+import { companySettingsLink } from "../../../../shared/settings-tabs";
 
-// Company settings › Lists: which section each list sits in, the extra words
+// Company settings › Setup › Lists: which section each list sits in, the extra words
 // its search finds it by, and where its values are offered or shown. A new list
 // is one entry here beside its key in shared/settings.ts: the types, and
 // tests/settings/list-registry.test.ts, refuse a list without one.
@@ -33,7 +34,7 @@ export const listPlaces = {
   "event-page": { name: "Event Page", to: "/events/overview" },
   "event-financials": { name: "Event Financials", to: "/events/overview" },
   "task-templates": { name: "Task Templates", to: "/tasks/templates" },
-  "suggested-tasks": { name: "Suggested Tasks", to: "/company-settings/events?tab=automatic-tasks" },
+  "suggested-tasks": { name: "Suggested Tasks", to: companySettingsLink("events", "automatic-tasks") },
   "lead-form": { name: "Lead Form", to: "/leads" },
   "lead-page": { name: "Lead Page", to: "/leads" },
   "lead-filters": { name: "Lead Filters", to: "/leads" },
@@ -46,7 +47,7 @@ export const listPlaces = {
   "recipe-filters": { name: "Recipe Filters", to: "/recipes" },
   "client-recipe-book": { name: "Client Recipe Book", to: "/recipes/client" },
   "ingredient-filters": { name: "Ingredient Filters", to: "/kitchen/ingredients" },
-  "ratio-defaults": { name: "Ratio Defaults", to: "/company-settings/inventory" },
+  "ratio-defaults": { name: "Ratio Defaults", to: companySettingsLink("inventory") },
 } as const satisfies Record<string, { name: string; to: string }>;
 export type ListPlaceId = keyof typeof listPlaces;
 

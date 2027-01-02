@@ -27,7 +27,7 @@ import { NotesCard } from "../notes/notes-card";
 import { EventTasksSection } from "../tasks/task-lists";
 import { EventContentCard } from "./event-content";
 import { EditingNote } from "../../components/shared/page-edit";
-import { refreshRecords } from "../common/shared-details";
+import { refreshEventDays, refreshRecords } from "../common/shared-details";
 import { EventEditButtons, useEventEdit, useOwnSavingCards } from "./event-edit";
 import { EventGlance } from "./event-glance";
 import { EventStatusBand } from "./event-status";
@@ -54,6 +54,7 @@ export function EventOperationsPage() {
       hub.reload();
       void refreshCards();
       refreshRecords({ clientId: saved.client?.id, leadId: saved.lead?.id ?? hub.data?.event.lead?.id });
+      refreshEventDays(id);
     },
   });
   const [visibleIds, setVisibleIds] = useState<string[]>([]);

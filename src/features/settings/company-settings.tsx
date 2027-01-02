@@ -1,76 +1,85 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation, useParams } from "react-router-dom";
 import { usePermissions } from "../../app/permissions";
-import { canSee, navigationGroups } from "../../app/navigation";
+import { settingsPages, settingsPagesOf } from "../../app/settings-pages";
 import { T } from "../../app/copy";
 import { PageHeader } from "../../components/shared";
 import { NoAccess } from "../../components/shared/no-access";
-import { companySettingsLink, companySettingsViews, developerAddress, mySettingsLink, type CompanySettingsView } from "../../../shared/settings-tabs";
+import { COMPANY_SETTINGS_PATH, companySettingsPages, companySettingsViews, movedSettingsAddress, mySettingsLink, settingsAddress, type CompanySettingsPageName, type CompanySettingsView } from "../../../shared/settings-tabs";
 import { keepsOwnTemplates } from "../../../shared/visibility";
-import { CompanyTab } from "./tabs/company";
+import { CompanyProfileTab, DefaultsTab, TextMessagesTab } from "./tabs/company";
 import { CompensationTab } from "./tabs/compensation";
-import { StaffTab } from "./tabs/staff";
-import { EventsSettingsTab, ImportsTab, InventorySettingsTab, ListsTab } from "./tabs/records";
+import { StaffTab, useAddPeople } from "./tabs/staff";
+import { EventsSettingsTab, InventorySettingsTab, ListsTab } from "./tabs/records";
 import { HistoryTab } from "./tabs/history";
 import { TemplatesTab } from "./tabs/templates";
-import { NavigationTab } from "./tabs/navigation";
+import { SettingsCards } from "./settings-form";
+import { SubTabs } from "./tabs/sub-tabs";
 import "./settings.css";
 
 // Company settings, how the business works: one page per tab of its sidebar
-// heading (/company-settings/<view>). Who may open each is the tab's own rule in
-// src/app/navigation.ts. A view that is Developer's (developer-page.tsx) opens there.
+// heading (/company-settings/<view>). Company and Setup hold several pages as
+// sub-tabs, each its own page layout. Who may open each page is its own rule in
+// src/app/settings-pages.ts. An address whose page is somewhere else opens it there.
 const titles: Record<CompanySettingsView, ReactNode> = {
-  company: <T id="settings.settings-page.settings">Business Settings</T>,
-  staff: <T id="settings.staff.title">Staff and Roles</T>,
-  compensation: <T id="settings.compensation.title">Compensation</T>,
-  lists: <T id="settings.lists.title">Lists</T>,
-  events: <T id="settings.events.title">Events</T>,
-  inventory: <T id="settings.inventory.title">Inventory</T>,
-  imports: <T id="settings.imports.title">Imports</T>,
-  templates: <T id="settings.templates.title">Templates</T>,
+  company: <T id="settings.settings-page.settings">Company</T>,
+  staff: <T id="settings.staff.title">Staff</T>,
+  setup: <T id="settings.setup.title">Setup</T>,
   history: <T id="settings.history.title">History</T>,
-  navigation: <T id="settings.navigation.title">Navigation</T>,
 };
+
+// The page whose header settings (its saved layout) the title row uses: each
+// Setup page and Templates keep their own, Company's other sub-tabs share one.
+const headerPage = (page: CompanySettingsPageName) => (page === "defaults" || page === "sms" ? "company" : page);
 
 export function CompanySettingsPage() {
   const { actor } = usePermissions();
+  const addPeople = useAddPeople();
   const { view: requested } = useParams();
-  const location = useLocation();
-  const pages: Record<CompanySettingsView, ReactNode> = {
-    // Company has sub-tabs, as Staff and Events do.
-    company: <CompanyTab />,
+  const pages: Record<CompanySettingsPageName, ReactNode> = {
+    company: <CompanyProfileTab />,
+    defaults: <DefaultsTab />,
+    sms: <TextMessagesTab />,
+    templates: <TemplatesTab />,
     staff: <StaffTab />,
-    compensation: <CompensationTab />,
     lists: <ListsTab />,
     events: <EventsSettingsTab />,
     inventory: <InventorySettingsTab />,
-    imports: <ImportsTab />,
-    templates: <TemplatesTab />,
+    compensation: <CompensationTab />,
     history: <HistoryTab />,
-    navigation: <NavigationTab />,
   };
-  const tabs = navigationGroups.find((group) => group.copyId === "company-settings")!.tabs;
-  const opens = (view: CompanySettingsView) => tabs.some((tab) => tab.to === companySettingsLink(view) && canSee(tab, actor));
+  const location = useLocation();
+  const moved = movedSettingsAddress(requested, location.search);
+  if (moved) return <Navigate replace to={moved} state={location.state} />;
   const view = companySettingsViews.find((each) => each === requested);
-  const developer = developerAddress(requested, location.search);
-  if (developer) return <Navigate replace to={developer} state={location.state} />;
   // No tab named, or none there is: the first one the person may open.
   if (!view) {
-    const first = companySettingsViews.find(opens);
-    return <Navigate replace to={first ? companySettingsLink(first) : mySettingsLink} />;
+    const first = companySettingsViews.find((each) => settingsPagesOf(each, actor).length);
+    return <Navigate replace to={first ? `${COMPANY_SETTINGS_PATH}/${first}` : mySettingsLink} />;
   }
+  const open = settingsPagesOf(view, actor);
+  const params = new URLSearchParams(location.search);
+  const named = companySettingsPages[view].find((page) => page === params.get("tab"));
   // A person's own templates are in Settings › My Templates: one of them
   // (?template=), or all of them for someone who keeps none of the company's.
-  const params = new URLSearchParams(location.search);
-  if (view === "templates" && actor && keepsOwnTemplates(actor) && (params.has("template") || !opens(view))) {
-    params.set("tab", "templates");
-    return <Navigate replace to={`${mySettingsLink}?${params}`} />;
+  if (named === "templates" && actor && keepsOwnTemplates(actor) && (params.has("template") || !open.includes(named))) {
+    params.delete("tab");
+    params.set("view", "templates");
+    return <Navigate replace to={settingsAddress(`?${params}`, true)!} />;
   }
-  if (!opens(view))
+  const page = named ?? open[0];
+  if (!page || !open.includes(page))
     return <NoAccess backTo={mySettingsLink} title={<T id="settings.company-settings.no-access">You don't have access to this part of Company Settings.</T>} />;
+  const subTabs = open.map((each) => ({ tab: each, name: settingsPages[each].name, page: pages[each] }));
   return <>
-    <PageHeader pageKey={`settings.${view}`} title={titles[view]}
-      subtitle={<T id="settings.settings-page.how-flowbase-works-for-the">{"How {crmName} works for the business. Changes apply without a deploy."}</T>} />
-    <div id="record-panel">{pages[view]}</div>
+    <PageHeader key={headerPage(page)} pageKey={`settings.${headerPage(page)}`} title={titles[view]}>
+      {view === "staff" && addPeople.buttons}
+    </PageHeader>
+    <SettingsCards><div id="record-panel">
+      {view === "company" ? <SubTabs copyKey="settings.company" tabs={subTabs} />
+        : view === "setup" ? <SubTabs copyKey="settings.setup" tabs={subTabs} />
+        : pages[page]}
+    </div></SettingsCards>
+    {view === "staff" && addPeople.form}
   </>;
 }

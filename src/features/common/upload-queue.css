@@ -1,0 +1,8 @@
+/* The files a card is adding, under its heading. */
+.upload-queue { display: grid; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; font-size: 13px; }
+.upload-queue li { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.upload-queue__name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upload-queue__state { color: var(--muted); }
+.upload-queue li[data-state="failed"] .upload-queue__state { color: var(--error); }
+.upload-queue progress { flex: 0 1 120px; min-width: 40px; accent-color: var(--primary); }
+.upload-queue li > button { margin-left: auto; }

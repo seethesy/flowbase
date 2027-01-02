@@ -1,7 +1,10 @@
 import { expect, it } from "vitest";
-import { applyReceipt, estimatedTotalCents, isDeletableList, listStatusFromOrders, listVendors, mergeOrderLines,
-  orderListNotesSchema, orderListStatuses, outstanding, recordOrderInputSchema,
-  suggestOrderLines } from "../../shared/order-lists";
+import { applyReceipt, estimatedTotalCents, isDeletableList, lineReason, listDates, listStatusFromOrders, listVendors, mergeOrderLines,
+  orderListName, orderListNotesSchema, orderListStatuses, orderListUpdateSchema, outstanding, recordOrderInputSchema,
+  quantityNeeded, suggestedChanges, suggestOrderLines, type OrderLine } from "../../shared/order-lists";
+import { chosenQuantities, suggestedQuantity } from "../../src/features/inventory/order-quantities";
+import { orderListCsv } from "../../src/features/inventory/order-list-export";
+import { consumable } from "../e2e/fixtures";
 
 it("rounds a ten bottle shortage up to one twelve-bottle case", () => {
   const lines = suggestOrderLines([{
@@ -38,6 +41,54 @@ it("orders one purchase unit of an item exactly at par only from the Order tab",
   expect(suggestOrderLines([atPar], { atPar: true })).toMatchObject([{ quantity: 1, purchaseUnit: "dozen", shortage: 0 }]);
   expect(suggestOrderLines([{ ...atPar, onHand: 21 }], { atPar: true })).toEqual([]);
   expect(suggestOrderLines([{ ...atPar, onHand: 0, parLevel: 0 }], { atPar: true })).toEqual([]);
+});
+
+// All Items orders what nobody is short of.
+it("orders an item above par only in the quantity given for it, and marks the line as added by hand", () => {
+  const above = {
+    itemId: "00000000-0000-4000-8000-000000000001", itemName: "Foil", unit: "each" as const,
+    purchaseUnit: "case" as const, packCount: 12, eachSize: null, vendorId: null, vendorName: "", orderingInstructions: "",
+    onHand: 30, parLevel: 20, shortages: [],
+  };
+  const below = { ...above, itemId: "00000000-0000-4000-8000-000000000002", onHand: 0 };
+  const quantities = { [above.itemId]: 5 };
+  expect(suggestOrderLines([above, below], { atPar: true, quantities })).toMatchObject([
+    { itemId: above.itemId, quantity: 5, purchaseUnit: "case", shortage: 0, byHand: true },
+    { itemId: below.itemId, quantity: 2, shortage: 20 },
+  ]);
+  expect(suggestOrderLines([{ ...above, parLevel: null }], { quantities })).toMatchObject([{ quantity: 5, byHand: true }]);
+  // A quantity given for an item below par replaces what it needs; par is still why it is there.
+  const [typed] = suggestOrderLines([below], { atPar: true, quantities: { [below.itemId]: 7 } });
+  expect(typed.quantity).toBe(7);
+  expect(typed.byHand).toBeUndefined();
+});
+it("says why each line is on the list, on the page and in the spreadsheet", () => {
+  const line = (itemName: string, more: Partial<OrderLine>): OrderLine => ({ itemId: "00000000-0000-4000-8000-000000000001", itemName,
+    vendorId: null, vendorName: "Synthetic Farms", orderingInstructions: "", quantity: 1, purchaseUnit: "case", shortage: 0,
+    orderBy: null, eventIds: [], eventTitles: [], note: "", ...more });
+  const lines = [line("Foil", { byHand: true, quantity: 5 }), line("Napkins", {}),
+    line("Wine", { eventTitles: ["Gala", "Lunch"], orderBy: "2026-11-02", vendorName: "Synthetic Cellar", note: "Chilled" })];
+  expect(lines.map(lineReason)).toEqual(["hand", "par", "events"]);
+  expect(orderListCsv({ lines }).split("\r\n")).toEqual([
+    "Vendor,Item,Purchase Qty,Unit,Order By,Events,Note",
+    'Synthetic Cellar,Wine,1,case,"Nov 2, 2026","Gala, Lunch",Chilled',
+    "Synthetic Farms,Foil,5,case,,Added by Hand,",
+    "Synthetic Farms,Napkins,1,case,,Par Level,",
+    "",
+  ]);
+});
+it("names the items that need a quantity", () => {
+  expect(quantityNeeded(["Foil"])).toBe("Enter a quantity above zero for Foil. Only items at or below par start with one.");
+  expect(quantityNeeded(["Foil", "Cups"])).toMatch(/^Enter a quantity above zero for Foil and Cups\./);
+  expect(quantityNeeded(["Foil", "Cups", "Straws", "Lids", "Trays"])).toMatch(/for Foil, Cups, Straws and 2 more\./);
+});
+it("sends typed quantities, leaves untouched low items to the server and holds back the rest", () => {
+  const low = { ...consumable("Napkins", { subtype: "supply", onHand: 2, details: { parLevel: 10 } }), belowPar: true };
+  const high = { ...consumable("Foil", { subtype: "supply", onHand: 50, details: { parLevel: 10 } }), belowPar: false };
+  expect([low, high].map(suggestedQuantity)).toEqual(["8", ""]);
+  expect(chosenQuantities([low, high], {})).toEqual({ quantities: {}, missing: [high] });
+  expect(chosenQuantities([low, high], { [high.id]: "2.5" })).toEqual({ quantities: { [high.id]: 2.5 }, missing: [] });
+  expect(chosenQuantities([low, high], { [low.id]: "", [high.id]: "0" })).toEqual({ quantities: {}, missing: [low, high] });
 });
 
 // Ordering record and receiving.
@@ -122,4 +173,39 @@ it("adds lines after the list's own, replacing an item's line already there", ()
   expect(mergeOrderLines([line("wine", 1), line("napkins", 3)], [line("wine", 2), line("limes", 4)]))
     .toEqual([line("napkins", 3), line("wine", 2), line("limes", 4)]);
   expect(mergeOrderLines([line("wine", 1)], [])).toEqual([line("wine", 1)]);
+});
+
+it("names a list by its title, and by its dates when it has none", () => {
+  const dates = { from: "2026-12-30", to: "2027-01-13" };
+  expect(listDates(dates)).toBe("Dec 30 – Jan 13");
+  expect(listDates({ from: "2026-12-30", to: "2026-12-30" })).toBe("Dec 30");
+  expect(orderListName({ ...dates, title: "" })).toBe("Order List Dec 30 – Jan 13");
+  expect(orderListName({ ...dates, title: "" }, { dated: true })).toBe("Order List Dec 30 – Jan 13");
+  expect(orderListName({ ...dates, title: "Holiday Restock" })).toBe("Holiday Restock");
+  expect(orderListName({ ...dates, title: "Holiday Restock" }, { dated: true })).toBe("Holiday Restock (Dec 30 – Jan 13)");
+});
+
+it("takes a list's title and dates without its lines, trimming the title and capping it at 200 characters", () => {
+  expect(orderListUpdateSchema.parse({ title: "  Holiday Restock  " })).toEqual({ title: "Holiday Restock" });
+  expect(orderListUpdateSchema.parse({ from: "2026-12-30" })).toEqual({ from: "2026-12-30" });
+  expect(orderListUpdateSchema.safeParse({ title: "x".repeat(201) }).success).toBe(false);
+  expect(orderListUpdateSchema.safeParse({ to: "soon" }).success).toBe(false);
+});
+
+// Update Suggestions.
+it("says what new dates add to a list and change on it, leaving lines added by hand and unneeded ones alone", () => {
+  const line = (itemId: string, quantity: number, more: Partial<OrderLine> = {}): OrderLine => ({ itemId, itemName: itemId, vendorId: null,
+    vendorName: "Test vendor", orderingInstructions: "", quantity, purchaseUnit: "case", shortage: 0, orderBy: null, eventIds: [], eventTitles: [], note: "", ...more });
+  const onList = [line("wine", 1, { vendorName: "Another vendor", note: "Chilled" }), line("foil", 5, { byHand: true }),
+    line("limes", 2), line("mint", 3), line("ice", 4)];
+  const event = { eventIds: ["00000000-0000-4000-8000-000000000001"], eventTitles: ["Gala"], orderBy: "2026-12-28", shortage: 30 };
+  const needed = [line("wine", 3, event), line("foil", 1), line("limes", 2), line("ice", 0, { orderBy: "2026-12-29" }), line("napkins", 2)];
+  expect(suggestedChanges(onList, needed)).toEqual([
+    // A changed line keeps the vendor and the note it has on the list.
+    { was: 1, line: { ...onList[0], quantity: 3, ...event } },
+    // No quantity could be worked out, so the list's own stays.
+    { was: 4, line: { ...onList[4], orderBy: "2026-12-29" } },
+    { was: null, line: needed[4] },
+  ]);
+  expect(suggestedChanges(onList, [])).toEqual([]);
 });

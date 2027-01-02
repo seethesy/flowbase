@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, MIN_CONTRAST } from "../../shared/contrast";
 import { DARK_SURFACE, DARK_TEXT } from "../../shared/dark-colors";
+import { readinessKindTones } from "../../src/features/common/readiness-kind";
+import { defaultsCardIcons } from "../../src/features/settings/tabs/defaults";
 import { listSections } from "../../src/features/settings/lists/list-registry";
 
 // Text and status colours in Dark meet WCAG AA (4.5:1) on the
@@ -93,6 +95,18 @@ describe("Dark palette", () => {
     expect(low).toEqual([]);
     // Each section has a colour of its own.
     for (const mode of [light, dark]) expect(new Set(listSections.map(({ fill }) => hex(fill, mode))).size).toBe(listSections.length);
+  });
+
+  it.each([
+    { name: "Company Settings' Defaults icons", tones: Object.values(defaultsCardIcons).map((card) => card.tone) },
+    { name: "the readiness kinds' chips", tones: Object.values(readinessKindTones) },
+  ])("keeps $name readable, each in a colour of its own, in Light and Dark", ({ tones }) => {
+    for (const mode of [light, dark]) {
+      expect(tones.filter(({ text, fill }) => contrastRatio(hex(text, mode)!, hex(fill, mode)!) < MIN_CONTRAST)).toEqual([]);
+      expect(new Set(tones.map(({ fill }) => hex(fill, mode))).size).toBe(tones.length);
+      // Red is for deleting and for what is wrong.
+      expect(tones.map(({ text }) => hex(text, mode))).not.toContain(hex("--error", mode));
+    }
   });
 
   it("keeps white words readable on the solid fills (buttons, Closed, banners)", () => {

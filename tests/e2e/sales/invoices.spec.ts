@@ -113,8 +113,8 @@ test("the invoice email's wording, its copy address and the card due date are co
   await page.getByLabel("Invoice Email Subject", { exact: true }).fill("Your invoice, {client} ({number})");
   await page.getByLabel(/^Copy Every Emailed Invoice to/).fill("copies@example.com");
   await page.getByLabel(/^Days to Pay a Card Invoice/).fill("14");
-  await page.getByRole("button", { name: "Save Company Profile" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Company profile saved." })).toBeVisible();
+  await page.getByRole("button", { name: "Save Invoices", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Invoice settings saved." })).toBeVisible();
   await page.goto(`/#/sales/invoices/${id}`);
   const dialog = await openSend(page);
   await expect(dialog.getByLabel("Subject", { exact: true })).toHaveValue("Your invoice, Juniper Example (INV-1114)");
@@ -126,7 +126,7 @@ test("company email and phone save, fit with the editor open and print on the in
   await seedInvoice();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/company");
-  const profile = page.locator("form.settings-form").filter({ has: page.getByLabel("Company Name *") });
+  const profile = page.locator("form.settings-card-form").filter({ has: page.getByRole("textbox", { name: "Company Name" }) });
   const email = profile.getByLabel("Email", { exact: true });
   const phone = profile.getByLabel("Phone", { exact: true });
   await email.fill("office@example-catering.test");

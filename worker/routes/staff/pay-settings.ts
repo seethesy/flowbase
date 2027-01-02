@@ -6,7 +6,7 @@ import { idParam, parseBody, recordRunner, type AppEnv, type RunWithDb } from ".
 import { addStaffRate, getPayRates, removeStaffRate, savePositionPay, updateStaffRate } from "../../records/staff/pay-rates";
 import { getPaySchedule, savePaySchedule } from "../../records/staff/pay-schedule";
 
-// Company Settings › Compensation, mounted at /api/pay-settings: the pay
+// Company Settings › Setup › Compensation, mounted at /api/pay-settings: the pay
 // schedule, each position's rate and people's own rates. The Staff Pay area
 // (Admin by default); everyone else gets 403.
 export function paySettingsRoutes(options: { withDb?: RunWithDb }) {

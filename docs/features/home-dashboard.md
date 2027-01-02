@@ -4,7 +4,7 @@ The home Dashboard (`src/features/home/dashboard.tsx`, page key `dashboard.home`
 
 ## The shared layout
 
-The Admin arranges the Dashboard for everyone with live edit, like any page (`PageGrid` in `src/app/live-edit/page-grid.tsx`, saved in `ui_layout`). Which roles see each card is set on Company Settings › Staff › Roles & Access ([Roles and permissions](roles-and-permissions.md)). With no saved layout the Dashboard uses its own two-column arrangement (`dashboard.css`). Live edit always edits and shows this shared layout, never the Admin's own.
+The Admin arranges the Dashboard for everyone with live edit, like any page (`PageGrid` in `src/app/live-edit/page-grid.tsx`, saved in `ui_layout`). Which roles see each card is set there too, in the card's Visibility tab ([Roles and permissions](roles-and-permissions.md)). With no saved layout the Dashboard uses its own two-column arrangement (`dashboard.css`). Live edit always edits and shows this shared layout, never the Admin's own.
 
 ## Each person's own layout
 
@@ -23,7 +23,7 @@ Anyone who can see the Dashboard can arrange it for themselves with **Customize*
 
 `GET /api/home/dashboard-cards` lists every card the signed-in person can put on their Dashboard: the Admin's Dashboard cards their role sees, and the cards of the other pages they may open that need no record chosen. Each has its id, title, one-line description, preview kind, and the heading and page it comes from with the page's address (`shared/dashboard-cards.ts`).
 
-- The list is worked out in `shared/dashboard-library.ts`: `libraryPages` names each page with its cards, where it sits in the sidebar and the permission it needs. A page hidden from the role or removed in Company Settings › Navigation offers nothing, and neither does a card the Admin hid or deleted on its page. The Admin's own cards on those pages and on their own tabs are listed too, unless they read a record.
+- The list is worked out in `shared/dashboard-library.ts`: `libraryPages` names each page with its cards, where it sits in the sidebar and the permission it needs. A page hidden from the role or removed in Developer › Navigation offers nothing, and neither does a card the Admin hid or deleted on its page. The Admin's own cards on those pages and on their own tabs are listed too, unless they read a record.
 - A new block on a page that needs no record goes in `libraryPages`, or in `notOffered` or `pagesNotOffered` when it is no card for the Dashboard; `tests/core/dashboard-library.test.ts` fails until it is in one of them. A new address also goes in `src/features/home/library-card-pages.ts`.
 - An added card is not a copy. Its own page renders out of sight, with its own requests and permission checks, and hands only that card to the Dashboard (`src/features/home/library-card.tsx`, `src/app/live-edit/sole-card.ts`). Its filters and tabs work as on the page but don't change the Dashboard's address (`src/features/home/page-location.tsx`). A link above the card, such as Marketing › Overview, opens its page.
 

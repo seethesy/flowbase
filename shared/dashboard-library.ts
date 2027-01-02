@@ -188,9 +188,11 @@ export const libraryPages: readonly LibraryPage[] = [
   ]),
 
   page("inventory.list", { tab: "inventory.inventory", name: "Inventory", path: "/inventory", allowed: "inventory.read" }, [
+    card("photos", "Inventory Photos", "gallery", "Photos of shelves, storage and counts."),
     card("list", "Inventory", "table", "Every item with what is on hand."),
   ]),
   page("inventory.bar", { tab: "inventory.bar", name: "Bar Inventory", path: "/inventory/bar", allowed: "inventory.read" }, [
+    card("photos", "Bar Inventory Photos", "gallery", "Photos of the bar's shelves and storage."),
     card("list", "Bar Inventory", "table", "Bar stock with what is on hand."),
   ]),
   page("inventory.order", { tab: "inventory.order", name: "Order", path: "/inventory/order", allowed: "inventory.read" }, [
@@ -204,9 +206,6 @@ export const libraryPages: readonly LibraryPage[] = [
   ]),
   page("vendors.list", { tab: "inventory.vendors", name: "Vendors", path: "/vendors", allowed: "vendors.read" }, [
     card("list", "Vendors", "table", "Every vendor."),
-  ]),
-  page("inventory.photos", { tab: "inventory.photos", name: "Photos", path: "/inventory/photos", allowed: "inventory.read" }, [
-    card("gallery", "Inventory Photos", "gallery", "Photos for the inventory team."),
   ]),
 
   page("kitchen.overview", { tab: "kitchen.overview", name: "Overview", path: "/kitchen/overview", allowed: (actor) => can(actor, "events.read") && can(actor, "recipes.read") }, [
@@ -287,7 +286,6 @@ export const notOffered: readonly string[] = [
   "analytics.sales/reply-times",
   "analytics.sales/lost",
   "analytics.sales/lead-time",
-  "inventory.photos/filters",
   "kitchen.photos/filters",
   "reports.operations/dates",
   "sales.reports/actions",
@@ -306,6 +304,8 @@ export const pagesNotOffered: Record<string, string> = {
   "kitchen.packages": "Settings of the food and drink packages.",
   "messages.page": "A whole screen of its own.",
   "not-found.page": "No page.",
+  "proposals.option-editor": "One option of a proposal.",
+  "proposals.options": "One proposal's options.",
   "recipes.client-book": "A printed book.",
   "sales.time-tracking": "Holds reports.time and reports.operations.",
 };

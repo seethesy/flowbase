@@ -20,6 +20,8 @@ export const historyEntrySchema = z.object({
 export type AuditEntity =
   // A file on any record (shared/file-history.ts).
   | "attachment"
+  // The drawing over a photo, by the photo's id.
+  | "photo_markup"
   | "client"
   | "venue"
   | "event"
@@ -57,7 +59,7 @@ export type AuditEntity =
   | "sop"
   // A BEO deleted from the BEOs tab and restored.
   | "beo"
-  // An order list deleted from the Purchasing tab and restored.
+  // An order list: its title and dates, and its delete and restore.
   | "order_list"
   | "setting"
   | "list_value"
@@ -84,7 +86,7 @@ export type AuditEntity =
   // Kitchen › Packages.
   | "drink_package"
   | "food_package"
-  // Company settings › Templates: created, draft saved, published, made default.
+  // Company settings › Company › Templates: created, draft saved, published, made default.
   | "document_template"
   // Email templates, the company's and people's own: created, edited, deleted.
   | "email_template"
@@ -92,6 +94,7 @@ export type AuditEntity =
   | "client_email"
   // Proposals and their versions.
   | "proposal"
+  | "proposal_option"
   | "contract"
   | "addendum"
   // One create row per stock movement.
@@ -116,6 +119,8 @@ export type AuditEntity =
   | "pull_list_line"
   | "kitchen_menu"
   | "kitchen_menu_line"
+  // What the kitchen changed by hand on an event's Kitchen BEO: one row per save.
+  | "kitchen_beo"
   | "event_planning"
   | "truck"
   | "truck_assignment"

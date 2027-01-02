@@ -8,7 +8,7 @@ import { documentTemplates, documentTemplateVersions, listValues } from "../../d
 import { ApiError, notFound } from "../../hono";
 
 // The published templates that documents are made from and drawn with, and the ones
-// the app comes with. Company Settings › Templates changes them (document-templates.ts).
+// the app comes with. Company Settings › Company › Templates changes them (document-templates.ts).
 
 type Row = typeof documentTemplates.$inferSelect;
 const baseNames: Record<DocumentType, string> = { proposal: BASE_PROPOSAL_NAME, beo: BASE_BEO_NAME, invoice: "Base default invoice" };
@@ -47,7 +47,7 @@ export async function ensureBaseTemplates(db: Db) {
 // from template).
 export async function defaultPublishedTemplate(db: Db, type: DocumentType): Promise<PublishedTemplate> {
   const template = await findDefaultTemplate(db, type);
-  if (!template) throw new ApiError(409, "TEMPLATE_REQUIRED", "There is no default template yet. Ask the Admin to publish one in Company settings › Templates.");
+  if (!template) throw new ApiError(409, "TEMPLATE_REQUIRED", "There is no default template yet. Ask the Admin to publish one in Company settings › Company › Templates.");
   return template;
 }
 

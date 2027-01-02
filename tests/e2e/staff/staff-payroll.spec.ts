@@ -37,15 +37,16 @@ test("the directory shows Name, Positions, Role, Phone, Email and Status, and a 
 });
 
 test("an Admin adds a staff member without an account: no email and a blank role", async ({ page }) => {
-  await page.goto("/#/staff");
-  // Add without an account sits in Invite staff's More menu.
-  await choose(page.getByRole("combobox", { name: "More Ways to Add Staff" }), "Add Without an Account");
+  await page.goto("/#/company-settings/staff");
+  await page.getByRole("button", { name: "Create Staff", exact: true }).click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Name", { exact: true }).fill("Robin Runner");
   await drawer.getByLabel("Phone Number", { exact: true }).fill("2025550142");
   const created = page.waitForResponse((response) => response.url().endsWith("/api/staff") && response.request().method() === "POST");
-  await drawer.getByRole("button", { name: "Create Staff Member" }).click();
+  await drawer.getByRole("button", { name: "Create Staff", exact: true }).click();
   expect((await created).status()).toBe(201);
+  // The toast's Open is their page.
+  await page.locator(".app-toast").getByRole("link", { name: "Open" }).click();
   await expect(page.getByRole("heading", { name: "Robin Runner" })).toBeVisible();
   await expect(page.getByText("No Flowbase account").first()).toBeVisible();
   await page.goto("/#/staff");

@@ -174,8 +174,11 @@ it("lets staff upload to an event album and download the original, but not set t
 it("sets approved photos to Ready to post (migration 0187) and leaves the rest New", async () => {
   const approved = await upload(admin, "general");
   const plain = await upload(admin, "general");
+  // The flag it reads, as the table had it then.
+  await db.execute(sql`alter table attachments add column approved_for_marketing boolean not null default false`);
   await db.execute(sql`update attachments set approved_for_marketing = true where document_id = ${approved}`);
   await db.execute(sql.raw(readFileSync("drizzle/0187_flow_788_content_status.sql", "utf8")));
+  await db.execute(sql`alter table attachments drop column approved_for_marketing`);
   const listed = await items(admin, "general");
   expect(listed.find((item) => item.id === approved)?.status).toBe("ready_to_post");
   expect(listed.find((item) => item.id === plain)?.status).toBe("new");

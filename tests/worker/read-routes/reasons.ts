@@ -29,6 +29,7 @@ export const reasons: Record<string, { whole?: string; files?: string }> = {
   "/api/home/dashboard": { whole: dashboard },
   "/api/home/dashboard/:part": { whole: dashboard },
   "/api/notes/pinned": { whole: "The pages people pinned by hand, a handful in each space." },
+  "/api/order-lists/suggestions": { whole: "Checks the stock and par of every item that can be ordered; answers only the ones the dates need." },
   "/api/photos": { files: gallery },
   "/api/proposals": { whole: "A card on all proposals picks from every one the person may see; a lead's own list reads that lead's alone." },
   "/api/proposals/:id": { files: ownFiles },

@@ -7,14 +7,14 @@ import { ListSettings } from "../../src/features/settings/lists/list-settings";
 import { opensFor } from "../../src/features/settings/lists/used-in";
 import { skillsApi } from "../../src/services/skills";
 
-// Company settings › Lists: the picker and its Used In row. Invented names only.
+// Company settings › Setup › Lists: the picker and its Used In row. Invented names only.
 const viewer = vi.hoisted(() => ({ role: "admin" }));
 vi.mock("../../src/app/permissions", () => ({
   usePermissions: () => ({ actor: { userId: "u1", role: viewer.role }, can: () => true }),
 }));
 vi.mock("../../src/services/settings", () => ({ settingsApi: {}, useBusinessSettings: () => fallbackSettings }));
 
-const mount = async (address = "/company-settings/lists") => {
+const mount = async (address = "/company-settings/setup?tab=lists") => {
   render(<MemoryRouter initialEntries={[address]}><ListSettings /></MemoryRouter>);
   // The skills load.
   await act(async () => {});
@@ -35,7 +35,7 @@ describe("the Lists picker", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("shows the chosen list with its section, and every list with its number of values", async () => {
-    await mount("/company-settings/lists?list=event_type");
+    await mount("/company-settings/setup?tab=lists&list=event_type");
     expect(field()).toHaveTextContent("Event Types · Sales and Events");
     const panel = open();
     expect(within(panel).getAllByRole("group").map((group) => group.querySelector("p")?.textContent))
@@ -84,10 +84,10 @@ describe("Used In", () => {
   const places = () => within(screen.getByRole("list", { name: "Used in" })).getAllByRole("listitem");
 
   it("links each place, and says when a list is used nowhere", async () => {
-    await mount("/company-settings/lists?list=event_type");
+    await mount("/company-settings/setup?tab=lists&list=event_type");
     expect(places().map((place) => [place.textContent, within(place).getByRole("link").getAttribute("href")])).toEqual([
       ["Lead Form", "/leads"], ["Event Page", "/events/overview"], ["Proposals", "/proposals"],
-      ["Suggested Tasks", "/company-settings/events?tab=automatic-tasks"], ["Sales Reports", "/sales/analytics"],
+      ["Suggested Tasks", "/company-settings/setup?tab=events&section=automatic-tasks"], ["Sales Reports", "/sales/analytics"],
     ]);
     fireEvent.click(field());
     fireEvent.click(screen.getByRole("option", { name: /^Vehicles/ }));
@@ -97,9 +97,9 @@ describe("Used In", () => {
 
   it("shows a place the viewer can't open as a plain chip", async () => {
     viewer.role = "staff";
-    await mount("/company-settings/lists?list=event_type");
+    await mount("/company-settings/setup?tab=lists&list=event_type");
     const staff: Actor = { userId: "u1", role: "staff" };
-    expect(opensFor("/company-settings/events?tab=automatic-tasks", staff)).toBe(false);
+    expect(opensFor("/company-settings/setup?tab=events&section=automatic-tasks", staff)).toBe(false);
     const suggested = places().find((place) => place.textContent === "Suggested Tasks")!;
     expect(within(suggested).queryByRole("link")).toBeNull();
     // A place their role opens stays a link.

@@ -277,8 +277,8 @@ it("turns every record of the single pipeline into a lead, an event or a linked 
       lost_reason: string; assigned_salesperson_id: string | null; channel: string; event_type: string }[]>`
       select id, status, event_id, archived_at, merged_into_lead_id, event_name, name, event_date::text, start_time, end_time, client_id,
         lost_reason, assigned_salesperson_id, channel, event_type from leads`;
-    const events = await client<{ id: string; status: string; lead_id: string | null; internal: boolean; merged_into_event_id: string | null }[]>`
-      select id, status, lead_id, internal, merged_into_event_id from events`;
+    const events = await client<{ id: string; status: string; lead_id: string | null; internal: boolean }[]>`
+      select id, status, lead_id, internal from events`;
     const lead = (leadId: string) => leads.find((row) => row.id === leadId);
     const event = (eventId: string) => events.find((row) => row.id === eventId);
     const leadOf = (eventId: string) => leads.find((row) => row.event_id === eventId);
@@ -352,7 +352,6 @@ it("turns every record of the single pipeline into a lead, an event or a linked 
     // A merged-away record is an archived lead pointing at the lead it was merged into.
     expect(lead(ids.mergedAway)).toMatchObject({ merged_into_lead_id: ids.pSent });
     expect(lead(ids.mergedAway)?.archived_at).not.toBeNull();
-    expect(events.every((row) => row.merged_into_event_id === null)).toBe(true);
 
     // Proposals follow the lead.
     const proposals = Object.fromEntries((await client<{ id: string; lead_id: string }[]>`select id, lead_id from proposals`).map((row) => [row.id, row.lead_id]));

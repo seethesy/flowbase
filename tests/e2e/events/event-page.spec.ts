@@ -9,6 +9,7 @@ import { block } from "../record-page";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { choose, optionTexts } from "../dropdown";
+import { chooseList } from "../lists";
 import { baseInvoiceContent } from "../../../shared/document-template";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
@@ -355,7 +356,7 @@ test("a typed revenue replaces the invoice's, and clearing it brings the invoice
   await expect(revenue).toContainText("From the invoice");
 });
 
-test("a category typed on a cost line joins the Cost categories in Settings, and stays on the line once removed there", async ({ page }) => {
+test("a category typed on a cost line joins the Cost Categories list in Settings, and stays on the line once removed there", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
   await page.goto(`/#/events/${fallGala().id}`);
   await card(page, "Financials").getByRole("button", { name: "Add Cost" }).click();
@@ -366,12 +367,10 @@ test("a category typed on a cost line joins the Cost categories in Settings, and
   await expect(category).toHaveText("Valet");
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.eventCostLines)).map((line) => line.category))).toEqual(["Valet"]);
 
-  await page.goto("/#/company-settings/events");
-  const categories = card(page, "Cost Categories");
-  const valet = categories.getByRole("listitem").filter({ hasText: "Valet" });
-  await expect(valet).toBeVisible();
-  await valet.getByRole("button", { name: "Archive" }).click();
-  await expect(categories.getByText("Valet archived.")).toBeVisible();
+  await page.goto("/#/company-settings/setup?tab=lists");
+  await chooseList(page, "Cost Categories");
+  await page.getByRole("list", { name: "Cost Categories" }).getByRole("button", { name: "Archive Valet", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Archived/ })).toBeVisible();
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(category).toHaveText("Valet");
 });

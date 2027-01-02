@@ -117,8 +117,8 @@ test("a link to the old place of a personal template opens it under My Templates
     await expect(page, old).toHaveURL(new RegExp(`#/settings\\?template=${id}&tab=templates$`));
     await expect(page.getByRole("textbox", { name: "Template name" }), old).toHaveValue("Copy of Base default proposal");
   }
-  // Company settings › Templates has the company's only, and says where theirs are.
-  await page.goto("/#/company-settings/templates");
+  // Company settings › Company › Templates has the company's only, and says where theirs are.
+  await page.goto("/#/company-settings/company?tab=templates");
   await expect(page.getByRole("region", { name: "Email Templates" })).toBeVisible();
   await expect(page.getByText("Copy of Base default proposal")).toHaveCount(0);
   await page.getByRole("link", { name: "Your own templates are in Settings › My Templates" }).click();

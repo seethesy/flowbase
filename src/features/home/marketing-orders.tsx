@@ -18,12 +18,11 @@ import { useFilterSet } from "../../components/filter-row";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { statusPillClass } from "../../components/ui/status-pill";
 import { marketingApi } from "../../services/marketing";
-import { eventsApi } from "../../services/core";
 import { staffApi } from "../../services/staff";
 import { EventPicker } from "../events/event-picker";
+import { useFormEvent } from "../events/form-event";
 import { centsLabel } from "../inventory/inventory-labels";
 import { formatBusinessDate } from "../../../shared/time";
-import type { FlowEvent } from "../../../shared/core-records";
 import {
   isOpenOrder,
   marketingOrderStatusLabels,
@@ -102,7 +101,7 @@ export function MarketingOrdersTable() {
       id: "event",
       header: "Event",
       accessorFn: (order) => order.event?.title ?? "",
-      cell: ({ row }) => (row.original.event ? <RecordBubble kind="event" id={row.original.event.id}>{row.original.event.title}</RecordBubble> : "—"),
+      cell: ({ row }) => <OrderEvent event={row.original.event} />,
     },
     {
       id: "placedOn",
@@ -170,6 +169,11 @@ export function MarketingOrdersTable() {
   );
 }
 
+// The event an order is for: its name for someone who may open the event, a dash
+// for anyone else, as for an order with no event.
+const OrderEvent = ({ event }: { event: MarketingOrder["event"] }) =>
+  event && event.title !== null ? <RecordBubble kind="event" id={event.id}>{event.title}</RecordBubble> : <>—</>;
+
 // An order's fields while New order or Edit order is open, and the input
 // they save.
 function useOrderDraft(order?: MarketingOrder) {
@@ -184,10 +188,8 @@ function useOrderDraft(order?: MarketingOrder) {
   });
   const [status, setStatus] = useState<MarketingOrderStatus>(order?.status ?? "not_placed");
   const [pickupById, setPickupById] = useState(order?.pickupBy?.id ?? "");
-  const startEvent = order?.event?.id ?? null;
-  const loaded = useResource(["events", "one", startEvent ?? "none"], () => eventsApi.get(startEvent!), { enabled: Boolean(startEvent) });
-  const [event, setEvent] = useState<FlowEvent | null | undefined>(undefined);
-  const chosenEvent = event === undefined ? (loaded.data ?? null) : event;
+  // An order names its event to the people who may open it.
+  const event = useFormEvent(order?.event ? { ...order.event, mayOpen: order.event.title !== null } : null);
   const people = usePickupPeople(true);
   const set = (key: keyof typeof fields) => (value: string) => setFields((current) => ({ ...current, [key]: value }));
   // The input to save, or the reason it can't be.
@@ -202,12 +204,12 @@ function useOrderDraft(order?: MarketingOrder) {
       status,
       pickupById: pickupById || null,
       pickupDate: fields.pickupDate || null,
-      eventId: chosenEvent?.id ?? null,
+      eventId: event.event?.id ?? null,
       costCents: fields.cost.trim() ? Math.round(Number(fields.cost) * 100) : null,
       notes: fields.notes,
     };
   };
-  return { fields, set, status, setStatus, pickupById, setPickupById, eventLoading: Boolean(startEvent) && loaded.loading, chosenEvent, setEvent, people, input };
+  return { fields, set, status, setStatus, pickupById, setPickupById, event, people, input };
 }
 
 // Whether the form that asks is still the one open when its save ends.
@@ -289,7 +291,7 @@ function NewOrderForm({ onClose, onSaved }: { onClose: () => void; onSaved: (sti
               onValueChange={(value) => draft.setStatus(value as MarketingOrderStatus)} />
           </AddField>
         </div>
-        <EventPicker optional value={draft.chosenEvent} onChange={draft.setEvent} />
+        <EventPicker optional value={draft.event.event} onChange={draft.event.pick} />
         <div className="order-form__grid">
           <AddField label={<T id="marketing-orders.form.pickup-by">Pickup By</T>}
             hint={<T id="marketing-orders.form.pickup-by-hint">They are told when named, and again when it is ready.</T>}>
@@ -401,7 +403,7 @@ function OrderForm({ order, onClose, onSaved }: { order: MarketingOrder; onClose
           <input type="number" step="any" min={0} aria-label="Cost" value={fields.cost} onChange={(e) => set("cost")(e.target.value)} />
         </FormField>
       </div>
-      {draft.eventLoading ? <FormPlaceholder labels={[<T key="event" id="events.event-picker.event-optional">Event</T>]} /> : <EventPicker optional value={draft.chosenEvent} onChange={draft.setEvent} />}
+      {draft.event.loading ? <FormPlaceholder labels={[<T key="event" id="events.event-picker.event-optional">Event</T>]} /> : <EventPicker optional value={draft.event.event} onChange={draft.event.pick} />}
       <FormField label={<T id="marketing-orders.form.notes">Notes</T>}>
         <textarea aria-label="Notes" rows={3} maxLength={5000} value={fields.notes} onChange={(e) => set("notes")(e.target.value)} />
       </FormField>
@@ -442,7 +444,7 @@ function OrderView({ order, onClose, onChanged }: { order: MarketingOrder; onClo
           <dd>{order.trackingUrl ? <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer">{order.trackingNumber} <ExternalLink aria-hidden size={11} /></a> : order.trackingNumber || "—"}</dd>
           <dt><T id="marketing-orders.form.pickup-by">Pickup By</T></dt><dd>{order.pickupBy?.name ?? "—"}</dd>
           <dt><T id="marketing-orders.form.pickup-date">Pickup Date</T></dt><dd>{order.pickupDate ? formatBusinessDate(order.pickupDate) : "—"}</dd>
-          <dt><T id="marketing-orders.view.event">Event</T></dt><dd>{order.event ? <RecordBubble kind="event" id={order.event.id}>{order.event.title}</RecordBubble> : "—"}</dd>
+          <dt><T id="marketing-orders.view.event">Event</T></dt><dd><OrderEvent event={order.event} /></dd>
           <dt><T id="marketing-orders.form.cost">Cost ($)</T></dt><dd>{centsLabel(order.costCents)}</dd>
           <dt><T id="marketing-orders.form.notes">Notes</T></dt><dd>{order.notes || "—"}</dd>
         </dl>

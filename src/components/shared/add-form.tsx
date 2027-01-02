@@ -14,7 +14,8 @@ import "./add-form.css";
 // small ⓘ beside its label, chosen records and people as bubbles, nothing red
 // before the first press of the main button, then a message under each missing
 // field, a banner at the top and focus on the first missing field. FormDrawer's
-// `add` turns them on; edit forms and Settings keep hints as text.
+// `add` turns them on; edit forms keep hints as text. A Company Settings card's
+// form (settings-form.tsx) takes the ⓘ hints alone.
 
 const InAddForm = createContext(false);
 export function AddFormScope({ children }: { children: ReactNode }) {

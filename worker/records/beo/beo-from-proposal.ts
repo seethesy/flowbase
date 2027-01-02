@@ -14,6 +14,7 @@ import { can } from "../../policy";
 import { writeAudit } from "../../audit/log";
 import { emitDomainEvent } from "../../jobs/queue";
 import { eventSnapshot, instants, lockVisibleEvent } from "../events/events";
+import { moveEventDays } from "../events/event-days";
 import { markPlanningStale } from "../events/planning-stale";
 import { syncEventHolds } from "../events/holds";
 import { requestEventRecompute } from "../inventory/allocations";
@@ -97,6 +98,9 @@ async function applyEventFields(tx: DbLike, actor: Actor, eventId: string, mappi
   if (!Object.keys(changes).length) return;
   const before = await eventSnapshot(tx, eventId);
   const [saved] = await tx.update(events).set({ ...changes, updatedBy: actor.userId }).where(eq(events.id, eventId)).returning();
+  // What the event already had moves with a new date; the entries this build adds
+  // are written on that date after this.
+  await moveEventDays(tx, actor, eventId, current.startsAt, saved.startsAt);
   if (current.leadId) await writeEventToLead(tx, actor, current.leadId, current, saved, { made });
   await writeAudit(tx, actor, { entityType: "event", entityId: eventId, action: "update", before, after: await eventSnapshot(tx, eventId) });
   await emitDomainEvent(tx, { name: "event.updated", entityId: eventId });

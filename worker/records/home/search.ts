@@ -1,8 +1,9 @@
 import { canSeeField } from "../../../shared/visibility";
-import { and, desc, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { type Actor } from "../../../shared/access";
 import { leadPath } from "../../../shared/leads";
+import { listDates, orderListName } from "../../../shared/order-lists";
 import {
   SEARCH_MAX_LENGTH,
   SEARCH_MIN_LENGTH,
@@ -17,6 +18,7 @@ import {
   events,
   leads,
   allInventoryItems,
+  orderLists,
   recipes,
   vendorContacts,
   vendors,
@@ -266,6 +268,20 @@ async function searchRecipes(db: DbLike, actor: Actor, q: Query) {
   }));
 }
 
+// Order lists are found by their title, for whoever may see them; one named only
+// by its dates has none to match.
+async function searchOrderLists(db: DbLike, actor: Actor, q: Query) {
+  if (!can(actor, "order_lists.write")) return [];
+  const score = textScore(orderLists.title, q);
+  const rows = await db
+    .select({ id: orderLists.id, title: orderLists.title, from: orderLists.fromDate, to: orderLists.toDate, score: toNumber(score) })
+    .from(orderLists)
+    .where(and(isNull(orderLists.archivedAt), ne(orderLists.title, ""), sql`${score} >= ${SEARCH_THRESHOLD}`))
+    .orderBy(desc(score), desc(orderLists.createdAt))
+    .limit(PER_TYPE);
+  return rows.map((row) => ({ id: row.id, title: orderListName(row), subtitle: listDates(row), score: row.score }));
+}
+
 // The best matches across every type the caller may see, best first. A query
 // shorter than SEARCH_MIN_LENGTH returns nothing.
 export async function globalSearch(
@@ -294,6 +310,7 @@ export async function globalSearch(
     ["item", await searchItems(db, q)],
     ["vendor", await searchVendors(db, actor, q)],
     ["recipe", await searchRecipes(db, actor, q)],
+    ["order_list", await searchOrderLists(db, actor, q)],
   ];
   return groups
     .flatMap(([type, rows]) =>

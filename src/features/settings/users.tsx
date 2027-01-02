@@ -5,22 +5,24 @@ import { useState, type ReactNode } from "react";
 import type { ColumnDef } from "../../components/shared/table-features";
 import {
   inviteInputSchema,
+  staffAccessSchema,
   userDeliverySchema,
   userSchema,
+  type StaffAccess,
   type User,
   type UserAction,
 } from "../../../shared/users";
 import { activeRoleKeys, mayGiveRole } from "../../../shared/access";
 import { useResource } from "../../app/useResource";
 import { request } from "../../services/core";
-import { AddField, Button, created, DataTable, ErrorText, FilterBar, FormDrawer, MissingBanner, RecordBubble, RequiredGroup, RequiredStatus, RoleText, Section, useRequiredFields } from "../../components/shared";
-
+import { AddField, Button, created, DataTable, ErrorText, FilterBar, FormDrawer, MissingBanner, RecordBubble, RequiredGroup, RequiredStatus, RoleText, SearchInput, useRequiredFields } from "../../components/shared";
+import { useFilterSet } from "../../components/filter-row";
+import { FilterItem } from "../../components/table-filters";
 import { roleLabel } from "../../services/users";
 import { rolesApi } from "../../services/roles";
 import { staffApi } from "../../services/staff";
-import { T } from "../../app/copy";
-import { SettingsFieldBox, SettingsFields } from "./settings-fields";
-import { LayoutRow } from "../../app/live-edit/layout-row";
+import { Plural, T, useCopy } from "../../app/copy";
+
 const actions: Record<User["status"], UserAction[]> = {
   pending: ["resend", "revoke"],
   active: ["deactivate"],
@@ -34,28 +36,18 @@ const labels: Record<UserAction, string> = {
   reactivate: "Reactivate",
 };
 
-// Company settings › Staff: the Users page's two cards. Both read the same
-// "admin-users" list, so an invite shows in Staff access at once.
-const adminUsers = () => request(userSchema.array(), "/api/admin/users");
+// Company Settings › Staff: everyone's access, and the form that invites someone.
+const staffAccess = () => request(staffAccessSchema.array(), "/api/admin/users");
 const signInLinkSent = "They already have a sign-in. We sent them a sign-in link.";
+// Someone who works here without an account says so in place of Active.
+const statusOf = (person: StaffAccess) => (!person.hasAccount && person.status === "active" ? "no_account" : person.status);
 const messageOf = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
-// Sends the invite in an Email, Role and Mobile number form and says what went
-// out. Shared by Company settings › Staff's card and the Staff directory's Invite staff
-async function sendInvite(form: HTMLFormElement): Promise<string> {
-  return (await postInvite(form)).message;
-}
+// Sends the invite in an Email, Role and Mobile Number form.
 async function postInvite(form: HTMLFormElement) {
   const parsed = inviteInputSchema.safeParse(Object.fromEntries(new FormData(form)));
   if (!parsed.success) throw new Error(parsed.error.issues[0].message);
-  const sent = await request(userDeliverySchema, "/api/admin/users", "POST", parsed.data);
-  form.reset();
-  return {
-    sent,
-    message: sent.delivery === "sign_in_link"
-      ? signInLinkSent
-      : "Invitation email sent. The account activates on first Google sign-in.",
-  };
+  return request(userDeliverySchema, "/api/admin/users", "POST", parsed.data);
 }
 
 function RoleChoice() {
@@ -74,11 +66,10 @@ function RoleChoice() {
   );
 }
 
-// Staffing › Staff directory's Invite staff: the same invite as
-// Company settings › Staff, as an add form. Email, Role and Mobile number are
-// required; a missing or invalid value shows its message under the field, and
-// counts in the banner and the footer, after the first Send invite, never the
-// browser's own pop-up.
+// Invites a person: they get a staff profile and an email to sign in. An add
+// form: Email, Role and Mobile Number are required; a missing or invalid value
+// shows its message under the field, and counts in the banner and the footer,
+// after the first Send Invite, never the browser's own pop-up.
 type InviteField = "email" | "mobile";
 export function InviteStaffDrawer({ onClose, onSent }: { onClose: () => void; onSent: () => void }) {
   const [email, setEmail] = useState("");
@@ -105,7 +96,7 @@ export function InviteStaffDrawer({ onClose, onSent }: { onClose: () => void; on
     setBusy(true);
     setError("");
     try {
-      const { sent } = await postInvite(form);
+      const sent = await postInvite(form);
       // An invite has no page of its own: the toast has no Open.
       return created({
         lead: sent.delivery === "sign_in_link"
@@ -121,7 +112,7 @@ export function InviteStaffDrawer({ onClose, onSent }: { onClose: () => void; on
     }
   };
   return (
-    <FormDrawer add onClose={onClose} title={<T id="users.invite-drawer.title">Invite Staff</T>}
+    <FormDrawer add onClose={onClose} title={<T id="users.invite-drawer.title">Invite User</T>}
       onSubmit={send} error={error} saving={busy}
       footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
       saveLabel={<T id="users.user-list.send-invite">Send Invite</T>}
@@ -147,64 +138,21 @@ export function InviteStaffDrawer({ onClose, onSent }: { onClose: () => void; on
   );
 }
 
-export function InviteUserCard() {
-  const users = useResource(["admin-users"], adminUsers);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
-  return (
-    <Section title={<T id="users.user-list.invite-a-user">Invite a User</T>} collapsible>
-      <ErrorText message={error} />
-      {notice && <p role="status">{notice}</p>}
-      <form
-        className="user-invite-form"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          setBusy(true);
-          setError("");
-          setNotice("");
-          try {
-            setNotice(await sendInvite(event.currentTarget));
-          } catch (err) {
-            setError(messageOf(err, "Unable to invite user."));
-          } finally {
-            setBusy(false);
-            users.reload();
-          }
-        }}
-      >
-        <SettingsFields cardKey="invite"><SettingsFieldBox id="invite-email"><label>
-          <T id="users.user-list.email">Email</T>
-          <input name="email" type="email" required maxLength={254} />
-        </label></SettingsFieldBox>
-        <SettingsFieldBox id="invite-role"><label>
-          <T id="users.user-list.role">Role</T>
-          <RoleChoice />
-        </label></SettingsFieldBox>
-        <SettingsFieldBox id="invite-mobile"><label>
-          <T id="users.user-list.mobile-number">Mobile Number</T>
-          <input name="mobile" type="tel" required maxLength={40} />
-        </label></SettingsFieldBox></SettingsFields>
-        <LayoutRow rowKey="invite.actions"><Button type="submit" disabled={busy}>
-          <T id="users.user-list.send-invite">Send Invite</T>
-        </Button></LayoutRow>
-      </form>
-    </Section>
-  );
-}
-
 export function StaffAccessCard() {
   const { actor } = usePermissions();
   const roles = useResource(["roles"], rolesApi.list);
   // One key: after a change the list reloads in place, keeping the
   // current rows on screen until the new ones arrive.
-  const resource = useResource(["admin-users"], adminUsers);
+  const resource = useResource(["admin-users"], staffAccess);
+  const [search, setSearch] = useState("");
+  const filters = useFilterSet({ search: [search, setSearch, ""] });
+  const searchPlaceholder = useCopy("users.staff-access.search.placeholder", "Search name or email…");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [editingEmail, setEditingEmail] = useState<string | null>(null);
   const [emailDraft, setEmailDraft] = useState("");
-  const change = async (user: User, action: UserAction) => {
+  const change = async (user: StaffAccess, action: UserAction) => {
     setBusy(true);
     setError("");
     setNotice("");
@@ -226,13 +174,16 @@ export function StaffAccessCard() {
       resource.reload();
     }
   };
-  const columns: ColumnDef<User, unknown>[] = [
+  const term = search.trim().toLowerCase();
+  const people = (resource.data ?? []).filter((person) => `${person.name} ${person.email}`.toLowerCase().includes(term));
+  const columns: ColumnDef<StaffAccess, unknown>[] = [
     { accessorKey: "name", header: "Name", cell: ({ row }) => row.original.status === "revoked" ? row.original.name : <RecordBubble kind="person" id={row.original.id}>{row.original.name}</RecordBubble> },
-    { accessorKey: "email", header: "Email" },
+    { accessorKey: "email", header: "Email", cell: ({ row }) => row.original.email || "—" },
     // The role is picked in its own column (not your own, not a revoked invite,
-    // not a role that isn't yours to take away).
-    { accessorKey: "role", header: "Role", meta: { csv: (user: User) => roleLabel(user.role) }, cell: ({ row }) => {
+    // not a role that isn't yours to take away). No account, no role.
+    { id: "role", header: "Role", accessorFn: (person) => person.role ?? "", meta: { csv: (person) => (person.role ? roleLabel(person.role) : "") }, cell: ({ row }) => {
       const user = row.original;
+      if (user.role === null) return "—";
       if (user.status === "revoked" || !mayGiveRole(actor?.role, user.role)) return <RoleText role={user.role} />;
       return <Dropdown aria-label={`Role for ${user.name}`} value={user.role} disabled={busy || user.id === actor?.userId}
         onValueChange={async (role) => {
@@ -244,12 +195,17 @@ export function StaffAccessCard() {
         {(roles.data ?? []).filter((role) => !role.archived && mayGiveRole(actor?.role, role.key)).map((role) => <option key={role.key} value={role.key}>{role.label}</option>)}
       </Dropdown>;
     } },
-    { accessorKey: "mobile", header: "Mobile", cell: ({ row }) => formatPhone(row.original.mobile) },
-    { accessorKey: "status", header: "Status", cell: ({ row }) => <RoleText role={row.original.status} id="labels.user-status" /> },
+    { accessorKey: "mobile", header: "Mobile", cell: ({ row }) => formatPhone(row.original.mobile) || "—" },
+    { id: "status", header: "Status", accessorFn: statusOf, cell: ({ row }) => statusOf(row.original) === "no_account"
+      ? <T id="users.staff-access.no-account">No Account</T>
+      : <RoleText role={row.original.status} id="labels.user-status" /> },
     { id: "actions", header: "", enableSorting: false, cell: ({ row }) => {
       const user = row.original;
+      // Without an account there is no access to change here; their name opens their page.
+      if (user.role === null) return null;
+      const role = user.role;
       return <span className="settings-actions">
-        {actions[user.status].filter((action) => action === "resend" || mayGiveRole(actor?.role, user.role)).map((action) => <Button key={action} variant="outline" disabled={busy} onClick={() => void change(user, action)}>{labels[action]}</Button>)}
+        {actions[user.status].filter((action) => action === "resend" || mayGiveRole(actor?.role, role)).map((action) => <Button key={action} variant="outline" disabled={busy} onClick={() => void change(user, action)}>{labels[action]}</Button>)}
         {user.status !== "revoked" && <Button variant="outline" disabled={busy} onClick={() => { setEditingEmail(user.id); setEmailDraft(user.email); }}><T id="users.user-list.change-email">Change Primary Email</T></Button>}
         {editingEmail === user.id && <form onSubmit={async (event) => {
           event.preventDefault(); setBusy(true); setError(""); setNotice("");
@@ -262,18 +218,20 @@ export function StaffAccessCard() {
       </span>;
     } },
   ];
-  return (
-      <Section title={<T id="users.user-list.staff-access">Staff Access</T>} collapsible>
-        <ErrorText message={error} />
-        {notice && <p role="status">{notice}</p>}
-        {resource.error && <p role="alert"><T id="users.user-list.unable-to-load-users">Unable to load users.</T></p>}
-        {/* one searchable table (Search above eight people), ten people a
-            page by default, each row with its role and actions; its header
-            and grey rows on the first load. */}
-        {!resource.error && (!resource.data || resource.data.length > 0) && <><FilterBar table="settings.staff-access">{null}</FilterBar>
-          <DataTable copyKey="settings.staff-access" data={resource.data ?? []} loading={!resource.data} columns={columns} stickyFirstColumn pageSize={10}
-            label={<T id="users.user-list.staff-access">Staff Access</T>} labelOne={<T id="users.user-list.staff-access">Staff Access</T>} /></>}
-        {resource.data?.length === 0 && <p><T id="users.user-list.no-users-yet">No users yet.</T></p>}
-      </Section>
-  );
+  return <>
+    <ErrorText message={error} />
+    {notice && <p role="status">{notice}</p>}
+    {resource.error ? <p role="alert"><T id="users.user-list.unable-to-load-users">Unable to load users.</T></p> : <>
+      <FilterBar state={filters} clear={false} views={false} actionsOf="settings.staff-access">
+        <FilterItem id="search" name="Search">
+          <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="users.staff-access.search.placeholder" />
+        </FilterItem>
+        <span className="result-count"><Plural id="users.staff-access.count" count={people.length} one="{count} person" other="{count} people" /></span>
+      </FilterBar>
+      {/* Ten people a page by default, each row with its role and actions. */}
+      <DataTable copyKey="settings.staff-access" data={people} loading={!resource.data} columns={columns} search={false} stickyFirstColumn pageSize={10}
+        empty={term ? <T id="users.staff-access.no-match">No one matches this search.</T> : <T id="users.user-list.no-users-yet">No users yet.</T>}
+        label={<T id="users.staff-access.people">people</T>} labelOne={<T id="users.staff-access.person">person</T>} />
+    </>}
+  </>;
 }

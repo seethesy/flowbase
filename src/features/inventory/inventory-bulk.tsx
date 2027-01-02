@@ -5,7 +5,9 @@ import { Plural, T, useCopy } from "../../app/copy";
 import { useResource } from "../../app/useResource";
 import { Button, SelectionDropdown, SelectionMenu, confirmDialog } from "../../components/shared";
 import { showToast } from "../../components/shared/toast";
+import { isStale } from "../../components/stale-reload";
 import { inventoryApi, sectionsApi } from "../../services/core";
+import { saveBulkEdit } from "./inventory-bulk-edit";
 
 // The inventory tables' actions in the selection bar.
 
@@ -63,20 +65,45 @@ export function ChangeLocation({ kind, items, ids, fail, onMoved }: {
   );
 }
 
-// Set Vendor: a name typed once for every selected item.
-export function SetVendor({ onSet }: { onSet: (name: string) => Promise<void> }) {
+// Set Vendor: a name typed once for every selected item, in place of the vendor
+// it has. Only consumables have one; onSet gets the names of the others.
+export function SetVendor({ items, ids, fail, onSet, reload }: {
+  items: InventoryItem[];
+  ids: string[];
+  fail: (reason: string) => void;
+  onSet: (skipped: string) => void;
+  reload: () => void;
+}) {
   const placeholder = useCopy("inventory-lists.bulk-vendor.vendor-name.placeholder", "Vendor name");
   const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = async (close: () => void) => {
+    fail("");
+    setBusy(true);
+    const picked = items.filter((item) => ids.includes(item.id));
+    const bought = picked.filter((item) => item.consumable);
+    try {
+      if (bought.length) await saveBulkEdit(bought, { vendor: { name: name.trim() } }, reload);
+      setName("");
+      onSet(picked.filter((item) => !item.consumable).map((item) => item.name).join(", "));
+    } catch (cause) {
+      fail((cause as Error).message);
+      if (isStale(cause)) reload();
+    } finally {
+      setBusy(false);
+      close();
+    }
+  };
   return (
     <SelectionMenu icon={Truck} label={<T id="inventory-lists.bulk-vendor.set-vendor">Set Vendor</T>} name="Set vendor">
       {(close) => (
         <form className="selection-panel__form" onSubmit={(event) => {
           event.preventDefault();
-          if (name.trim()) void onSet(name.trim()).then(() => { setName(""); close(); });
+          if (name.trim() && !busy) void set(close);
         }}>
           <input aria-label="Vendor for Selected Items" placeholder={placeholder} data-copy-id="inventory-lists.bulk-vendor.vendor-name.placeholder" data-autofocus=""
-            value={name} onChange={(event) => setName(event.target.value)} />
-          <Button type="submit" disabled={!name.trim()}><T id="inventory-lists.bulk-vendor.set">Set</T></Button>
+            maxLength={200} value={name} onChange={(event) => setName(event.target.value)} />
+          <Button type="submit" disabled={!name.trim() || busy}><T id="inventory-lists.bulk-vendor.set">Set</T></Button>
         </form>
       )}
     </SelectionMenu>

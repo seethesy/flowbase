@@ -3,7 +3,7 @@ import { eventTabStateSchema } from "./event-tabs";
 
 // Each event shows or hides its own cards (More › Cards on the event page),
 // for everyone who opens it. An event with no choice for a
-// card follows the Admin's default (Company settings › Records › Event cards); once a
+// card follows the Admin's default (Company settings › Setup › Events › Event cards); once a
 // card is toggled on an event, the event's choice wins. At a glance is always
 // shown and isn't listed. Per-event visibility combines with role visibility
 // and "Show only when": a card shows only if all of

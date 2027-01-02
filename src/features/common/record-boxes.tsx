@@ -72,7 +72,7 @@ export function ClientBoxes({ draft, onChange, typed, picksContact = false, cont
   picksContact?: boolean;
   // Contact details this person may not see.
   contactHidden?: boolean;
-  // Whether the lead's own phone or email is in use (Company settings › Fields).
+  // Whether the lead's own phone or email is in use (Company settings › Setup › Events › Fields).
   shows?: (key: "phone" | "email") => boolean;
   // The field as it reads outside Edit, for whoever can't pick a client.
   value: ReactNode;

@@ -2,7 +2,7 @@ import { test, expect, type Page } from "../auth-fixture";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Company settings › Inventory's categories are a list: a drag handle, the
+// Company settings › Setup › Inventory's categories are a list: a drag handle, the
 // name, the category's types as chips with an inline Add type, and Archive in
 // a menu. On the real Worker and database.
 const list = (page: Page) => page.getByRole("list", { name: "Categories" });
@@ -15,7 +15,7 @@ const addCategory = async (page: Page, name: string) => {
 };
 
 test("dragging a category by its handle saves the new order", async ({ page }) => {
-  await page.goto("/#/company-settings/inventory");
+  await page.goto("/#/company-settings/setup?tab=inventory");
   await addCategory(page, "Synthetic first");
   await addCategory(page, "Synthetic second");
   const before = await names(page);
@@ -37,7 +37,7 @@ test("dragging a category by its handle saves the new order", async ({ page }) =
 });
 
 test("types show under their category; Add type and Archive work", async ({ page }) => {
-  await page.goto("/#/company-settings/inventory");
+  await page.goto("/#/company-settings/setup?tab=inventory");
   await addCategory(page, "Synthetic linens");
   const row = list(page).locator('li[data-category="Synthetic linens"]');
   await row.getByLabel("New Type for Synthetic linens").fill("Synthetic napkins");
@@ -51,9 +51,9 @@ test("types show under their category; Add type and Archive work", async ({ page
   await expect(row).toHaveCount(0);
 });
 
-test("Company settings › Inventory fits at 1280×800 with the editor open", async ({ page }) => {
+test("Company settings › Setup › Inventory fits at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/company-settings/inventory");
+  await page.goto("/#/company-settings/setup?tab=inventory");
   await addCategory(page, "Synthetic glassware with a long name");
   const row = list(page).locator('li[data-category="Synthetic glassware with a long name"]');
   await expectNoCrowding(row);

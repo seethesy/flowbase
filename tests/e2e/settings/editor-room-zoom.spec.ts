@@ -15,8 +15,8 @@ import { cancelEditing, editorBar, editorPanel, editPage, openPanel, saveAndExit
 // 100%, − and +, Ctrl+scroll, Ctrl+0); edits land the same at any zoom.
 // Each edit session opens in the default view; nothing is kept.
 
-const KEY = "inventory.photos";
-const PATH = "/#/inventory/photos";
+const KEY = "kitchen.photos";
+const PATH = "/#/kitchen/photos";
 const stored = async () =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, KEY)))[0]?.layout as LayoutDoc | undefined);
 const panel = (page: Page) => editorPanel(page);
@@ -137,15 +137,19 @@ test("Ctrl+\\ and Hide panels hide the editor panel, docked or floating; the sel
   await expect(panel(page)).toHaveAttribute("data-mode", "docked");
 });
 
-test("the editor has no Menu panel; who sees each heading is set in Company settings › Navigation", async ({ page }) => {
-  await seed(page);
-  await startEditing(page);
-  await expect(page.getByRole("tablist", { name: "Editor Panel Tabs" }).getByRole("tab", { name: "Menu", exact: true })).toHaveCount(0);
-  await cancelEditing(page);
-  await page.goto("/#/company-settings/navigation");
-  const tree = page.getByRole("list", { name: "Sidebar Headings" });
-  await tree.getByRole("button", { name: "Visible to: Sales", exact: true }).click();
-  await expect(tree.getByRole("group", { name: "Visible to Sales" })).toBeVisible();
+test.describe("for a Software Engineer", () => {
+  test.use({ signInAs: "software_engineer" });
+
+  test("the editor has no Menu panel; who sees each heading is set in Developer › Navigation", async ({ page }) => {
+    await seed(page);
+    await startEditing(page);
+    await expect(page.getByRole("tablist", { name: "Editor Panel Tabs" }).getByRole("tab", { name: "Menu", exact: true })).toHaveCount(0);
+    await cancelEditing(page);
+    await page.goto("/#/developer/navigation");
+    const tree = page.getByRole("list", { name: "Sidebar Headings" });
+    await tree.getByRole("button", { name: "Visible to: Sales", exact: true }).click();
+    await expect(tree.getByRole("group", { name: "Visible to Sales" })).toBeVisible();
+  });
 });
 
 test("at Fit width, cards side by side outside live edit stay side by side, at the width staff see", async ({ page }) => {

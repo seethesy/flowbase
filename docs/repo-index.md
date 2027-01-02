@@ -135,6 +135,15 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/documents/documents.tsx`
   - `src/features/documents/export/`
   - `src/features/documents/layout-mode/`
+  - `src/features/documents/photo-drawing-svg.ts`
+  - `src/features/documents/photo-drawing.tsx`
+  - `src/features/documents/photo-gallery.tsx`
+  - `src/features/documents/photo-labels.ts`
+  - `src/features/documents/photo-marking.tsx`
+  - `src/features/documents/photo-stage.tsx`
+  - `src/features/documents/photo-viewer.tsx`
+  - `src/features/documents/photo-zoom.ts`
+  - `src/features/documents/photos-card.tsx`
   - `src/features/documents/photos.tsx`
   - `src/features/documents/recent-pdfs.ts`
   - `src/features/documents/render/`
@@ -149,6 +158,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/documents/documents.ts`
   - `worker/records/documents/event-content.ts`
   - `worker/records/documents/file-entries.ts`
+  - `worker/records/documents/photo-markup.ts`
   - `worker/records/documents/photo-order.ts`
   - `worker/records/documents/photos.ts`
 - Also owns
@@ -216,6 +226,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/events/event-proposals.tsx`
   - `src/features/events/event-pull-list.tsx`
   - `src/features/events/event-salesperson.tsx`
+  - `src/features/events/event-search.ts`
   - `src/features/events/event-staff.tsx`
   - `src/features/events/event-status-change.tsx`
   - `src/features/events/event-status.tsx`
@@ -225,6 +236,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/events/event-timeline.tsx`
   - `src/features/events/event-trucks.tsx`
   - `src/features/events/events-heading.tsx`
+  - `src/features/events/form-event.ts`
   - `src/features/events/google-reconnect-notice.tsx`
   - `src/features/events/guest-restrictions-card.tsx`
   - `src/features/events/internal-event.tsx`
@@ -260,6 +272,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/events/drinks.ts`
   - `worker/records/events/event-activity.ts`
   - `worker/records/events/event-cards.ts`
+  - `worker/records/events/event-days.ts`
   - `worker/records/events/event-docs.ts`
   - `worker/records/events/event-staff.ts`
   - `worker/records/events/event-tab-changes.ts`
@@ -441,6 +454,9 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `src/features/inventory/`
   - `src/features/inventory/approval-queue.tsx`
   - `src/features/inventory/associated-items-section.tsx`
+  - `src/features/inventory/count-entries.ts`
+  - `src/features/inventory/count-filters.ts`
+  - `src/features/inventory/inventory-bulk-edit.tsx`
   - `src/features/inventory/inventory-bulk.tsx`
   - `src/features/inventory/inventory-cards.tsx`
   - `src/features/inventory/inventory-categories.tsx`
@@ -466,7 +482,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/inventory/inventory-stock-forms.tsx`
   - `src/features/inventory/inventory.tsx`
   - `src/features/inventory/item-picker.tsx`
+  - `src/features/inventory/order-line-reason.tsx`
+  - `src/features/inventory/order-list-export.ts`
+  - `src/features/inventory/order-list-history.tsx`
+  - `src/features/inventory/order-list-suggestions.tsx`
   - `src/features/inventory/order-lists.tsx`
+  - `src/features/inventory/order-quantities.ts`
   - `src/features/inventory/purchasing.tsx`
   - `src/features/inventory/stock-counts.tsx`
   - `src/features/inventory/vendor-handles.tsx`
@@ -482,6 +503,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/inventory/allocations.ts`
   - `worker/records/inventory/approvals.ts`
   - `worker/records/inventory/associated-items.ts`
+  - `worker/records/inventory/bulk-edit.ts`
   - `worker/records/inventory/catalog.ts`
   - `worker/records/inventory/change-location.ts`
   - `worker/records/inventory/drink-packages.ts`
@@ -496,6 +518,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/inventory/inventory-ledger.ts`
   - `worker/records/inventory/inventory-sections.ts`
   - `worker/records/inventory/inventory.ts`
+  - `worker/records/inventory/item-values.ts`
   - `worker/records/inventory/order-lists.ts`
   - `worker/records/inventory/quick-item.ts`
   - `worker/records/inventory/rental-requests.ts`
@@ -530,6 +553,10 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `src/features/kitchen/`
   - `src/features/kitchen/dish-photos.tsx`
   - `src/features/kitchen/dish-summary.tsx`
+  - `src/features/kitchen/kitchen-beo-edit.tsx`
+  - `src/features/kitchen/kitchen-beo-pages.ts`
+  - `src/features/kitchen/kitchen-beo-parts.tsx`
+  - `src/features/kitchen/kitchen-beo-print.tsx`
   - `src/features/kitchen/kitchen-event-menu.tsx`
   - `src/features/kitchen/kitchen-overview.tsx`
   - `src/features/kitchen/kitchen-screen.tsx`
@@ -546,11 +573,14 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/kitchen/recipe-kind.tsx`
   - `src/features/kitchen/recipe-list.tsx`
   - `src/features/kitchen/recipe-sections.tsx`
+  - `src/features/kitchen/use-kitchen-beo-edit.tsx`
+  - `src/features/kitchen/use-removed-dishes.ts`
 - `worker/routes/kitchen/`
   - `worker/routes/kitchen/kitchen.ts`
   - `worker/routes/kitchen/recipes.ts`
 - `worker/records/kitchen/`
   - `worker/records/kitchen/import-recipes.ts`
+  - `worker/records/kitchen/kitchen-beo.ts`
   - `worker/records/kitchen/kitchen-menu.ts`
   - `worker/records/kitchen/kitchen-overview.ts`
   - `worker/records/kitchen/menu-item-stock.ts`
@@ -642,6 +672,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/sales/last-opened.ts`
   - `src/features/sales/lead-draft.ts`
   - `src/features/sales/new-proposal.tsx`
+  - `src/features/sales/options/`
   - `src/features/sales/pricing.tsx`
   - `src/features/sales/proposal-docx.ts`
   - `src/features/sales/proposal-editor/`
@@ -689,6 +720,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/sales/proposal-edit-locks.ts`
   - `worker/records/sales/proposal-lead.ts`
   - `worker/records/sales/proposal-mapping.ts`
+  - `worker/records/sales/proposal-options.ts`
   - `worker/records/sales/proposal-send.ts`
   - `worker/records/sales/proposal-start.ts`
   - `worker/records/sales/proposal-structured.ts`
@@ -754,10 +786,13 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/settings/lists/`
   - `src/features/settings/setting-row.tsx`
   - `src/features/settings/settings-fields.tsx`
+  - `src/features/settings/settings-form.tsx`
   - `src/features/settings/settings.tsx`
   - `src/features/settings/tabs/`
   - `src/features/settings/usage-limits.ts`
   - `src/features/settings/usage.tsx`
+  - `src/features/settings/use-company-card.ts`
+  - `src/features/settings/use-defaults-card.ts`
   - `src/features/settings/users.tsx`
 - `worker/routes/settings/`
   - `worker/routes/settings/admin.ts`
@@ -867,6 +902,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 ### staff
 
 - `src/features/staff/`
+  - `src/features/staff/add-staff-form.tsx`
   - `src/features/staff/availability.tsx`
   - `src/features/staff/compensation/`
   - `src/features/staff/completed-tasks.tsx`
@@ -1011,6 +1047,7 @@ App-wide code every area uses.
   - `src/features/common/guest-restrictions.tsx`
   - `src/features/common/list-fields.tsx`
   - `src/features/common/media-viewer.tsx`
+  - `src/features/common/readiness-kind.tsx`
   - `src/features/common/record-boxes.tsx`
   - `src/features/common/record-facts.tsx`
   - `src/features/common/record-photo.tsx`
@@ -1019,6 +1056,7 @@ App-wide code every area uses.
   - `src/features/common/suggestion-list.tsx`
   - `src/features/common/typed-name.tsx`
   - `src/features/common/upload-error.ts`
+  - `src/features/common/upload-queue.tsx`
   - `src/features/common/use-attachments.ts`
   - `src/features/common/viewed-item.ts`
 - `worker/routes/core/`
@@ -1046,7 +1084,7 @@ App-wide code every area uses.
   - `src/app/liveUpdates.ts`
   - `src/app/motion.ts`
   - `src/app/nav-icons.ts`
-  - `src/app/navigation-by-role.tsx`
+  - `src/app/nav-visible-to.tsx`
   - `src/app/navigation-settings.tsx`
   - `src/app/navigation-trail.tsx`
   - `src/app/navigation.ts`
@@ -1057,6 +1095,7 @@ App-wide code every area uses.
   - `src/app/page-transition.ts`
   - `src/app/paging.tsx`
   - `src/app/permissions.tsx`
+  - `src/app/picker-search.ts`
   - `src/app/profile-pictures.ts`
   - `src/app/queryAreas.ts`
   - `src/app/queryClient.ts`
@@ -1066,6 +1105,7 @@ App-wide code every area uses.
   - `src/app/roles-permissions.tsx`
   - `src/app/router.tsx`
   - `src/app/saved-value.ts`
+  - `src/app/settings-pages.ts`
   - `src/app/shortcut-press.ts`
   - `src/app/shortcut-setting.ts`
   - `src/app/shortcuts.ts`
@@ -1131,6 +1171,7 @@ App-wide code every area uses.
   - `src/components/shared/table-widths.ts`
   - `src/components/shared/time-input.tsx`
   - `src/components/shared/toast.tsx`
+  - `src/components/shared/tones.ts`
   - `src/components/shared/unfold-around.ts`
   - `src/components/shared/upload-drop-zone.tsx`
   - `src/components/shared/use-phone.ts`
@@ -1267,6 +1308,8 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/clients/:id` | `ClientDetail` | `src/features/sales/clients.tsx` | sales |
 | `/proposals` | `ProposalLibrary` | `src/features/sales/proposal-library.tsx` | sales |
 | `/proposals/:id/edit` | `ProposalEditorPage` | `src/features/sales/proposal-editor/proposal-editor.tsx` | sales |
+| `/proposals/:id/options` | `ProposalOptionsPage` | `src/features/sales/options/options-page.tsx` | sales |
+| `/proposals/:id/options/:optionId/edit` | `OptionEditorPage` | `src/features/sales/options/option-editor.tsx` | sales |
 | `/proposals/:id` | `ProposalPage` | `src/features/sales/proposal-page.tsx` | sales |
 | `/sales/overview` | `SalesOverview` | `src/features/sales/sales-overview.tsx` | sales |
 | `/sales/pipeline` | `SalesPipeline` | `src/features/sales/sales-pipeline.tsx` | sales |
@@ -1331,7 +1374,7 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/staffing/payroll` | `PayrollRedirect` | `src/app/router.tsx` | core |
 | `/marketing` | `ContentLibraryPage` | `src/features/home/content-library.tsx` | home |
 | `/kitchen/photos` | `KitchenPhotosPage` | `src/features/documents/photos.tsx` | documents |
-| `/inventory/photos` | `InventoryPhotosPage` | `src/features/documents/photos.tsx` | documents |
+| `/inventory/photos` | redirects to `/inventory#photos` | | |
 | `/documents` | `DocumentsPage` | `src/features/documents/documents.tsx` | documents |
 | `/documents/templates` | `TemplatesPage` | `src/features/documents/documents.tsx` | documents |
 | `/documents/beos` | `BeoLibrary` | `src/features/beo/beo-library.tsx` | beo |
@@ -1396,6 +1439,10 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/event-cards.ts`
   - `shared/file-history.ts`
   - `shared/image-size.ts`
+  - `shared/inventory-bulk.ts`
+  - `shared/kitchen-beo-changes.ts`
+  - `shared/kitchen-beo-edits.ts`
+  - `shared/kitchen-beo.ts`
   - `shared/lead-journey.ts`
   - `shared/list-pages.ts`
   - `shared/nav-icon-names.ts`
@@ -1405,10 +1452,12 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/page-layout-defaults.ts`
   - `shared/page-places.ts`
   - `shared/phone.ts`
+  - `shared/photo-markup.ts`
   - `shared/plural.ts`
   - `shared/policy-scope.ts`
   - `shared/policy.ts`
   - `shared/proposal-model.ts`
+  - `shared/proposal-options.ts`
   - `shared/realtime.ts`
   - `shared/recent-changes.ts`
   - `shared/record-picker.ts`

@@ -54,13 +54,13 @@ test("a filter press plays Pop once, by mouse or keyboard; a sidebar link plays 
   await expectHeard(page, ["page"]);
 });
 
-test("Export CSV, New lead, Invite staff, Add design and the button that closes their form each play one Pop", async ({ page }) => {
+test("Export CSV, New Lead, Invite User, Add Design and the button that closes their form each play one Pop", async ({ page }) => {
   // A client to export: an empty list has no table.
   await browserDb((db) => db.insert(clients).values({ name: "Synthetic Gala", kind: "organization" }));
   for (const { path, name, close } of [
     { path: "/sales/network", name: "Export CSV", close: null },
     { path: "/leads", name: "New Lead", close: "Cancel" },
-    { path: "/staff", name: "Invite Staff", close: "Close" },
+    { path: "/company-settings/staff", name: "Invite User", close: "Close" },
     { path: "/marketing/overview", name: "Add Design", close: "Cancel" },
   ]) {
     await page.goto(`/#${path}`);
@@ -85,7 +85,7 @@ test("a link drawn as a button plays Pop, then the page change", async ({ page }
   await expect(link).toBeVisible();
   await forget(page);
   await link.click();
-  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
+  await expect(page).toHaveURL(/#\/company-settings\/company\?tab=templates$/);
   await expectHeard(page, ["pop", "page"]);
 });
 

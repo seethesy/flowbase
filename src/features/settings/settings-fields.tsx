@@ -8,35 +8,31 @@ import { T } from "../../app/copy";
 
 const CardGridEditor = lazy(() => import("../../app/live-edit/card-grid-editor"));
 
-// `always`: the form can't do without this field, so a saved grid that has no
-// box for it shows it under the grid.
-export type SettingsField = { id: string; content: ReactNode; always?: boolean };
+// A field of the card. `always`: the form can't do without it, so a saved grid
+// that has no box for it shows it under the grid.
+type SettingsField = { id: string; content: ReactNode; always?: boolean };
 
-export function SettingsFieldBox({ children }: { id: string; children: ReactNode }) {
+export function SettingsFieldBox({ children }: { id: string; always?: boolean; children: ReactNode }) {
   return <>{children}</>;
 }
 
 function fieldsIn(node: ReactNode): SettingsField[] {
   return Children.toArray(node).flatMap((child) => {
-    if (!isValidElement<{ id?: string; children?: ReactNode }>(child)) return [];
+    if (!isValidElement<{ id?: string; always?: boolean; children?: ReactNode }>(child)) return [];
     if (child.type === SettingsFieldBox && child.props.id)
-      return [{ id: child.props.id, content: child.props.children }];
+      return [{ id: child.props.id, content: child.props.children, always: child.props.always }];
     return fieldsIn(child.props.children);
   });
 }
 
 // The code's form is kept intact until an Admin saves a grid. The saved grid
 // places the same controlled inputs, so moving or hiding one cannot clear data.
-export function SettingsFields({ cardKey, fields, children }: {
-  cardKey: string;
-  fields?: SettingsField[];
-  children: ReactNode;
-}) {
+export function SettingsFields({ cardKey, children }: { cardKey: string; children: ReactNode }) {
   const layout = usePageLayoutContext();
   const stored = layout?.doc?.fieldBoxes[cardKey];
   const saved = stored ? boxGridOf(stored) : null;
   if (!layout?.editing && !saved) return <>{children}</>;
-  const items = fields ?? fieldsIn(children);
+  const items = fieldsIn(children);
   const byId = new Map(items.map((field) => [field.id, field.content]));
   const renderField = (field: string) => byId.get(field) ?? null;
   const container = saved ?? defaultBoxGrid(items.map((field) => field.id));

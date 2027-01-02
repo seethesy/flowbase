@@ -25,7 +25,7 @@ type Channel = (typeof channels)[number];
 // The two columns as a box's name says them.
 const channelNames: Record<Channel, string> = { email: "Email", sms: "Text" };
 
-const sectionTitles: Record<NotificationSection, ReactNode> = {
+export const notificationSectionTitles: Record<NotificationSection, ReactNode> = {
   tasks: <T id="notifications.settings.section.tasks">Tasks</T>,
   schedule: <T id="notifications.settings.section.schedule">My Schedule</T>,
   pay: <T id="notifications.settings.section.pay">Hours and Pay</T>,
@@ -101,7 +101,7 @@ export function EmailSettings({ title, collapsible = false }: { title: ReactNode
           {notificationSections.map((section) => {
             const rows = list.filter((preference) => preference.section === section);
             return rows.length > 0 && (
-              <PreferenceSection key={section} title={sectionTitles[section]}>
+              <PreferenceSection key={section} title={notificationSectionTitles[section]}>
                 {rows.map((preference) => (
                   <li key={preference.type}>
                     <span className="notification-settings__text">

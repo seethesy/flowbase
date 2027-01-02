@@ -57,10 +57,10 @@ test("Leads shows the Sales tabs, then its title once, and Skip to content only 
   await editorOpenFits(page, header(page));
 });
 
-test("Company settings' tabs sit above Business settings", async ({ page }) => {
+test("Company settings' tabs sit above the page's title", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/company");
-  const title = page.getByRole("heading", { name: "Business Settings", level: 1 });
+  const title = page.getByRole("heading", { name: "Company", level: 1 });
   await expect(title).toBeVisible();
   const tabs = page.getByRole("navigation", { name: "Company Settings Pages" });
   expect((await box(tabs)).y + (await box(tabs)).height).toBeLessThanOrEqual((await box(title)).y + 1);
@@ -143,7 +143,7 @@ test("Contracts, Payment and Payroll say what belongs there", async ({ page }) =
   }
   await page.goto("/#/compensation/payroll");
   await expect(page.locator(".empty-state").getByText("Pay periods aren't set up yet.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Set the Pay Schedule" })).toHaveAttribute("href", "#/company-settings/compensation");
+  await expect(page.getByRole("link", { name: "Set the Pay Schedule" })).toHaveAttribute("href", "#/company-settings/setup?tab=compensation");
   await editorOpenFits(page, header(page));
 });
 
@@ -176,10 +176,11 @@ test.describe("on a phone", () => {
     }
     return count;
   }, words);
-  const companyTabs = (page: Page) => page.getByRole("navigation", { name: "Company Settings Pages" });
+  // A heading with more tabs than a phone is wide.
+  const longRow = (page: Page) => page.getByRole("navigation", { name: "Marketing Pages" });
   // How far the open tab is inside its row: past either edge is below zero.
   const roomAround = async (page: Page) => {
-    const [row, tab] = [await boxOf(companyTabs(page)), await boxOf(companyTabs(page).locator('[aria-current="page"]'))];
+    const [row, tab] = [await boxOf(longRow(page)), await boxOf(longRow(page).locator('[aria-current="page"]'))];
     return Math.round(Math.min(tab.x - row.x, row.x + row.width - tab.x - tab.width));
   };
 
@@ -230,10 +231,10 @@ test.describe("on a phone", () => {
   });
 
   test("the open tab of a long row is in view, and the row fades where there are more tabs", async ({ page }) => {
-    const row = companyTabs(page);
-    for (const [tab, fade] of [["company", "end"], ["templates", "both"], ["navigation", "start"]]) {
-      await page.goto(`/#/company-settings/${tab}`);
-      await expect(row.locator('[aria-current="page"]')).toHaveAttribute("href", new RegExp(`/company-settings/${tab}$`));
+    const row = longRow(page);
+    for (const [tab, fade] of [["socials", "end"], ["events", "both"], ["notes", "start"]]) {
+      await page.goto(`/#/marketing/${tab}`);
+      await expect(row.locator('[aria-current="page"]')).toHaveAttribute("href", new RegExp(`/marketing/${tab}$`));
       await expect.poll(() => roomAround(page), tab).toBeGreaterThanOrEqual(0);
       await expect(row).toHaveAttribute("data-more-tabs", fade);
       await expect(row).toHaveCSS("mask-image", /linear-gradient/);

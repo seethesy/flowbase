@@ -12,8 +12,8 @@ import { blockTab, cancelEditing, editorBar, inspector, openPanel, resetPage, sa
 // Add, Deleted, and any heading or text can be deleted; new items start with no
 // heading; the "Heading" placeholder is retired).
 
-const KEY = "inventory.photos";
-const PATH = "/#/inventory/photos";
+const KEY = "kitchen.photos";
+const PATH = "/#/kitchen/photos";
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const stored = async (pageKey: string) =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, pageKey)))[0]?.layout as LayoutDoc | undefined);
@@ -155,12 +155,12 @@ test("the Deleted tab's Reset wording puts Upcoming tasks back to Tasks after a 
   await expect(page.getByRole("heading", { level: 1, name: "Tasks" })).toBeVisible();
 });
 
-// The Menu panel is Company settings › Navigation: settings/navigation-settings.spec.ts.
+// The Menu panel is Developer › Navigation: settings/navigation-settings.spec.ts.
 
 // ---- deleting headings and text ----------------------------------------------------
 
 test("a renamed card heading deletes and restores while the fixed page header stays", async ({ page, browser }) => {
-  await browserDb((db) => db.insert(uiCopy).values({ key: "layout.block-heading.inventory-photos.filters", text: "Bar filters" }));
+  await browserDb((db) => db.insert(uiCopy).values({ key: "layout.block-heading.kitchen-photos.filters", text: "Bar filters" }));
   await seedBar(page);
   await expect(viewBlock(page, KEY, "filters").getByRole("heading", { name: "Bar filters" })).toBeVisible();
   await startEditing(page);
@@ -170,7 +170,7 @@ test("a renamed card heading deletes and restores while the fixed page header st
   await expect(editBlock(page, KEY, "filters").getByRole("heading", { name: "Bar filters" })).toHaveCount(0);
   await saveAndExit(page);
   const doc = (await stored(KEY))!;
-  expect(doc.texts?.["layout.block-heading.inventory-photos.filters"]?.deleted).toBeTruthy();
+  expect(doc.texts?.["layout.block-heading.kitchen-photos.filters"]?.deleted).toBeTruthy();
   expect(doc.pageHeader?.hidden).not.toBe(true);
 
   const context = await browser.newContext();
@@ -212,7 +212,7 @@ test("a new Card, Note and Table each get the next free title, shown at their to
 });
 
 test("unrenamed Heading placeholders and Heading-titled cards show nothing; a renamed one stays", async ({ page }) => {
-  await browserDb((db) => db.insert(uiCopy).values({ key: "layout.block-heading.inventory-photos.filters", text: "Notes - proposal contract payment beo" }));
+  await browserDb((db) => db.insert(uiCopy).values({ key: "layout.block-heading.kitchen-photos.filters", text: "Notes - proposal contract payment beo" }));
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(PATH);
   const legacy = { kind: "card" as const, id: "card-1", x: 1, y: 1, w: 1, h: 1, card: { title: "Heading", source: { type: "list" as const, list: "events" as const }, limit: 5, filters: [], display: { type: "table" as const, columns: [{ key: "title" }] } } };

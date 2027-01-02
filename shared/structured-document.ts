@@ -217,6 +217,9 @@ export const structuredDocumentSchema = z.object({
 });
 export type StructuredDocument = z.infer<typeof structuredDocumentSchema>;
 export type StructuredDocumentInput = z.input<typeof structuredDocumentSchema>;
+// The guest count a version was saved with; `otherwise` while it names none.
+export const documentGuests = (document: Pick<StructuredDocument, "values">, otherwise: number | null) =>
+  (/^\d+$/.test(document.values.guestCount ?? "") ? Number(document.values.guestCount) : otherwise);
 
 // --- Totals (the estimated breakdown) --------------------------------------------
 
@@ -388,19 +391,24 @@ export const structuredCatalogSchema = z.object({
 });
 export type StructuredCatalog = z.infer<typeof structuredCatalogSchema>;
 
+// The guests a section is worked out for when they aren't the lead's: an option of
+// the proposal has its own.
+const otherGuests = z.number().int().min(0).max(100_000).nullable().optional();
+
 // POST /api/proposals/:id/structured/rentals: the Rentals lines brought in line
 // with the menu items' associated rentals, as the event's linked
 // inventory sync does it (no buffer, rounded up, hand changes kept).
 export const structuredRentalsInputSchema = z.object({
   rentals: z.array(rentalLineSchema).max(300),
   recipeIds: z.array(id).max(300),
+  guestCount: otherGuests,
 }).strict();
 export const structuredRentalsSchema = z.object({ rentals: z.array(rentalLineSchema) });
 
 // POST /api/proposals/:id/structured/drinks: the Drinks section as
 // the event's Drinks tab works it out for these drinks (nothing is written
 // until the version is saved).
-export const structuredDrinksInputSchema = z.object({ eventDrinks: eventDrinksInputSchema }).strict();
+export const structuredDrinksInputSchema = z.object({ eventDrinks: eventDrinksInputSchema, guestCount: otherGuests }).strict();
 export const structuredDrinksSchema = z.object({ drinks: z.array(drinkPackageLineSchema) });
 
 // The Drinks section total (the breakdown's Drinks row) and the

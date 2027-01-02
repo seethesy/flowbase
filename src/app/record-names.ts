@@ -12,12 +12,11 @@ import { notesApi } from "../services/notes";
 import { influencersApi } from "../services/influencers";
 import { documentsApi } from "../services/documents";
 import { helpGuidesApi } from "../services/help-guides";
-import { formatBusinessDate } from "../../shared/time";
+import { listDates } from "../../shared/order-lists";
 
 // A record's name for its breadcrumb, by kind: what its page shows
 // as its title. The header loads this module only when a record page opens, so
 // these services stay out of the app's first load.
-const day = (date: string) => formatBusinessDate(date).replace(/, \d{4}$/, "");
 const names: Record<RecordKind, (id: string) => Promise<string | null | undefined>> = {
   clients: async (id) => (await clientsApi.get(id)).name,
   leads: async (id) => { const lead = await leadsApi.get(id); return lead.eventName?.trim() || lead.name; },
@@ -33,11 +32,8 @@ const names: Record<RecordKind, (id: string) => Promise<string | null | undefine
   proposals: async (id) => (await proposalsApi.get(id)).title,
   // A BEO is named after its event; its crumb's id is the event's.
   beos: async (id) => (await eventsApi.get(id)).title,
-  // An order list has no name: its dates, as Inventory › Order lists it.
-  "order-lists": async (id) => {
-    const list = await orderListsApi.get(id);
-    return list.from === list.to ? day(list.from) : `${day(list.from)} – ${day(list.to)}`;
-  },
+  // With no title, an order list's dates, as Inventory › Order lists it.
+  "order-lists": async (id) => { const list = await orderListsApi.get(id); return list.title || listDates(list); },
   notes: async (id) => (await notesApi.get(id)).title,
   influencers: async (id) => (await influencersApi.get(id)).name,
   documents: async (id) => (await documentsApi.get(id)).name,

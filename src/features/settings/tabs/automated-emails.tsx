@@ -16,7 +16,7 @@ import { messageOf } from "./common";
 import { emailTemplateEditLink } from "./email-templates";
 import "./automated-emails.css";
 
-// Company Settings › Templates › Automated Emails, for the people who keep the
+// Company Settings › Company › Templates › Automated Emails, for the people who keep the
 // company's email templates (email_templates.manage): what the app sends to
 // clients by itself. A line on how sending is set up, then one card per email
 // with its switch, when it is sent, the company template it uses (a link to

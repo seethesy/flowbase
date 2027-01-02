@@ -50,18 +50,19 @@ const signedInAs = (actor: Actor) => {
     return json as T;
   };
 };
-const admin = signedInAs({ userId: "c3000000-0000-4000-8000-000000000001", role: "admin" });
+// Who runs imports.
+const engineer = signedInAs({ userId: "c3000000-0000-4000-8000-000000000001", role: "software_engineer" });
 
 const sheetRows = (csv = eventsCsv): ImportRow[] => {
   const sheet = parseCsv(csv);
   return mapRows(sheet, autoMap(sheet[headingIndex(sheet)], eventImportFields)).map(({ rowNumber, values }) => ({ rowNumber, values }));
 };
 const goodRows = () => sheetRows().filter((row) => row.rowNumber !== 7);
-const dryRun = (rows: ImportRow[]) => admin<ImportRowPlan[]>("POST", "/api/imports/dry-run", { module: "events", rows });
+const dryRun = (rows: ImportRow[]) => engineer<ImportRowPlan[]>("POST", "/api/imports/dry-run", { module: "events", rows });
 async function runImport(rows: ImportRow[], fileName = "Events - Sheet1.csv") {
-  const log = await admin<ImportLog>("POST", "/api/imports", { module: "events", fileName, rowCount: rows.length }, 201);
-  const results = (await admin<ImportBatchResult>("POST", `/api/imports/${log.id}/rows`, { rows })).results;
-  return { log: await admin<ImportLog>("POST", `/api/imports/${log.id}/complete`), results };
+  const log = await engineer<ImportLog>("POST", "/api/imports", { module: "events", fileName, rowCount: rows.length }, 201);
+  const results = (await engineer<ImportBatchResult>("POST", `/api/imports/${log.id}/rows`, { rows })).results;
+  return { log: await engineer<ImportLog>("POST", `/api/imports/${log.id}/complete`), results };
 }
 const eventNamed = async (title: string) => {
   const [event] = await db.select().from(events).where(eq(events.title, title));
@@ -98,7 +99,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.execute(sql`truncate table notes_docs cascade`);
   await db.execute(
-    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, event_financials, event_cost_lines, truck_assignments, event_planning_outputs, pull_list_lines, pull_list_groups, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, client_contacts, client_salespeople, clients, import_keys, import_logs, ingest_receipts, jobs`,
+    sql`truncate table kitchen_beo_edits, influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, event_financials, event_cost_lines, truck_assignments, event_planning_outputs, pull_list_lines, pull_list_groups, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, client_contacts, client_salespeople, clients, import_keys, import_logs, ingest_receipts, jobs`,
   );
 });
 afterAll(async () => {
@@ -168,7 +169,7 @@ describe("Events importer", () => {
 
     // An event status makes an event with no lead: Confirmed with no client, Finished with the row's.
     await noLead("Sample Retreat");
-    expect(await eventNamed("Sample Retreat")).toMatchObject({ status: "preparation", leadId: null, clientId: null, channel: "import" });
+    expect(await eventNamed("Sample Retreat")).toMatchObject({ status: "preparation", leadId: null, clientId: null });
     await noLead("Sample Reunion");
     const reunion = await eventNamed("Sample Reunion");
     expect(reunion).toMatchObject({ status: "finished", leadId: null });
@@ -196,7 +197,7 @@ describe("Events importer", () => {
     await noLead("Sample Banquet");
     const banquet = await eventNamed("Sample Banquet");
     expect(banquet).toMatchObject({
-      status: "preparation", leadId: null, channel: "import", guestCount: 90, address: "Sample Hall", eventType: "Banquet",
+      status: "preparation", leadId: null, guestCount: 90, address: "Sample Hall", eventType: "Banquet",
     });
     expect(await firstNote("event", banquet.id)).toEqual({ title: "Event notes", content: paragraphsDoc("Sample load-in at 4") });
     expect(utcToBusinessTime(banquet.startsAt)).toMatchObject({ date: "2027-11-06", time: "18:00" });

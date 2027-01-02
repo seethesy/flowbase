@@ -31,6 +31,8 @@ export const guideTargetLabel = (key: string) => guideTargets[key]?.label ?? key
 
 // A page in the app, as the hash router names it ("/leads", "/events/beos").
 const appPath = text(200).regex(/^\/[A-Za-z0-9\-_/.]*$/, "Choose a page in the app.");
+// A guide's page may be a sub-tab ("/company-settings/setup?tab=lists").
+const guidePage = text(200).regex(/^\/[A-Za-z0-9\-_/.]*(\?tab=[a-z-]+)?$/, "Choose a page in the app.");
 
 export const guideTargetSchema = z.object({
   key: text(100).regex(guideKeyPattern, "Pick a button on the page."),
@@ -49,7 +51,7 @@ export type GuideStep = z.infer<typeof guideStepSchema>;
 export const guideInputSchema = z.object({
   title: text(200).min(1, "Enter the question the guide answers."),
   area: text(100).min(1, "Enter an area."),
-  path: appPath,
+  path: guidePage,
   // Empty: everyone who may open the page.
   roles: z.array(roleKeySchema).max(50).default([]),
   published: z.boolean().default(false),
@@ -106,11 +108,13 @@ const pagePermissions: [string, Action][] = [
   ["/sops", "sops.read"],
   ["/analytics", "analytics.read"],
   ["/company-settings", "settings.manage"],
-  // Developer's tabs, under their Company settings addresses too.
+  // Developer's tabs, under the Company settings addresses they had too.
   ["/developer", "developer.read"],
   ["/company-settings/connections", "developer.read"],
   ["/company-settings/analytics", "developer.read"],
-  ["/settings/imports", "settings.manage"],
+  ["/company-settings/imports", "developer.read"],
+  ["/company-settings/navigation", "developer.read"],
+  ["/settings/imports", "developer.read"],
 ];
 // Longest address first: the first that matches a guide's page decides.
 export const guidePages = [...pagePermissions].sort((a, b) => b[0].length - a[0].length);

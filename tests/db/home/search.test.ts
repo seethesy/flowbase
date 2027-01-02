@@ -1,7 +1,7 @@
 import { roles, employmentTypes } from "../../../shared/access";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import postgres from "postgres";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
@@ -90,7 +90,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await db.execute(
-    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, event_financials, event_cost_lines, truck_assignments, event_planning_outputs, pull_list_lines, pull_list_groups, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, recipe_lines, recipes, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_service_details, inventory_rental_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
+    sql`truncate table kitchen_beo_edits, influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, event_financials, event_cost_lines, truck_assignments, event_planning_outputs, pull_list_lines, pull_list_groups, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, recipe_lines, recipes, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_service_details, inventory_rental_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
   );
 });
 afterAll(async () => {
@@ -384,5 +384,19 @@ describe("recipes in global search", () => {
           ofType(await signedInAs(people.staff, role, employmentType).search("tuscan chiken"), "recipe"),
           `${role} ${employmentType}`,
         ).toEqual(["Tuscan Chicken"]);
+  });
+
+  it("finds an order list by its title, for those who may see order lists", async () => {
+    const list = (values: Partial<typeof schema.orderLists.$inferInsert>) => ({ fromDate: "2026-12-30", toDate: "2027-01-13", ...values });
+    const made = await db.insert(schema.orderLists).values([list({ title: "Holiday Restock" }), list({}),
+      list({ title: "Holiday Restock", archivedAt: new Date() })]).returning();
+    try {
+      const found = (await admin.search("holliday restock")).filter((r) => r.type === "order_list");
+      expect(found).toEqual([{ type: "order_list", id: made[0].id, title: "Holiday Restock", subtitle: "Dec 30 – Jan 13",
+        path: `/inventory/orders/${made[0].id}`, score: expect.any(Number) }]);
+      expect(ofType(await staff.search("holiday restock"), "order_list")).toEqual([]);
+    } finally {
+      await db.delete(schema.orderLists).where(inArray(schema.orderLists.id, made.map((row) => row.id)));
+    }
   });
 });

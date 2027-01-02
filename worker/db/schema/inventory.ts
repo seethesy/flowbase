@@ -467,6 +467,8 @@ export const orderLists = pgTable(
     approvalId: uuid("approval_id").references(() => approvalRequests.id),
     // List-level notes, edited inline on the Purchasing tab.
     notes: text("notes").notNull().default(""),
+    // What people call the list; empty, its dates name it (orderListName).
+    title: text("title").notNull().default(""),
   },
   (table) => [
     index("order_lists_status_idx").on(table.status, table.createdAt),

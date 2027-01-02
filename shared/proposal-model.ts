@@ -23,7 +23,7 @@ import { recordsOf } from "./beo-servings";
 import { beoContentBlocks, restrictionBlocks } from "./beo-model";
 import { restrictionText } from "./guest-restrictions";
 import { beoLineKey, drinkLineKeys } from "./structured-beo";
-import { formatCents } from "./proposal-pricing";
+import { formatCents, money } from "./proposal-pricing";
 import { flowSections, marksLines, type DrawnSection, type LineLook } from "./section-flow";
 import { emptyLayout, inPairsOf, placesSections, withPlace, type DocumentLayout } from "./section-layout";
 import { tiptapToModel } from "./tiptap-doc";
@@ -123,9 +123,7 @@ export const CUSTOM_ITEM_NOTES_COLOR = "6b7280";
 // Images are measured in CSS pixels; a point is 4/3 of a pixel.
 const PX_PER_PT = 4 / 3;
 
-// The house format's money: whole dollars without cents ($2,025),
-// anything else to the cent ($12.50); counts to two decimals (1.5 servings).
-export const money = (cents: number) => (Number.isInteger(cents / 100) ? formatCents(cents).replace(/\.00$/, "") : formatCents(cents));
+// Counts to two decimals (1.5 servings).
 const count = (value: number) => String(Math.round(value * 100) / 100);
 
 // A BEO line's note, in italics, its line breaks kept.

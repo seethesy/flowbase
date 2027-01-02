@@ -42,13 +42,13 @@ async function seed(page: Page) {
   await expect(fields(page).nth(2)).toBeVisible();
 }
 
-// On the Bar page: Filters and List side by side in row 1, an empty row 2.
+// On the Bar page: Photos and List side by side in row 1, an empty row 2.
 const BAR = "inventory.bar";
 const rowBar = (page: Page, y: number) => editGrid(page, BAR).getByRole("toolbar", { name: `Row ${y} Actions` });
 async function seedBar(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/inventory/bar");
-  expect((await putLayout(page, BAR, rowsDoc([row([5000, 5000], 3000), row([10000], 1500)], [builtin("filters", 0, 0), builtin("list", 1, 0)]))).status).toBe(200);
+  expect((await putLayout(page, BAR, rowsDoc([row([5000, 5000], 3000), row([10000], 1500)], [builtin("photos", 0, 0), builtin("list", 1, 0)]))).status).toBe(200);
   await page.reload();
   await expect(viewBlock(page, BAR, "list")).toBeVisible();
   await startEditing(page);

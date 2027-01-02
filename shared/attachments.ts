@@ -152,3 +152,6 @@ export function checkFile(file: { type: string; size: number }) {
       : undefined;
   return "Only photos (JPEG, PNG, WebP, HEIC), PDFs, Word and Excel documents can be attached.";
 }
+// The same for a gallery, which holds photos only.
+export const checkPhoto = (file: { type: string; size: number }) =>
+  IMAGE_TYPES.includes(file.type) ? checkFile(file) : "Only photos (JPEG, PNG, WebP, HEIC) can be added here.";

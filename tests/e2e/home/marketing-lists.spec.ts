@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
-import { test, expect } from "../auth-fixture";
+import { databaseTest, test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 import { cancelEditing, saveAndExit, startEditing, tableSettings } from "../live-edit";
@@ -391,7 +391,6 @@ test("New order with a UPS tracking link and a pickup person; the pickup person 
   // The pickup person has a notice linking to the order, sees it read-only and marks it picked up.
   const context = await browser.newContext();
   const other = await context.newPage();
-  const { mockBrowserAuth } = await import("../auth-fixture");
   await mockBrowserAuth(other, { userId: staffUser().id });
   await other.goto("/#/marketing/orders");
   const theirs = other.getByRole("table").first().getByRole("row").filter({ hasText: "200 movie night flyers" });
@@ -435,6 +434,29 @@ test("Marketing › Orders at 1280×800 with the editor open, and New order's Re
   await expectNoCrowding(required);
   for (const label of await dialog.locator(".add-field__label").all()) await expectNoCrowding(label);
   await expect(dialog.getByRole("button", { name: "Create Order" })).toBeInViewport();
+});
+
+// A salesperson who edits Marketing, and an order for an event that isn't theirs.
+databaseTest("Edit Order at 1280×800 with an event the person can't open, which the order keeps", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await browserDb(async (db) => {
+    await db.insert(s.rolePermissions).values({ role: "salesperson", area: "marketing_photos", level: "write" })
+      .onConflictDoUpdate({ target: [s.rolePermissions.role, s.rolePermissions.area], set: { level: "write" } });
+    await db.insert(s.marketingOrders).values({ title: "Synthetic gala signs", eventId: fallGala().id });
+  });
+  await mockBrowserAuth(page, { userId: seedUsers.find((user) => user.role === "salesperson")!.id });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/marketing/orders");
+  await table(page).getByText("Synthetic gala signs").click();
+  const dialog = page.getByRole("dialog", { name: "Edit Order" });
+  const event = dialog.getByRole("combobox", { name: "Event" });
+  await expect(event).toHaveText("An event you can't open");
+  await expectNoCrowding(event.locator("xpath=ancestor::*[contains(@class,'form-field')][1]"));
+  await dialog.getByRole("textbox", { name: "Notes" }).fill("Two sided");
+  await dialog.getByRole("button", { name: "Save Order" }).click();
+  await expect(dialog).toHaveCount(0);
+  const [saved] = await browserDb((db) => db.select().from(s.marketingOrders));
+  expect(saved).toMatchObject({ notes: "Two sided", eventId: fallGala().id });
 });
 
 // New order: no line under the title, What in the Required box, the rest

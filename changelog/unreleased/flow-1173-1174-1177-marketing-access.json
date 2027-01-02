@@ -1,0 +1,30 @@
+[
+  {
+    "kind": "Improved",
+    "text": "Social Leads on Marketing › Influencers lists the social leads you may read on Sales › Leads, and all of them for Marketing.",
+    "area": "Marketing",
+    "link": "/marketing/influencers",
+    "keys": ["FLOW-1173"]
+  },
+  {
+    "kind": "Fixed",
+    "text": "A marketing order or Canva design keeps its event when you edit it, until you pick another event or No event.",
+    "area": "Marketing",
+    "link": "/marketing/orders",
+    "keys": ["FLOW-1174"]
+  },
+  {
+    "kind": "Improved",
+    "text": "A marketing order names its event to the people who can open that event.",
+    "area": "Marketing",
+    "link": "/marketing/orders",
+    "keys": ["FLOW-1174"]
+  },
+  {
+    "kind": "Improved",
+    "text": "An influencer's Activity names the event of a tag, by its present name, to the people who can open that event.",
+    "area": "Marketing",
+    "link": "/marketing/influencers",
+    "keys": ["FLOW-1177"]
+  }
+]

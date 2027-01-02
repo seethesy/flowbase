@@ -22,7 +22,7 @@ import "./my-templates.css";
 // proposals) and email templates (anyone who drafts emails), each with the
 // company's under them to make a copy of. One proposal template opens in the
 // builder in place of the two cards (?template=), and closing it comes back.
-// The company's own are kept in Company settings › Templates (templates.tsx).
+// The company's own are kept in Company settings › Company › Templates (templates.tsx).
 // Every change marks the lists stale (src/services/core.ts), so the cards are up
 // to date when the builder closes.
 const TemplateBuilder = lazyPage(() => import("./templates").then((module) => ({ default: module.TemplateBuilder })));

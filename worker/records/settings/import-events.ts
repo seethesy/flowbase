@@ -19,7 +19,8 @@ import { events, leads } from "../../db/schema";
 import { ApiError } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { insertClient } from "../sales/clients";
-import { changeEventStatus, eventChangedEffects, eventSnapshot, insertEvent } from "../events/events";
+import { changeEventStatus, eventChangedEffects, eventSnapshot, insertEvent, lockEvent } from "../events/events";
+import { moveEventDays } from "../events/event-days";
 import { defineImportModule } from "./imports";
 import { leadSnapshot } from "../leads/lead-audit";
 import { createLead } from "../leads/leads";
@@ -30,7 +31,7 @@ import { phoneDigits } from "../core/sync";
 import { firstNoteDiffers, writeFirstNote } from "../notes/record-notes";
 import { paragraphsDoc } from "../../../shared/rich-text-plain";
 
-// The Events importer, in Company settings › Imports. A row whose status is a lead
+// The Events importer, in Developer › Imports. A row whose status is a lead
 // status becomes a lead at that status (its event is made with it at Closing or
 // Closed, as in the app), unless it is at Closing or Closed with no lead
 // details: like a row whose status is an event status, it becomes an event
@@ -222,14 +223,18 @@ async function updateRecord(tx: DbLike, actor: Actor, key: string, row: EventImp
     const [event] = prior.eventId ? await tx.select({ status: events.status }).from(events).where(eq(events.id, prior.eventId)) : [];
     return event?.status === "canceled" ? prior : null;
   }
-  const id = record.event.id;
-  const { start, details } = eventChanged(record.event, row);
+  // Locked, so the days the event moves are counted from the date it has now.
+  const event = await lockEvent(tx, record.event.id);
+  const id = event.id;
+  const { start, details } = eventChanged(event, row);
   if (!start && !details) return null;
   const before = await eventSnapshot(tx, id);
+  const times = start ? startFor(event, row) : null;
   await tx
     .update(events)
-    .set({ ...eventValues(row), ...(start && startFor(record.event, row)), updatedBy: actor.userId })
+    .set({ ...eventValues(row), ...times, updatedBy: actor.userId })
     .where(eq(events.id, id));
+  if (times) await moveEventDays(tx, actor, id, event.startsAt, times.startsAt);
   await writeAudit(tx, actor, { entityType: "event", entityId: id, action: "update", before, after: await eventSnapshot(tx, id) });
   await emitDomainEvent(tx, { name: "event.updated", entityId: id });
   if (start) await eventChangedEffects(tx, actor, id, "Event date or time changed");
@@ -246,7 +251,7 @@ async function catchUpEvent(tx: DbLike, actor: Actor, before: LeadRow | null) {
 export const eventsImporter = defineImportModule<EventImportRow>({
   key: "events",
   label: "Events",
-  // Company settings › Imports is Admin only.
+  // Developer › Imports is for a Software Engineer only.
   permission: "imports.run",
   fields: eventImportFields,
   parse: parseEventRow,
@@ -335,7 +340,7 @@ export const eventsImporter = defineImportModule<EventImportRow>({
         eventType: clientEventType(row.eventType),
         // Finished is set below, once the row's client is linked or made.
         status: status === "finished" ? "preparation" : status,
-      }), "import");
+      }));
     }
     await updateRecord(tx, actor, id, row);
     await ensureClient(tx, actor, id, row);

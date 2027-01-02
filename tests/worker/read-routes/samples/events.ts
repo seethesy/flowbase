@@ -13,6 +13,7 @@ export default {
     "event_closeouts.sub_rentals": (_, rows) => list(rows, (n) => ({ vendorId: madeUpId(n), notes: "" })),
   },
   routes: {
+    "/api/events": { queries: ["", "order=coming&search=gala", `id=${madeUpId(0)}&id=${madeUpId(1)}&limit=2`] },
     "/api/calendar": { queries: ["from=2026-06-01&to=2026-07-01"] },
   },
 } satisfies Samples;

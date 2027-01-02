@@ -27,7 +27,7 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { ensureBaseTemplates, published } from "./live-templates";
 
-// Company settings › Templates: structured proposal and BEO templates. The
+// Company settings › Company › Templates: structured proposal and BEO templates. The
 // builder edits a template's draft; Publish stores the draft as the next
 // version and makes it live. Published versions never change, so a proposal
 // version made from v5 keeps v5's wording after v6 is published. Each

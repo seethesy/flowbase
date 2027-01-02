@@ -5,18 +5,18 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TestAuth } from "../auth-provider";
 import { builtinRoleInfos, builtinRoleLabels, roles, type Role } from "../../shared/access";
-import type { User } from "../../shared/users";
+import type { StaffAccess } from "../../shared/users";
 import { queryClient } from "../../src/app/queryClient";
 import { VisibleToChecks } from "../../src/app/live-edit/inspector-tabs";
 import { RoleManager } from "../../src/app/role-manager";
-import { InviteUserCard, StaffAccessCard } from "../../src/features/settings/users";
+import { InviteStaffDrawer, StaffAccessCard } from "../../src/features/settings/users";
 
 // Only a Software Engineer is offered the Software Engineer role, wherever a role
 // is picked; everyone else sees it on the people who have it.
 
-const person = (n: number, name: string, role: Role, more: Partial<User> = {}): User => ({
+const person = (n: number, name: string, role: Role, more: Partial<StaffAccess> = {}): StaffAccess => ({
   id: `38000000-0000-4000-8000-00000000010${n}`, name, email: `person${n}@example.com`, secondaryEmail: null, role, mobile: "2025550101",
-  status: "active", invitedAt: "2026-10-20T00:00:00.000Z", activatedAt: "2026-10-20T00:00:00.000Z", ...more,
+  status: "active", invitedAt: "2026-10-20T00:00:00.000Z", activatedAt: "2026-10-20T00:00:00.000Z", hasAccount: true, ...more,
 });
 const staffer = person(1, "Casey Crew", "staff");
 const engineer = person(2, "Robin Reed", "software_engineer");
@@ -46,7 +46,7 @@ async function optionsOf(label: string) {
 
 describe.each([["admin", others], ["software_engineer", names]] as const)("signed in as %s", (role, offered) => {
   it("an invite offers the roles they may give", async () => {
-    show(role, <InviteUserCard />);
+    show(role, <InviteStaffDrawer onClose={() => {}} onSent={() => {}} />);
     expect(await optionsOf("Role")).toEqual(offered);
   });
 
@@ -64,19 +64,21 @@ describe.each([["admin", others], ["software_engineer", names]] as const)("signe
     expect(row("Avery Invited").getByRole("button", { name: "Resend Invite" })).toBeInTheDocument();
     expect(row("Casey Crew").getByRole("button", { name: "Deactivate" })).toBeInTheDocument();
   });
+});
 
-  it("the Roles card shows it built in, with no Rename or Remove, and moves people only to roles they may give", async () => {
-    show(role, <RoleManager onChanged={() => {}} />);
+describe("Developer › Roles & Access", () => {
+  it("the Roles card shows it built in, with no Rename or Remove, and moves people to every other role", async () => {
+    show("software_engineer", <RoleManager onChanged={() => {}} />);
     const row = (await screen.findByRole("cell", { name: "Software Engineer Built-In" })).closest("tr")!;
     expect(within(row).getAllByRole("cell")[1]).toHaveTextContent("Software Engineer");
     expect(within(row).queryAllByRole("button")).toEqual([]);
     const user = userEvent.setup();
     await user.click(within(screen.getByRole("cell", { name: "Staff Built-In" }).closest("tr")!).getByRole("button", { name: "Remove" }));
-    expect(await optionsOf("Move to Role")).toEqual(["Choose a role", ...offered.filter((name) => name !== "Staff")]);
+    expect(await optionsOf("Move to Role")).toEqual(["Choose a role", ...names.filter((name) => name !== "Staff")]);
   });
 
   it("no new role is based on it", async () => {
-    show(role, <RoleManager onChanged={() => {}} />);
+    show("software_engineer", <RoleManager onChanged={() => {}} />);
     await userEvent.click(await screen.findByRole("button", { name: "Add Role" }));
     expect(await optionsOf("Based on")).toEqual(others.filter((name) => name !== "Admin"));
   });

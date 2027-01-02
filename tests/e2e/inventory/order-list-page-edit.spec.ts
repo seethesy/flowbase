@@ -12,16 +12,18 @@ import * as s from "../../../worker/db/schema";
 import type { OrderLine } from "../../../shared/order-lists";
 
 // The order list page's one Edit (page-wide, as on the client page). On a list
-// that can still change, the header's Edit makes each Items row editable
-// (quantity, vendor, note, Remove) and Add items adds rows to the unsaved page;
-// Save changes saves them in one request; Submit for approval with unsaved
-// changes asks to save first. Invented data only.
+// that can still change, the header's Edit makes the title, the dates and each
+// Items row editable (quantity, vendor, note, Remove), and Add items and Update
+// suggestions change rows on the unsaved page; Save changes saves them in one
+// request; Submit for approval with unsaved changes asks to save first. Invented
+// data only.
 const pageKey = "inventory.order-detail";
 const listId = "e8320000-0000-4000-8000-000000000001";
 const vendorId = "e8320000-0000-4000-8000-000000000002";
 const listCards = ["at-a-glance", "vendors", "approval", "history"];
 const header = (page: Page) => recordHeader(page, pageKey);
 const vendors = (page: Page) => block(page, "vendors");
+const glance = (page: Page) => block(page, "at-a-glance");
 const quantity = (page: Page, item: string) => vendors(page).getByRole("spinbutton", { name: `Quantity for ${item}` });
 
 const lineFor = (item: { id: string; name: string }, quantity: number): OrderLine => ({
@@ -30,13 +32,13 @@ const lineFor = (item: { id: string; name: string }, quantity: number): OrderLin
 });
 // A list from Synthetic Farms (typed, not in the vendor directory) with two
 // lines, and Synthetic Produce Co in the directory.
-async function seedList(status: "draft" | "submitted" = "draft") {
+async function seedList(status: "draft" | "submitted" | "ordered" = "draft", title = "") {
   const herb = consumable("Synthetic herb");
   const lemons = consumable("Synthetic lemons");
   await seedInventory({ items: [herb, lemons] });
   await browserDb(async (db) => {
     await db.insert(s.vendors).values({ id: vendorId, name: "Synthetic Produce Co", type: "food_distributor", orderingInstructions: "Order by noon." });
-    await db.insert(s.orderLists).values({ id: listId, fromDate: "2026-11-01", toDate: "2026-11-30", status,
+    await db.insert(s.orderLists).values({ id: listId, fromDate: "2026-11-01", toDate: "2026-11-30", status, title,
       lines: [lineFor(herb, 2), lineFor(lemons, 1)], createdBy: signedInUser.id, updatedBy: signedInUser.id });
   });
   return { herb, lemons };
@@ -157,6 +159,29 @@ test("Add items adds rows to the unsaved page; Cancel leaves the list as it was,
   await expect(vendors(page).getByRole("row", { name: /Synthetic limes/ })).toBeVisible();
 });
 
+test("Add items finds an item above par and adds it in the quantity typed", async ({ page }) => {
+  await seedList();
+  await seedInventory({ items: [consumable("Synthetic foil", { subtype: "supply", onHand: 50, details: { parLevel: 10 } })] });
+  await page.goto(`/#/inventory/orders/${listId}`);
+  await vendors(page).getByRole("button", { name: "Add Items", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Add Items" });
+  const row = drawer.getByRole("row", { name: /Synthetic foil/ });
+  await expect(row).toContainText("50 each");
+  await expect(row).toContainText("10 each");
+  await row.getByRole("spinbutton", { name: "Order Quantity for Synthetic foil" }).fill("4");
+  // A quantity not added yet is asked about before the dialog closes; an added one isn't.
+  await drawer.getByRole("button", { name: "Close Dialog" }).click();
+  await answerDialog(page, "Keep Editing");
+  await row.getByRole("button", { name: "Add Synthetic foil to Order List" }).click();
+  await expect(drawer.getByText("Added to the list. Save changes to keep it.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await expect(quantity(page, "Synthetic foil")).toHaveValue("4");
+  await saveRecord(page, pageKey);
+  expect((await listRow()).lines.find((line) => line.itemName === "Synthetic foil")).toMatchObject({ quantity: 4, byHand: true });
+  await expect(vendors(page).getByRole("row", { name: /Synthetic foil/ })).toContainText("Added by Hand");
+});
+
 test("Add items puts several selected items on the unsaved page from the bar in its dialog", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedList();
@@ -213,16 +238,105 @@ test("a submitted order list shows no Edit", async ({ page }) => {
   await expectNoCardEdit(page, listCards);
 });
 
-test("the order list page doesn't crowd at 1280×800, in Edit and with the page editor open", async ({ page }) => {
+test("a title names the list on its page, in its breadcrumb, in the list, in its approval request and on the print", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedList();
   await page.goto(`/#/inventory/orders/${listId}`);
+  await expect(header(page).locator("h1")).toHaveText("Order List Nov 1 – Nov 30");
+  const writes = listWrites(page);
+  await editRecord(page, pageKey);
+  await header(page).getByRole("textbox", { name: "Title" }).fill("Holiday Restock");
+  await saveRecord(page, pageKey);
+  expect(writes).toHaveLength(1);
+  await expect(header(page).locator("h1")).toHaveText("Holiday Restock");
+  await expect(header(page).getByText("Nov 1 – Nov 30")).toBeVisible();
+  expect(await listRow()).toMatchObject({ title: "Holiday Restock", fromDate: "2026-11-01", toDate: "2026-11-30" });
+  expect((await listRow()).lines.map((line) => line.quantity)).toEqual([2, 1]);
+  await expect(block(page, "history")).toContainText("added the title Holiday Restock");
+  await page.emulateMedia({ media: "print" });
+  await expect(header(page).locator("h1")).toBeVisible();
+  await expect(header(page).getByText("Nov 1 – Nov 30")).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+  await page.reload();
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Holiday Restock");
+
+  await header(page).getByRole("button", { name: "Submit for Approval" }).click();
+  await expect(page.getByText("Edits are locked until Admin approves or rejects this list.")).toBeVisible();
+  await page.goto("/#/inventory/order");
+  await expect(page.getByRole("row", { name: /Holiday Restock/ })).toContainText("Nov 1 – Nov 30");
+  await page.goto("/#/inventory/order/approvals");
+  await expect(page.getByRole("row", { name: /Order List: Holiday Restock \(Nov 1 – Nov 30\)/ })).toBeVisible();
+});
+
+test("a To date before From is refused under its box, and nothing is saved until it is right", async ({ page }) => {
+  await seedList();
+  await page.goto(`/#/inventory/orders/${listId}`);
+  const writes = listWrites(page);
+  await editRecord(page, pageKey);
+  await glance(page).getByLabel("To", { exact: true }).fill("2026-10-31");
+  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
+  await expect(glance(page).locator('[data-edit-field="to"]').getByRole("alert")).toHaveText("End date must be on or after start date.");
+  await expect(glance(page).getByLabel("To", { exact: true })).toBeFocused();
+  await expectEditing(page, pageKey);
+  expect(writes).toHaveLength(0);
+  await glance(page).getByLabel("To", { exact: true }).fill("2026-12-07");
+  await expect(glance(page).getByRole("alert")).toHaveCount(0);
+  await saveRecord(page, pageKey);
+  expect(await listRow()).toMatchObject({ fromDate: "2026-11-01", toDate: "2026-12-07" });
+  await expect(header(page).locator("h1")).toHaveText("Order List Nov 1 – Dec 7");
+});
+
+test("Update Suggestions shows what the dates need before it changes the unsaved page", async ({ page }) => {
+  await seedList();
+  await seedInventory({ items: [consumable("Synthetic limes", { subtype: "supply", onHand: 1, details: { parLevel: 6 } })] });
+  await page.goto(`/#/inventory/orders/${listId}`);
+  const writes = listWrites(page);
+  await expect(vendors(page).getByRole("button", { name: "Update Suggestions" })).toHaveCount(0);
+  await editRecord(page, pageKey);
+  const open = async () => {
+    await vendors(page).getByRole("button", { name: "Update Suggestions" }).click();
+    return page.getByRole("dialog", { name: "Update Suggestions" });
+  };
+  const preview = await open();
+  await expect(preview.getByRole("row", { name: /Synthetic limes/ })).toContainText("Not on the list");
+  // Cancel leaves the page as it was.
+  await preview.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(preview).toHaveCount(0);
+  await expect(quantity(page, "Synthetic limes")).toHaveCount(0);
+  await (await open()).getByRole("button", { name: "Update List" }).click();
+  await expect(quantity(page, "Synthetic limes")).toBeVisible();
+  expect(writes).toHaveLength(0);
+  await saveRecord(page, pageKey);
+  expect((await listRow()).lines.map((line) => line.itemName)).toEqual(["Synthetic herb", "Synthetic lemons", "Synthetic limes"]);
+});
+
+test("a list with orders keeps its title and dates: it shows no Edit", async ({ page }) => {
+  await seedList("ordered", "Holiday Restock");
+  await page.goto(`/#/inventory/orders/${listId}`);
+  await expect(header(page).locator("h1")).toHaveText("Holiday Restock");
+  await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Title" })).toHaveCount(0);
+  await expect(glance(page).getByLabel("To", { exact: true })).toHaveCount(0);
+});
+
+test("the order list page doesn't crowd at 1280×800, in Edit and with the page editor open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedList("draft", "Holiday Restock");
+  await seedInventory({ items: [consumable("Synthetic limes", { subtype: "supply", onHand: 1, details: { parLevel: 6 } })] });
+  await page.goto(`/#/inventory/orders/${listId}`);
   await editRecord(page, pageKey);
   await expectNoCrowding(page.locator(".record-page-heading"));
+  await expectNoCrowding(glance(page));
   await expectNoCrowding(vendors(page));
+  await vendors(page).getByRole("button", { name: "Update Suggestions" }).click();
+  const preview = page.getByRole("dialog", { name: "Update Suggestions" });
+  await expect(preview.getByRole("row", { name: /Synthetic limes/ })).toBeVisible();
+  await expectNoCrowding(preview);
+  await preview.getByRole("button", { name: "Cancel", exact: true }).click();
   await cancelRecord(page, pageKey);
   await startEditing(page);
   await expectNoCrowding(page.locator(".record-page-heading"));
+  await expectNoCrowding(glance(page));
   await expectNoCrowding(vendors(page));
   await cancelEditing(page);
 });

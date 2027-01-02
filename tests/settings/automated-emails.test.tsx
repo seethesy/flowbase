@@ -10,7 +10,7 @@ import { dismissToast, ToastHost } from "../../src/components/shared/toast";
 import { TestAuth } from "../auth-provider";
 import { factLine } from "../fact-line";
 
-// Company Settings › Templates › Automated Emails: how sending is set up, a
+// Company Settings › Company › Templates › Automated Emails: how sending is set up, a
 // card per email the app sends by itself with its switches, and Send Me a Test.
 // The preview's font files aren't needed to draw the Templates sub-tab.
 vi.mock("../../src/features/documents/render/fonts", () => ({ browserFonts: async () => new Uint8Array(), PREVIEW_FAMILY: "Preview", previewFontFaces: "" }));
@@ -113,7 +113,7 @@ describe("the cards", () => {
     const inquiry = await card("Inquiry Received");
     expect(inquiry.getByRole("switch", { name: "Send Inquiry Received Emails" })).toBeChecked();
     expect(inquiry.getByText("Sent once when a new inquiry arrives from an allowed source with an email address.")).toBeInTheDocument();
-    expect(inquiry.getByRole("link", { name: "We got your inquiry" })).toHaveAttribute("href", `/company-settings/templates?email-template=${inquiryTemplate}`);
+    expect(inquiry.getByRole("link", { name: "We got your inquiry" })).toHaveAttribute("href", `/company-settings/company?tab=templates&email-template=${inquiryTemplate}`);
     const sources = within(inquiry.getByRole("group", { name: "Sources" }));
     expect(sources.getAllByRole("switch").map((one) => [one.closest("label")!.textContent, (one as HTMLInputElement).checked]))
       .toEqual([["Website Form", true], ["Thumbtack", false], ["Bark", false]]);
@@ -122,7 +122,7 @@ describe("the cards", () => {
     const proposal = await card("Proposal Delivery");
     expect(proposal.getByRole("switch", { name: "Send Proposal Delivery Emails" })).toBeChecked();
     expect(proposal.getByText("Sent only when a salesperson presses Send Proposal.")).toBeInTheDocument();
-    expect(proposal.getByRole("link", { name: "Proposal sent" })).toHaveAttribute("href", `/company-settings/templates?email-template=${proposalTemplate}`);
+    expect(proposal.getByRole("link", { name: "Proposal sent" })).toHaveAttribute("href", `/company-settings/company?tab=templates&email-template=${proposalTemplate}`);
     expect(proposal.queryByRole("group", { name: "Sources" })).not.toBeInTheDocument();
     expect(proposal.getByRole("button", { name: "Send Me a Test" })).toBeEnabled();
   });
@@ -204,8 +204,8 @@ describe("Send Me a Test", () => {
   });
 });
 
-describe("the Templates sub-tabs", () => {
-  const open = (role: Role, at = "/company-settings/templates") => {
+describe("the Templates sections", () => {
+  const open = (role: Role, at = "/company-settings/company?tab=templates") => {
     serve({});
     render(
       <QueryClientProvider client={queryClient}><TestAuth role={role}><MemoryRouter initialEntries={[at]}>
@@ -213,29 +213,29 @@ describe("the Templates sub-tabs", () => {
       </MemoryRouter></TestAuth></QueryClientProvider>,
     );
   };
-  const sections = () => screen.queryByRole("tablist", { name: "Sections" });
+  const sections = () => screen.queryByRole("radiogroup", { name: "Template Pages" });
 
   it.each<Role>(["admin", "sales_manager"])("offer Automated Emails to %s", async (role) => {
     const user = userEvent.setup();
     open(role);
-    const tabs = within(sections()!).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Templates", "Automated Emails"]);
-    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-    // The page's own content is the first sub-tab.
+    const choices = within(sections()!).getAllByRole("radio");
+    expect(choices.map((choice) => choice.textContent)).toEqual(["Templates", "Automated Emails"]);
+    expect(choices[0]).toBeChecked();
+    // The page's own content is the first section.
     expect(await screen.findByRole("heading", { name: "Email Templates" })).toBeInTheDocument();
-    await user.click(tabs[1]);
+    await user.click(choices[1]);
     expect(await screen.findByRole("heading", { name: "Inquiry Received" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Email Templates" })).not.toBeInTheDocument();
   });
 
   it("open on Automated Emails from its address", async () => {
-    open("admin", "/company-settings/templates?tab=automated-emails");
+    open("admin", "/company-settings/company?tab=templates&section=automated-emails");
     expect(await screen.findByRole("heading", { name: "Proposal Delivery" })).toBeInTheDocument();
-    expect(within(sections()!).getByRole("tab", { name: "Automated Emails" })).toHaveAttribute("aria-selected", "true");
+    expect(within(sections()!).getByRole("radio", { name: "Automated Emails" })).toBeChecked();
   });
 
   it.each<Role>(["salesperson", "marketing"])("show %s no Automated Emails, by its address either", async (role) => {
-    open(role, "/company-settings/templates?tab=automated-emails");
+    open(role, "/company-settings/company?tab=templates&section=automated-emails");
     expect(await screen.findByRole("heading", { name: "Email Templates" })).toBeInTheDocument();
     expect(sections()).not.toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Automated Emails" })).not.toBeInTheDocument();

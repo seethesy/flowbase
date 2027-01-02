@@ -82,9 +82,9 @@ test("the minute box suggests 00, 15, 30 and 45, and Admin settings changes the 
   await expect(minute).toHaveValue("10");
 
   await page.goto("/#/company-settings/company?tab=defaults");
-  await choose(page.getByLabel("Time Suggestions Every"), { label: "30 min" });
-  await page.getByRole("button", { name: "Save Defaults" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Defaults saved." })).toBeVisible();
+  await choose(page.getByRole("combobox", { name: "Time Suggestions Every" }), { label: "30 min" });
+  await page.getByRole("button", { name: "Save Time Tracking" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Time defaults saved." })).toBeVisible();
   minute = await minuteBox();
   await expect.poll(() => suggestions(minute)).toEqual(["00", "30"]);
 });

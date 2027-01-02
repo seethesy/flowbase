@@ -34,7 +34,7 @@ export function PositionRatesCard() {
     <ErrorText message={error || rates.error} />
     {!rates.error && <DataTable copyKey="settings.compensation.position-rates" data={rates.data?.positions ?? []} columns={columns} loading={!rates.data} allRows search={false}
       label={<T id="settings.compensation.positions">positions</T>} labelOne={<T id="settings.compensation.positions-one">position</T>}
-      empty={<T id="settings.compensation.no-positions">No positions yet. Add them in Company Settings › Lists.</T>}
+      empty={<T id="settings.compensation.no-positions">No positions yet. Add them in Company Settings › Setup › Lists.</T>}
       phoneCard={(position) => <div className="pay-card">
         <strong className="pay-card__title">{position.name}</strong>
         <PositionRate position={position} {...cells} />
